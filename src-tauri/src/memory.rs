@@ -647,7 +647,10 @@ pub async fn prune_empty_conversations(state: &AppState) -> Result<PruneResult, 
     let ids: Vec<String> = conv.keys().cloned().collect();
     for id in ids {
         let messages = load_messages_in(state, &memory_dir, &id).await;
-        if messages.is_empty() {
+        // A conversation that once had messages but now reads empty means its file
+        // moved or failed to parse (a half-migrated build wiped Dev's list this way);
+        // keep the entry rather than drop it.
+        if messages.is_empty() && conv.get(&id).and_then(|m| m.has_messages) != Some(true) {
             conv.remove(&id);
             let messages_path = get_messages_path_in(&memory_dir, &id);
             if file_exists(&messages_path).await {
