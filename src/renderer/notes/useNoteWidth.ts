@@ -4,10 +4,6 @@ import { useCallback, useEffect, useState } from "react";
 export const NOTE_WIDTH_MODES = ["page", "full"] as const;
 export type NoteWidthMode = (typeof NOTE_WIDTH_MODES)[number];
 export const DEFAULT_NOTE_WIDTH_MODE: NoteWidthMode = "page";
-export const NOTE_WIDTH_LABELS: Record<NoteWidthMode, string> = {
-  page: "640px",
-  full: "100%",
-};
 
 /** Per-note widths that differ from the default, keyed by note id. Local to this device. */
 export const NOTE_WIDTH_STORAGE_KEY = "harness.notes.width.v1";
@@ -51,13 +47,13 @@ export function useNoteWidth(noteId: string | null) {
     setMode(readNoteWidth(noteId));
   }, [noteId]);
 
-  const cycle = useCallback(() => {
+  const toggle = useCallback(() => {
     setMode((prev) => {
-      const next = NOTE_WIDTH_MODES[(NOTE_WIDTH_MODES.indexOf(prev) + 1) % NOTE_WIDTH_MODES.length];
+      const next: NoteWidthMode = prev === "full" ? "page" : "full";
       if (noteId) writeNoteWidth(noteId, next);
       return next;
     });
   }, [noteId]);
 
-  return { mode, cycle };
+  return { mode, toggle };
 }

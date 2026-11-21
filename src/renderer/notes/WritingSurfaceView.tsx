@@ -33,7 +33,7 @@ import { formatMediumTimestamp } from "../../shared/formatMediumTimestamp";
 import { NotesCodeEditor, type NotesCodeEditorHandle } from "./NotesCodeEditor";
 import { NoteConflictBar } from "./NoteConflictBar";
 import { useNoteExternalSync } from "./useNoteExternalSync";
-import { NOTE_WIDTH_LABELS, useNoteWidth } from "./useNoteWidth";
+import { useNoteWidth } from "./useNoteWidth";
 import { getNotesEditorCaretCoordinates } from "./notesEditorExtensions";
 import { Menu, MenuHeader, MenuItem, MenuSeparator } from "../ui/Menu";
 import { useScrolledHeader } from "../hooks/useScrolledHeader";
@@ -58,7 +58,7 @@ interface SelectionRange {
 }
 
 const MIN_REGENERATE_SPIN_MS = 3000;
-const NOTES_SELECTION_MENU_W_PX = 220;
+const NOTES_SELECTION_MENU_W_PX = 200;
 const NOTES_SELECTION_MENU_H_PX = 34;
 const NOTES_SELECTION_MENU_GAP_PX = 8;
 const NOTES_ASIDE_PANEL_W_PX = 320;
@@ -123,7 +123,7 @@ export function NotesView({
     DEFAULT_NOTE_TEMPLATES.map((template) => ({ ...template })),
   );
   const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null);
-  const { mode: noteWidthMode, cycle: cycleNoteWidthMode } = useNoteWidth(selectedNoteId);
+  const { mode: noteWidthMode, toggle: toggleNoteWidth } = useNoteWidth(selectedNoteId);
   const [isFreshNote, setIsFreshNote] = useState(false);
   const [draft, setDraft] = useState<string>("");
   const [savedDraft, setSavedDraft] = useState<string>("");
@@ -275,20 +275,21 @@ export function NotesView({
   const updateSelectionMenuPosition = useCallback((range: SelectionRange | null) => {
     const view = editorRef.current?.getView();
     if (!view || !range) return;
+    const startCoords = getNotesEditorCaretCoordinates(view, range.start);
     const endCoords = getNotesEditorCaretCoordinates(view, range.end);
-    if (!endCoords) return;
+    if (!startCoords || !endCoords) return;
     // Measure once rendered; the constants are only a first-open estimate.
     const menuHeight = selectionMenuRef.current?.offsetHeight || NOTES_SELECTION_MENU_H_PX;
-    const maxTop = view.dom.clientHeight - menuHeight - 12;
-    const aboveTop = endCoords.top - menuHeight - NOTES_SELECTION_MENU_GAP_PX;
-    const belowTop = endCoords.bottom + NOTES_SELECTION_MENU_GAP_PX;
-    // Prefer above the caret so the menu does not cover the cursor; fall back below if needed.
-    const top = aboveTop >= 12 ? Math.min(aboveTop, maxTop) : Math.max(12, Math.min(belowTop, maxTop));
     const menuWidth = selectionMenuRef.current?.offsetWidth || NOTES_SELECTION_MENU_W_PX;
-    const rawLeft = endCoords.left - menuWidth + 4;
+    const maxTop = view.dom.clientHeight - menuHeight - 12;
     const maxLeft = Math.max(12, view.dom.clientWidth - menuWidth - 12);
+    // Sit outside the selection: above its first line, or below its last when there is no room.
+    const aboveTop = startCoords.top - menuHeight - NOTES_SELECTION_MENU_GAP_PX;
+    const above = aboveTop >= 12;
+    const belowTop = endCoords.bottom + NOTES_SELECTION_MENU_GAP_PX;
+    const rawLeft = above ? startCoords.left : endCoords.left - menuWidth;
     setMenuPosition({
-      top,
+      top: above ? Math.min(aboveTop, maxTop) : Math.max(12, Math.min(belowTop, maxTop)),
       left: Math.max(12, Math.min(rawLeft, maxLeft)),
     });
   }, []);
@@ -912,10 +913,10 @@ export function NotesView({
                       </MenuHeader>
                       <MenuItem
                         icon={<ArrowRightLeft size={16} />}
-                        trailing={NOTE_WIDTH_LABELS[noteWidthMode]}
-                        onSelect={cycleNoteWidthMode}
+                        trailing={noteWidthMode === "full" ? "On" : "Off"}
+                        onSelect={toggleNoteWidth}
                       >
-                        Text width
+                        Full width
                       </MenuItem>
                       <MenuItem
                         icon={<Hash size={16} />}
