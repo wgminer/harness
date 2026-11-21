@@ -21,6 +21,7 @@ import {
   SettingsSwitchRow,
 } from "./SettingsPanel";
 import { SettingsTabPanel } from "./SettingsTabPanel";
+import { SpellingSuggestions } from "./SpellingSuggestions";
 import { SpellingTagInput } from "./SpellingTagInput";
 import { VoicePermissionRows } from "./VoicePermissionRows";
 import { VoicePipeline } from "./VoicePipeline";
@@ -337,6 +338,7 @@ export function VoiceSettingsTab({
                   terms={transcriptGlossary}
                   setTerms={setTranscriptGlossary}
                 />
+                <SpellingSuggestions terms={transcriptGlossary} setTerms={setTranscriptGlossary} />
                 <div className="settings-cleanup-example" aria-label="Example">
                   <div className="settings-cleanup-example__side">
                     <span className="settings-cleanup-example__label">Heard</span>

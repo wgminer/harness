@@ -6,6 +6,7 @@ pub mod external_trigger;
 #[cfg(target_os = "macos")]
 pub mod fn_tap;
 pub mod global;
+pub mod glossary_suggest;
 pub mod global_capture;
 pub mod global_effects;
 pub mod global_session;

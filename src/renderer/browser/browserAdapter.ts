@@ -402,6 +402,7 @@ export function createBrowserAdapter(): HarnessAPI {
       transcriptionEngineStatus: async () => ({ state: "ready" as const }),
       prepareTranscriptionEngine: async () => {},
       writingStyleStatus: async () => ({ state: "none" as const }),
+      suggestGlossary: async () => [],
       playChime: async (kind) => {
         await playWebChime(kind);
       },
