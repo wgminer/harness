@@ -570,8 +570,17 @@
   top: auto;
   right: auto;
   z-index: 5;
-  width: 220px;
-  min-width: 220px;
+  flex-direction: row;
+  gap: 2px;
+  padding: 2px;
+}
+
+.notes-selection-menu .notes-surface__toolbar-menu-item {
+  width: auto;
+  min-height: 26px;
+  gap: var(--space-1);
+  padding: 2px var(--space-2);
+  white-space: nowrap;
 }
 
 .notes-aside-panel {

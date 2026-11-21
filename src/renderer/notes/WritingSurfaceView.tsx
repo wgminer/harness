@@ -2,17 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type 
 import {
   ArrowLeft,
   ArrowRightLeft,
-  Briefcase,
   Check,
-  Copy,
   FolderOpen,
   Hash,
   Loader2,
   MessageSquareText,
   Mic,
-  Minimize2,
   MoreVertical,
-  PencilLine,
   Printer,
   RefreshCw,
   Sparkles,
@@ -62,7 +58,7 @@ interface SelectionRange {
 
 const MIN_REGENERATE_SPIN_MS = 3000;
 const NOTES_SELECTION_MENU_W_PX = 220;
-const NOTES_SELECTION_MENU_H_PX = 248;
+const NOTES_SELECTION_MENU_H_PX = 34;
 const NOTES_SELECTION_MENU_GAP_PX = 8;
 const NOTES_ASIDE_PANEL_W_PX = 320;
 const NOTES_ASIDE_PANEL_MIN_H_PX = 180;
@@ -73,12 +69,6 @@ const NOTE_WIDTH_LABELS: Record<NoteWidthMode, string> = {
   narrow: "100%",
   comfortable: "640px",
 };
-
-const QUICK_REWRITE_PROMPTS = [
-  { id: "shorter", label: "Make shorter", prompt: "Make this shorter and more concise.", icon: Minimize2 },
-  { id: "formal", label: "Make more formal", prompt: "Make this more formal.", icon: Briefcase },
-  { id: "grammar", label: "Fix grammar", prompt: "Fix grammar without changing the meaning.", icon: PencilLine },
-] as const;
 
 interface NotesViewProps {
   notes: NoteSummary[];
@@ -154,13 +144,11 @@ export function NotesView({
   const [menuPosition, setMenuPosition] = useState<{ top: number; left: number }>({ top: 24, left: 24 });
   const [asideExpanded, setAsideExpanded] = useState(false);
   const [panelMode, setPanelMode] = useState<PanelMode>("prompt");
-  const [copyFeedback, setCopyFeedback] = useState(false);
   const [noteWidthMode, setNoteWidthMode] = useState<NoteWidthMode>("narrow");
   const [showLineNumbers, setShowLineNumbers] = useState(false);
   const [noteToolbarMenuOpen, setNoteToolbarMenuOpen] = useState(false);
   const savedToastTimerRef = useRef<number | null>(null);
   const autoSaveTimerRef = useRef<number | null>(null);
-  const copyFeedbackTimerRef = useRef<number | null>(null);
   const noteToolbarMenuRef = useRef<HTMLButtonElement | null>(null);
   const editorWrapRef = useRef<HTMLDivElement | null>(null);
   const editorRef = useRef<NotesCodeEditorHandle | null>(null);
@@ -253,11 +241,6 @@ export function NotesView({
     setPanelOutput("");
     setPanelMode("prompt");
     setAsideStatus({ kind: "idle" });
-    setCopyFeedback(false);
-    if (copyFeedbackTimerRef.current != null) {
-      window.clearTimeout(copyFeedbackTimerRef.current);
-      copyFeedbackTimerRef.current = null;
-    }
   }, []);
 
   const resetToEmptyState = useCallback(() => {
@@ -299,15 +282,16 @@ export function NotesView({
     if (!view || !range) return;
     const endCoords = getNotesEditorCaretCoordinates(view, range.end);
     if (!endCoords) return;
-    // Measure once rendered; the item count varies, so the constant is only a first-open estimate.
+    // Measure once rendered; the constants are only a first-open estimate.
     const menuHeight = selectionMenuRef.current?.offsetHeight || NOTES_SELECTION_MENU_H_PX;
     const maxTop = view.dom.clientHeight - menuHeight - 12;
     const aboveTop = endCoords.top - menuHeight - NOTES_SELECTION_MENU_GAP_PX;
     const belowTop = endCoords.bottom + NOTES_SELECTION_MENU_GAP_PX;
     // Prefer above the caret so the menu does not cover the cursor; fall back below if needed.
     const top = aboveTop >= 12 ? Math.min(aboveTop, maxTop) : Math.max(12, Math.min(belowTop, maxTop));
-    const rawLeft = endCoords.left - NOTES_SELECTION_MENU_W_PX + 4;
-    const maxLeft = Math.max(12, view.dom.clientWidth - NOTES_SELECTION_MENU_W_PX - 12);
+    const menuWidth = selectionMenuRef.current?.offsetWidth || NOTES_SELECTION_MENU_W_PX;
+    const rawLeft = endCoords.left - menuWidth + 4;
+    const maxLeft = Math.max(12, view.dom.clientWidth - menuWidth - 12);
     setMenuPosition({
       top,
       left: Math.max(12, Math.min(rawLeft, maxLeft)),
@@ -439,9 +423,6 @@ export function NotesView({
       }
       if (savedToastTimerRef.current != null) {
         window.clearTimeout(savedToastTimerRef.current);
-      }
-      if (copyFeedbackTimerRef.current != null) {
-        window.clearTimeout(copyFeedbackTimerRef.current);
       }
     };
   }, []);
@@ -677,23 +658,6 @@ export function NotesView({
     });
   }, [closeAsidePanel]);
 
-  const handleCopySelection = useCallback(async () => {
-    if (!selection) return;
-    try {
-      await navigator.clipboard.writeText(selection.text);
-      setCopyFeedback(true);
-      if (copyFeedbackTimerRef.current != null) {
-        window.clearTimeout(copyFeedbackTimerRef.current);
-      }
-      copyFeedbackTimerRef.current = window.setTimeout(() => {
-        setCopyFeedback(false);
-        copyFeedbackTimerRef.current = null;
-      }, 2000);
-    } catch {
-      /* ignore */
-    }
-  }, [selection]);
-
   const openRewritePanel = useCallback(
     (mode: PanelMode, options?: { prompt?: string; autoGenerate?: boolean }) => {
       if (!selection) return;
@@ -726,13 +690,6 @@ export function NotesView({
   const openSpellCheck = useCallback(() => {
     openRewritePanel("spell", { autoGenerate: true });
   }, [openRewritePanel]);
-
-  const openQuickRewrite = useCallback(
-    (prompt: string) => {
-      openRewritePanel("prompt", { prompt, autoGenerate: true });
-    },
-    [openRewritePanel],
-  );
 
   const handleEditorScroll = useCallback(() => {
     if (!selection) return;
@@ -1095,30 +1052,10 @@ export function NotesView({
                       className="notes-surface__toolbar-menu-item"
                       role="menuitem"
                       onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => void handleCopySelection()}
-                    >
-                      {copyFeedback ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />}
-                      <span>{copyFeedback ? "Copied" : "Copy"}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="notes-surface__toolbar-menu-item"
-                      role="menuitem"
-                      onMouseDown={(e) => e.preventDefault()}
                       onClick={openSpellCheck}
                     >
-                      <SpellCheck size={16} aria-hidden />
+                      <SpellCheck size={14} aria-hidden />
                       <span>Fix spelling</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="notes-surface__toolbar-menu-item"
-                      role="menuitem"
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={openAskAi}
-                    >
-                      <Sparkles size={16} aria-hidden />
-                      <span>Ask AI…</span>
                     </button>
                     {onDiscussNote ? (
                       <button
@@ -1131,26 +1068,21 @@ export function NotesView({
                           onDiscussNote({ id: selectedNoteId, title: noteTitle }, selection.text);
                         }}
                       >
-                        <MessageSquareText size={16} aria-hidden />
+                        <MessageSquareText size={14} aria-hidden />
                         <span>Ask in chat</span>
                       </button>
-                    ) : null}
-                    {QUICK_REWRITE_PROMPTS.map((item) => {
-                      const Icon = item.icon;
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          className="notes-surface__toolbar-menu-item"
-                          role="menuitem"
-                          onMouseDown={(e) => e.preventDefault()}
-                          onClick={() => openQuickRewrite(item.prompt)}
-                        >
-                          <Icon size={16} aria-hidden />
-                          <span>{item.label}</span>
-                        </button>
-                      );
-                    })}
+                    ) : (
+                      <button
+                        type="button"
+                        className="notes-surface__toolbar-menu-item"
+                        role="menuitem"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={openAskAi}
+                      >
+                        <Sparkles size={14} aria-hidden />
+                        <span>Ask AI</span>
+                      </button>
+                    )}
                   </div>
                 ) : null}
                 {showAsidePanel ? (
