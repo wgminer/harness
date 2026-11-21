@@ -59,7 +59,7 @@ interface SelectionRange {
 
 const MIN_REGENERATE_SPIN_MS = 3000;
 const NOTES_SELECTION_MENU_W_PX = 200;
-const NOTES_SELECTION_MENU_H_PX = 34;
+const NOTES_SELECTION_MENU_H_PX = 70;
 const NOTES_SELECTION_MENU_GAP_PX = 8;
 const NOTES_ASIDE_PANEL_W_PX = 320;
 const NOTES_ASIDE_PANEL_MIN_H_PX = 180;
@@ -1036,16 +1036,6 @@ export function NotesView({
                       left: `${menuPosition.left}px`,
                     }}
                   >
-                    <button
-                      type="button"
-                      className="notes-surface__toolbar-menu-item"
-                      role="menuitem"
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={openSpellCheck}
-                    >
-                      <SpellCheck size={14} aria-hidden />
-                      <span>Fix spelling</span>
-                    </button>
                     {onDiscussNote ? (
                       <button
                         type="button"
@@ -1072,6 +1062,16 @@ export function NotesView({
                         <span>Ask AI</span>
                       </button>
                     )}
+                    <button
+                      type="button"
+                      className="notes-surface__toolbar-menu-item"
+                      role="menuitem"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={openSpellCheck}
+                    >
+                      <SpellCheck size={14} aria-hidden />
+                      <span>Fix spelling</span>
+                    </button>
                   </div>
                 ) : null}
                 {showAsidePanel ? (

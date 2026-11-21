@@ -18,6 +18,7 @@ import { InlineWriteupCard } from "./DocumentCard";
 import { ToolCallsCard } from "./ToolCallsCard";
 import { StreamingAssistantContent } from "./StreamingAssistantContent";
 import { PastedTextCard } from "./PastedTextCard";
+import { NoteExcerptCard } from "./NoteExcerptCard";
 import { splitPastedSegments } from "./pastedText";
 import { formatMessageTimeDetail } from "./messageTimeDetail";
 import { Tooltip } from "../ui/Tooltip";
@@ -159,7 +160,7 @@ export function ChatMessageList({
           const userText = userSegments
             .flatMap((seg) => (seg.kind === "text" ? [seg.text] : []))
             .join("\n\n");
-          const userPastes = userSegments.flatMap((seg) => (seg.kind === "pasted" ? [seg] : []));
+          const userPastes = userSegments.flatMap((seg) => (seg.kind !== "text" ? [seg] : []));
 
           const libraryHits = hasToolCalls
             ? m.toolCalls!.flatMap(memorySearchHitsFromToolCall)
@@ -226,9 +227,18 @@ export function ChatMessageList({
                   <>
                     {userPastes.length > 0 ? (
                       <div className="message-pasted-list">
-                        {userPastes.map((paste, i) => (
-                          <PastedTextCard key={i} text={paste.text} name={paste.name} />
-                        ))}
+                        {userPastes.map((paste, i) =>
+                          paste.kind === "note" ? (
+                            <NoteExcerptCard
+                              key={i}
+                              text={paste.text}
+                              note={paste.note}
+                              onOpenNote={onOpenNoteInEditor}
+                            />
+                          ) : (
+                            <PastedTextCard key={i} text={paste.text} name={paste.name} />
+                          ),
+                        )}
                       </div>
                     ) : null}
                     {userText || userPastes.length === 0 ? (

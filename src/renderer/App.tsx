@@ -263,7 +263,7 @@ export default function App() {
 
   /**
    * Continue the most recent chat linked to the note (or start one) with the
-   * note linked in the composer, optionally quoting a selection.
+   * note linked in the composer. A selection rides along as a note excerpt card.
    */
   const discussNote = useCallback(
     (note: { id: string; title: string }, quote?: string) => {
@@ -273,15 +273,13 @@ export default function App() {
         .find((id) => chats.conversations.some((c) => c.id === id));
       setConversationId(linked ?? null);
       setView("chat");
-      const label = note.title.replace(/[[\]]/g, "") || "Note";
-      const quoted = quote?.trim()
-        ? `${quote
-            .trim()
-            .split("\n")
-            .map((line) => `> ${line}`)
-            .join("\n")}\n\n`
-        : "";
-      setComposerDraft({ text: `${quoted}[${label}](/n/${note.id}) `, nonce: Date.now() });
+      const title = note.title.trim() || "Untitled note";
+      const excerpt = quote?.trim();
+      setComposerDraft(
+        excerpt
+          ? { text: "", noteExcerpt: { note: { id: note.id, title }, text: excerpt }, nonce: Date.now() }
+          : { text: `[${title.replace(/[[\]]/g, "")}](/n/${note.id}) `, nonce: Date.now() },
+      );
     },
     [chats.conversations, notesRef, setConversationId],
   );

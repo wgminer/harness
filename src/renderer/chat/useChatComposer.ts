@@ -3,7 +3,7 @@ import { audioFileToWav } from "../recording/audioFileToWav";
 import type { Settings } from "../../shared/types";
 import type { TakeLanding } from "../recording/dictationTake";
 import { useVoiceCapture, type VoiceTranscriptResult } from "../recording/useVoiceCapture";
-import { composeMessageWithPastes, type PastedTextBlock } from "./pastedText";
+import { composeMessageWithPastes, type NoteSource, type PastedTextBlock } from "./pastedText";
 
 export interface UseChatComposerOptions {
   onSubmit: (
@@ -29,6 +29,8 @@ export interface UseChatComposerOptions {
 
 export interface ComposerDraft {
   text: string;
+  /** A note selection to attach as an excerpt card rather than as quoted text. */
+  noteExcerpt?: { note: NoteSource; text: string };
   nonce: number;
 }
 
@@ -230,9 +232,16 @@ export function useChatComposer({
   ]);
 
   useEffect(() => {
-    if (!composerDraft?.text) return;
-    const text = composerDraft.text;
-    setInput((prev) => (prev.trim() ? `${prev.replace(/\s+$/, "")}\n\n${text}` : text));
+    if (!composerDraft) return;
+    const { text, noteExcerpt } = composerDraft;
+    if (!text && !noteExcerpt) return;
+    if (text) {
+      setInput((prev) => (prev.trim() ? `${prev.replace(/\s+$/, "")}\n\n${text}` : text));
+    }
+    if (noteExcerpt) {
+      const id = `note-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      setPastedBlocks((prev) => [...prev, { id, text: noteExcerpt.text, note: noteExcerpt.note }]);
+    }
     onComposerDraftConsumed?.();
     requestAnimationFrame(() => {
       const el = inputRef.current;

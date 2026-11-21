@@ -6,7 +6,7 @@ interface AttachmentCardProps {
   title: string;
   meta: ReactNode;
   /** `paste` is a little taller and wraps its preview onto two lines. */
-  variant?: "paste" | "file";
+  variant?: "paste" | "file" | "note";
   /** Card click, e.g. moving pasted text back into the draft. */
   onOpen?: () => void;
   openLabel?: string;

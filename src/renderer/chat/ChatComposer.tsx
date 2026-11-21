@@ -17,6 +17,7 @@ import {
   Plus,
   FolderCode,
   FileText,
+  NotebookText,
   FolderOpen,
   Paperclip,
   AppWindow,
@@ -450,6 +451,20 @@ export function ChatComposer({
               />
             ) : null}
             {pastedBlocks.map((block) => {
+              if (block.note) {
+                return (
+                  <AttachmentCard
+                    key={block.id}
+                    variant="note"
+                    icon={<NotebookText size={12} strokeWidth={1.75} aria-hidden />}
+                    title={block.text}
+                    meta={block.note.title}
+                    onRemove={() => onRemovePastedBlock?.(block.id)}
+                    removeLabel={`Remove excerpt from ${block.note.title}`}
+                    disabled={sending}
+                  />
+                );
+              }
               const ext = block.name ? fileExtensionLabel(block.name) : "";
               return (
                 <AttachmentCard

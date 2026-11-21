@@ -42,6 +42,19 @@ describe("pastedText", () => {
     ]);
   });
 
+  it("round-trips note excerpts with their note link", () => {
+    const content = composeMessageWithPastes("What do you think?", [
+      { id: "a", text: "line one\nline two", note: { id: "note_1", title: 'Plan "v2"' } },
+      { id: "b", text: "pasted" },
+    ]);
+    expect(content).toContain('<note_excerpt note="/n/note_1" title="Plan \'v2\'">');
+    expect(splitPastedSegments(content)).toEqual([
+      { kind: "text", text: "What do you think?" },
+      { kind: "note", text: "line one\nline two", note: { id: "note_1", title: "Plan 'v2'" } },
+      { kind: "pasted", text: "pasted" },
+    ]);
+  });
+
   it("leaves ordinary messages alone", () => {
     expect(splitPastedSegments("hello")).toEqual([{ kind: "text", text: "hello" }]);
   });

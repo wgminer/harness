@@ -351,6 +351,81 @@
   margin-bottom: var(--space-2);
 }
 
+.message-note-excerpt {
+  width: min(100%, 32rem);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-edge);
+  border-radius: var(--radius-control-sm);
+  background: var(--bg-elevated);
+}
+
+.message-note-excerpt--open {
+  width: 100%;
+}
+
+.message-note-excerpt__text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  color: var(--fg);
+  font-size: var(--font-size-sidebar);
+  line-height: var(--line-height-body);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.message-note-excerpt--open .message-note-excerpt__text {
+  display: block;
+}
+
+.message-note-excerpt__source {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  color: var(--fg-muted);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+}
+
+.message-note-excerpt__note,
+.message-note-excerpt__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: 0;
+  border: none;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+}
+
+.message-note-excerpt__note > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.message-note-excerpt__note > svg {
+  flex-shrink: 0;
+}
+
+button.message-note-excerpt__note,
+.message-note-excerpt__toggle {
+  cursor: var(--cursor-pointer);
+}
+
+button.message-note-excerpt__note:hover,
+.message-note-excerpt__toggle:hover {
+  color: var(--fg);
+}
+
 .message-pasted-card {
   width: min(100%, 28rem);
   border: 1px solid var(--border-edge);
@@ -1739,8 +1814,14 @@ button.chat-attach-card__main:disabled {
   line-height: var(--line-height-caption);
 }
 
-.chat-attach-card--paste .chat-attach-card__title {
+.chat-attach-card--paste .chat-attach-card__title,
+.chat-attach-card--note .chat-attach-card__title {
   -webkit-line-clamp: 2;
+}
+
+.chat-attach-card--note {
+  width: 12rem;
+  max-width: 12rem;
 }
 
 .chat-attach-card__meta {
