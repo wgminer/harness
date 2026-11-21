@@ -5,7 +5,10 @@ interface AttachmentCardProps {
   icon: ReactNode;
   title: string;
   meta: ReactNode;
-  /** `paste` is a little taller and wraps its preview onto two lines. */
+  /**
+   * `paste` is a little taller and wraps its preview onto two lines. `note` puts the
+   * icon on the left of a title line and a one-line preview (`meta`).
+   */
   variant?: "paste" | "file" | "note";
   /** Card click, e.g. moving pasted text back into the draft. */
   onOpen?: () => void;
@@ -29,15 +32,24 @@ export function AttachmentCard({
   disabled = false,
   removeDisabled = disabled,
 }: AttachmentCardProps) {
-  const body = (
-    <>
-      <span className="chat-attach-card__title">{title}</span>
-      <span className="chat-attach-card__meta">
-        {icon}
-        <span className="chat-attach-card__meta-text">{meta}</span>
-      </span>
-    </>
-  );
+  const body =
+    variant === "note" ? (
+      <>
+        <span className="chat-attach-card__icon">{icon}</span>
+        <span className="chat-attach-card__text">
+          <span className="chat-attach-card__title">{title}</span>
+          <span className="chat-attach-card__meta-text">{meta}</span>
+        </span>
+      </>
+    ) : (
+      <>
+        <span className="chat-attach-card__title">{title}</span>
+        <span className="chat-attach-card__meta">
+          {icon}
+          <span className="chat-attach-card__meta-text">{meta}</span>
+        </span>
+      </>
+    );
   return (
     <div className={`chat-attach-card chat-attach-card--${variant}`}>
       {onOpen ? (

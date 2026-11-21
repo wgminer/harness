@@ -1814,14 +1814,43 @@ button.chat-attach-card__main:disabled {
   line-height: var(--line-height-caption);
 }
 
-.chat-attach-card--paste .chat-attach-card__title,
-.chat-attach-card--note .chat-attach-card__title {
+.chat-attach-card--paste .chat-attach-card__title {
   -webkit-line-clamp: 2;
 }
 
 .chat-attach-card--note {
-  width: 12rem;
-  max-width: 12rem;
+  width: 14rem;
+}
+
+.chat-attach-card--note .chat-attach-card__main {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.chat-attach-card__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  background: var(--overlay-subtle);
+  color: var(--fg-muted);
+}
+
+.chat-attach-card__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.chat-attach-card--note .chat-attach-card__meta-text {
+  padding-right: calc(var(--attach-remove-size) + var(--space-1));
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
 }
 
 .chat-attach-card__meta {

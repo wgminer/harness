@@ -456,9 +456,9 @@ export function ChatComposer({
                   <AttachmentCard
                     key={block.id}
                     variant="note"
-                    icon={<NotebookText size={12} strokeWidth={1.75} aria-hidden />}
-                    title={block.text}
-                    meta={block.note.title}
+                    icon={<NotebookText size={14} strokeWidth={1.75} aria-hidden />}
+                    title={block.note.title}
+                    meta={pastedTextPreview(block.text)}
                     onRemove={() => onRemovePastedBlock?.(block.id)}
                     removeLabel={`Remove excerpt from ${block.note.title}`}
                     disabled={sending}
