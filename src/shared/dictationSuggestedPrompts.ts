@@ -4,7 +4,7 @@
 
 import contract from "../../resources/contracts/dictationSuggestedPrompts.json";
 
-export type DictationVocabWord = "Summarize" | "Distill" | "Breakdown" | "Proofread";
+export type DictationVocabWord = "Summarize" | "Distill" | "Breakdown" | "Cleanup";
 export type DictationReplyAction = "run" | DictationVocabWord;
 
 export interface DictationSuggestedPromptsContract {

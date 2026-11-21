@@ -92,7 +92,7 @@ struct ConversationMeta: Equatable {
     var hasAssistantReply: Bool?
     var hasMessages: Bool?
     var titleSource: String?
-    /// `run` or a vocab word (Summarize / Distill / Breakdown / Proofread).
+    /// `run` or a vocab word (Summarize / Distill / Breakdown / Cleanup).
     var dictationReplyAction: String?
     /// Fields this app does not model (desktop `chatMode`, `codingScope`, import flags, ...).
     /// Kept so phone saves do not drop them.

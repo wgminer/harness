@@ -73,7 +73,7 @@ pub struct ConversationMeta {
     /// Optional coding agent scope (`project` folder or Harness self).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub coding_scope: Option<crate::coding::scope::CodingScopeMeta>,
-    /// Dictation reply-strip action (`run` | Summarize | Distill | Breakdown | Proofread).
+    /// Dictation reply-strip action (`run` | Summarize | Distill | Breakdown | Cleanup).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub dictation_reply_action: Option<String>,
 }
