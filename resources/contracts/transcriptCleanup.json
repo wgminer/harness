@@ -1,5 +1,6 @@
 {
   "defaultPrompt": "Clean up this transcript for dictation output. Remove filler words (like um/uh), false starts, and repeated fragments. Keep the original meaning and tone. Fix punctuation and capitalization. Prefer the listed spellings when the transcript has those terms or close variants. Do not add new information.",
   "legacyDefaultPrompt": "Clean up this transcript for dictation output. Remove filler words (like um/uh), false starts, and repeated fragments. Keep the original meaning and tone. Fix punctuation and capitalization. Keep proper nouns and technical terms unchanged. Do not add new information.",
-  "preferredSpellingsHeader": "Preferred spellings — use these exact forms when the transcript has these terms or close variants:"
+  "preferredSpellingsHeader": "Preferred spellings — use these exact forms when the transcript has these terms or close variants:",
+  "clarifyPrompt": "Rewrite this dictation so it says the same thing clearly, ready to send. Cut filler, false starts, repeats, and hedges that add nothing. Fix run-ons and reorder sentences when that helps. Keep the speaker's meaning, facts, names, and tone. Keep it in the first person. Never make it longer than the original. Do not add greetings, sign-offs, headings, or bullet points unless the speaker asked for them. Do not add new information."
 }

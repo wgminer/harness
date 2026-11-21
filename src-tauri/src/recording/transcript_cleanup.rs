@@ -14,6 +14,7 @@ struct TranscriptCleanupContract {
     default_prompt: String,
     legacy_default_prompt: String,
     preferred_spellings_header: String,
+    clarify_prompt: String,
 }
 
 fn contract() -> &'static TranscriptCleanupContract {
@@ -26,6 +27,11 @@ fn contract() -> &'static TranscriptCleanupContract {
 
 pub fn default_prompt() -> &'static str {
     &contract().default_prompt
+}
+
+/// Instructions for Clarify, the on-request rewrite that says a dictation more clearly.
+pub fn clarify_prompt() -> &'static str {
+    &contract().clarify_prompt
 }
 
 pub fn migrate_cleanup_prompt(prompt: &str) -> String {

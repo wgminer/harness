@@ -4,7 +4,7 @@ import XCTest
 final class DictationSuggestedPromptsTests: XCTestCase {
     func testContractLoadsVocabulary() {
         let cfg = DictationSuggestedPrompts.contract
-        XCTAssertEqual(cfg.vocabulary, ["Summarize", "Distill", "Breakdown", "Cleanup"])
+        XCTAssertEqual(cfg.vocabulary, ["Summarize", "Distill", "Breakdown", "Clarify"])
         XCTAssertEqual(cfg.runAction, "run")
         XCTAssertFalse(cfg.systemPrompt.isEmpty)
     }
@@ -17,6 +17,6 @@ final class DictationSuggestedPromptsTests: XCTestCase {
 
     func testDisplayLabel() {
         XCTAssertEqual(DictationSuggestedPrompts.displayLabel(for: "run"), "Run")
-        XCTAssertEqual(DictationSuggestedPrompts.displayLabel(for: "Cleanup"), "Cleanup")
+        XCTAssertEqual(DictationSuggestedPrompts.displayLabel(for: "Clarify"), "Clarify")
     }
 }

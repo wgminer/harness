@@ -53,8 +53,8 @@ enum DictationSuggestedPrompts {
         else {
             assertionFailure("dictationSuggestedPrompts.json failed to load from the app bundle")
             return Contract(
-                systemPrompt: "Return JSON {\"action\":\"run\"} or Summarize/Distill/Breakdown/Cleanup.",
-                vocabulary: ["Summarize", "Distill", "Breakdown", "Cleanup"],
+                systemPrompt: "Return JSON {\"action\":\"run\"} or Summarize/Distill/Breakdown/Clarify.",
+                vocabulary: ["Summarize", "Distill", "Breakdown", "Clarify"],
                 runAction: "run",
                 maxCompletionTokens: 64,
                 timeoutSecs: 8
