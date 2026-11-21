@@ -662,10 +662,12 @@ pub async fn recording_play_chime(kind: String) -> Result<(), String> {
 }
 
 /// Transcribe WAV bytes for global Fn hotkey (supports cancellation via `cancel`).
+/// `clarify` replaces the usual cleanup with Clarify, so there is one model call either way.
 pub async fn transcribe_wav_bytes(
     app_state: &crate::state::AppState,
     data: &[u8],
     cancel: &mut tokio::sync::watch::Receiver<bool>,
+    clarify: bool,
 ) -> Result<String, String> {
     if is_harness_e2e() {
         return Ok(HARNESS_E2E_TRANSCRIBE_TEXT.into());
@@ -673,7 +675,11 @@ pub async fn transcribe_wav_bytes(
 
     let settings = get_settings(&app_state.write_chains).await;
     let text = transcribe_on_device(&settings, data, cancel).await?;
-    let polished = polish_transcript(&settings, text).await.text;
+    let polished = if clarify {
+        clarify::clarify_transcript(&settings, &text).await
+    } else {
+        polish_transcript(&settings, text).await.text
+    };
     word_count::add_words_dictated(&polished);
     Ok(polished)
 }

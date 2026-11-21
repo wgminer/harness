@@ -130,6 +130,7 @@ pub(crate) async fn dispatch_fn_edge(
     runtime: &Arc<GlobalRecordingRuntime>,
     phase: &str,
     ms: i64,
+    shift: bool,
 ) {
     let _guard = runtime.session_lock.lock().await;
 
@@ -144,7 +145,7 @@ pub(crate) async fn dispatch_fn_edge(
         FnEdge::Up
     };
     let state = *runtime.fn_state.lock().await;
-    let (next, effects) = reduce_fn_edge(state, edge, ms);
+    let (next, effects) = reduce_fn_edge(state, edge, ms, shift);
     *runtime.fn_state.lock().await = next;
     eprintln!(
         "[Harness:recording] fn {:?} -> session {:?}",
@@ -204,12 +205,12 @@ async fn start_fn_monitor(app: AppHandle, runtime: Arc<GlobalRecordingRuntime>) 
     let app_edge = app.clone();
     let runtime_edge = runtime.clone();
     let callbacks = FnTapCallbacks {
-        on_edge: Arc::new(move |phase, ms| {
+        on_edge: Arc::new(move |phase, ms, shift| {
             let phase = phase.to_string();
             let app = app_edge.clone();
             let runtime = runtime_edge.clone();
             tauri::async_runtime::spawn(async move {
-                dispatch_fn_edge(&app, &runtime, &phase, ms).await;
+                dispatch_fn_edge(&app, &runtime, &phase, ms, shift).await;
             });
         }),
     };
@@ -424,7 +425,7 @@ async fn retry_recording(
         .await
         .map_err(|e| format!("Could not read recording: {e}"))?;
     tauri::async_runtime::spawn(async move {
-        run_stop_pipeline_from_path(app, runtime, focused, wav, Some(path), paste_target_pid)
+        run_stop_pipeline_from_path(app, runtime, focused, wav, Some(path), paste_target_pid, false)
             .await;
     });
     Ok(())
@@ -529,7 +530,7 @@ pub async fn recording_stop_global_recording(
     run_recording_effects(
         &app,
         &runtime,
-        vec![crate::recording::global_session::GlobalRecordingEffect::StopRecording],
+        vec![crate::recording::global_session::GlobalRecordingEffect::StopRecording { clarify: false }],
     )
     .await;
     Ok(())
@@ -546,7 +547,7 @@ pub async fn e2e_inject_fn_event(
         return Ok(());
     }
     let timestamp = ms.unwrap_or_else(|| chrono::Utc::now().timestamp_millis());
-    dispatch_fn_edge(&app, &runtime, &phase, timestamp).await;
+    dispatch_fn_edge(&app, &runtime, &phase, timestamp, false).await;
     Ok(())
 }
 

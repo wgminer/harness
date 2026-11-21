@@ -1,4 +1,5 @@
 //! Pure state machine for global Fn recording: single tap toggles recording on/off; Escape cancels.
+//! Holding Shift on the tap that stops a recording asks for Clarify.
 
 use serde::{Deserialize, Serialize};
 
@@ -24,7 +25,8 @@ pub enum FnEdge {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum GlobalRecordingEffect {
     StartRecording,
-    StopRecording,
+    /// `clarify`: rewrite the take more clearly instead of the usual cleanup.
+    StopRecording { clarify: bool },
     CancelRecording,
 }
 
@@ -39,10 +41,11 @@ pub fn reduce_fn_edge(
     state: FnRecordingState,
     phase: FnEdge,
     ms: i64,
+    shift: bool,
 ) -> (FnRecordingState, Vec<GlobalRecordingEffect>) {
     match phase {
         FnEdge::Down => reduce_down(state, ms),
-        FnEdge::Up => reduce_up(state, ms),
+        FnEdge::Up => reduce_up(state, ms, shift),
     }
 }
 
@@ -62,6 +65,7 @@ fn reduce_down(
 fn reduce_up(
     state: FnRecordingState,
     _ms: i64,
+    shift: bool,
 ) -> (FnRecordingState, Vec<GlobalRecordingEffect>) {
     if state.tap_down_ms.is_none() {
         return (state, Vec::new());
@@ -80,7 +84,7 @@ fn reduce_up(
                 session: SessionMode::None,
                 tap_down_ms: None,
             },
-            vec![GlobalRecordingEffect::StopRecording],
+            vec![GlobalRecordingEffect::StopRecording { clarify: shift }],
         ),
     }
 }
@@ -104,11 +108,11 @@ mod tests {
     #[test]
     fn single_tap_starts_recording() {
         let s0 = create_initial_fn_recording_state();
-        let (s1, e1) = reduce_fn_edge(s0, FnEdge::Down, T0);
+        let (s1, e1) = reduce_fn_edge(s0, FnEdge::Down, T0, false);
         assert!(e1.is_empty());
         assert_eq!(s1.session, SessionMode::None);
 
-        let (s2, e2) = reduce_fn_edge(s1, FnEdge::Up, T0 + 50);
+        let (s2, e2) = reduce_fn_edge(s1, FnEdge::Up, T0 + 50, false);
         assert_eq!(e2, vec![GlobalRecordingEffect::StartRecording]);
         assert_eq!(s2.session, SessionMode::Recording);
     }
@@ -116,19 +120,38 @@ mod tests {
     #[test]
     fn next_tap_stops_recording() {
         let (s, _) = reduce_fn_edge(
-            reduce_fn_edge(create_initial_fn_recording_state(), FnEdge::Down, T0).0,
+            reduce_fn_edge(create_initial_fn_recording_state(), FnEdge::Down, T0, false).0,
             FnEdge::Up,
             T0 + 50,
+            false,
         );
-        let (s, _) = reduce_fn_edge(s, FnEdge::Down, T0 + 100);
-        let (s, effects) = reduce_fn_edge(s, FnEdge::Up, T0 + 150);
-        assert_eq!(effects, vec![GlobalRecordingEffect::StopRecording]);
+        let (s, _) = reduce_fn_edge(s, FnEdge::Down, T0 + 100, false);
+        let (s, effects) = reduce_fn_edge(s, FnEdge::Up, T0 + 150, false);
+        assert_eq!(effects, vec![GlobalRecordingEffect::StopRecording { clarify: false }]);
         assert_eq!(s.session, SessionMode::None);
     }
 
     #[test]
+    fn shift_on_the_stopping_tap_asks_for_clarify() {
+        let (s, _) = reduce_fn_edge(create_initial_fn_recording_state(), FnEdge::Down, T0, false);
+        let (s, _) = reduce_fn_edge(s, FnEdge::Up, T0 + 50, false);
+        let (s, _) = reduce_fn_edge(s, FnEdge::Down, T0 + 100, true);
+        let (s, effects) = reduce_fn_edge(s, FnEdge::Up, T0 + 150, true);
+        assert_eq!(effects, vec![GlobalRecordingEffect::StopRecording { clarify: true }]);
+        assert_eq!(s.session, SessionMode::None);
+    }
+
+    #[test]
+    fn shift_on_the_starting_tap_is_a_normal_start() {
+        let (s, _) = reduce_fn_edge(create_initial_fn_recording_state(), FnEdge::Down, T0, true);
+        let (s, effects) = reduce_fn_edge(s, FnEdge::Up, T0 + 50, true);
+        assert_eq!(effects, vec![GlobalRecordingEffect::StartRecording]);
+        assert_eq!(s.session, SessionMode::Recording);
+    }
+
+    #[test]
     fn up_without_down_does_nothing() {
-        let (s, effects) = reduce_fn_edge(create_initial_fn_recording_state(), FnEdge::Up, T0);
+        let (s, effects) = reduce_fn_edge(create_initial_fn_recording_state(), FnEdge::Up, T0, false);
         assert!(effects.is_empty());
         assert_eq!(s.session, SessionMode::None);
     }
@@ -136,9 +159,10 @@ mod tests {
     #[test]
     fn escape_cancels_from_recording() {
         let (s, _) = reduce_fn_edge(
-            reduce_fn_edge(create_initial_fn_recording_state(), FnEdge::Down, T0).0,
+            reduce_fn_edge(create_initial_fn_recording_state(), FnEdge::Down, T0, false).0,
             FnEdge::Up,
             T0 + 10,
+            false,
         );
         let (s, effects) = reduce_escape(s);
         assert_eq!(effects, vec![GlobalRecordingEffect::CancelRecording]);
