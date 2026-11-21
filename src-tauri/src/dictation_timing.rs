@@ -13,7 +13,8 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 const TIMINGS_FILE: &str = "dictation-timings.json";
-const MAX_DICTATIONS: usize = 5;
+/// Kept on disk for speed checks; Settings shows only the newest few.
+const MAX_DICTATIONS: usize = 50;
 /// Title and reply-action calls only attach to a dictation this recent.
 const FOLLOW_UP_WINDOW_MS: u64 = 2 * 60 * 1000;
 
