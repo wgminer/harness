@@ -33,6 +33,7 @@ import { formatMediumTimestamp } from "../../shared/formatMediumTimestamp";
 import { NotesCodeEditor, type NotesCodeEditorHandle } from "./NotesCodeEditor";
 import { NoteConflictBar } from "./NoteConflictBar";
 import { useNoteExternalSync } from "./useNoteExternalSync";
+import { NOTE_WIDTH_LABELS, useNoteWidth } from "./useNoteWidth";
 import { getNotesEditorCaretCoordinates } from "./notesEditorExtensions";
 import { Menu, MenuHeader, MenuItem, MenuSeparator } from "../ui/Menu";
 import { useScrolledHeader } from "../hooks/useScrolledHeader";
@@ -63,12 +64,6 @@ const NOTES_SELECTION_MENU_GAP_PX = 8;
 const NOTES_ASIDE_PANEL_W_PX = 320;
 const NOTES_ASIDE_PANEL_MIN_H_PX = 180;
 const NOTES_AUTO_SAVE_DEBOUNCE_MS = 800;
-const NOTE_WIDTH_MODES = ["narrow", "comfortable"] as const;
-type NoteWidthMode = (typeof NOTE_WIDTH_MODES)[number];
-const NOTE_WIDTH_LABELS: Record<NoteWidthMode, string> = {
-  narrow: "100%",
-  comfortable: "640px",
-};
 
 interface NotesViewProps {
   notes: NoteSummary[];
@@ -128,6 +123,7 @@ export function NotesView({
     DEFAULT_NOTE_TEMPLATES.map((template) => ({ ...template })),
   );
   const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null);
+  const { mode: noteWidthMode, cycle: cycleNoteWidthMode } = useNoteWidth(selectedNoteId);
   const [isFreshNote, setIsFreshNote] = useState(false);
   const [draft, setDraft] = useState<string>("");
   const [savedDraft, setSavedDraft] = useState<string>("");
@@ -144,7 +140,6 @@ export function NotesView({
   const [menuPosition, setMenuPosition] = useState<{ top: number; left: number }>({ top: 24, left: 24 });
   const [asideExpanded, setAsideExpanded] = useState(false);
   const [panelMode, setPanelMode] = useState<PanelMode>("prompt");
-  const [noteWidthMode, setNoteWidthMode] = useState<NoteWidthMode>("narrow");
   const [showLineNumbers, setShowLineNumbers] = useState(false);
   const [noteToolbarMenuOpen, setNoteToolbarMenuOpen] = useState(false);
   const savedToastTimerRef = useRef<number | null>(null);
@@ -557,13 +552,6 @@ export function NotesView({
       setStatus({ kind: "error", message: String(e) });
     }
   }, [dirty, resetToEmptyState, save, selectedNoteId, status.kind]);
-
-  const cycleNoteWidthMode = useCallback(() => {
-    setNoteWidthMode((prev) => {
-      const idx = NOTE_WIDTH_MODES.indexOf(prev);
-      return NOTE_WIDTH_MODES[(idx + 1) % NOTE_WIDTH_MODES.length];
-    });
-  }, []);
 
   const toggleLineNumbers = useCallback(() => {
     setShowLineNumbers((prev) => !prev);

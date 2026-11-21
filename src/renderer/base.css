@@ -151,7 +151,7 @@
   --hover-bg-strong: #323437;
 
   /* --- Selection --- */
-  --selection-bg: color-mix(in oklab, var(--accent) 65%, black);
+  --selection-bg: #264f78;
   --selection-fg: var(--fg);
 
   /* --- Scrollbars --- */
@@ -342,7 +342,7 @@ html[data-appearance="light"] {
   --hover-bg: #eaeae8;
   --hover-bg-strong: #e0e0de;
 
-  --selection-bg: color-mix(in oklab, var(--accent) 30%, white);
+  --selection-bg: #b4d5fe;
 
   --scrollbar-thumb: #b4b4b2;
   --scrollbar-track: #eaeae8;

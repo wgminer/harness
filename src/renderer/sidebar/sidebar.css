@@ -375,10 +375,6 @@ button.sidebar-item {
   font-style: italic;
 }
 
-.sidebar-item--arrived {
-  animation: sidebar-item-arrived 8s var(--motion-ease-standard) forwards;
-}
-
 .sidebar-item--arrived::after {
   content: "";
   flex-shrink: 0;
@@ -391,15 +387,6 @@ button.sidebar-item {
 
 .sidebar-item--arrived.sidebar-item.active::after {
   opacity: 0.35;
-}
-
-@keyframes sidebar-item-arrived {
-  0% {
-    background: var(--accent-tint);
-  }
-  100% {
-    background: transparent;
-  }
 }
 
 .sidebar-item:hover .sidebar-item-title,

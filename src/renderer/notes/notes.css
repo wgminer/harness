@@ -448,12 +448,12 @@
   --notes-editor-inline-pad: max(var(--space-5), calc((100cqi - var(--notes-editor-content-width, 100cqi)) / 2));
 }
 
-.notes-surface__editor-wrap--narrow {
+.notes-surface__editor-wrap--full {
   --notes-editor-content-width: 100cqi;
 }
 
-.notes-surface__editor-wrap--comfortable {
-  --notes-editor-content-width: var(--content-width);
+.notes-surface__editor-wrap--page {
+  --notes-editor-content-width: 640px;
 }
 
 .notes-code-editor {
@@ -499,7 +499,7 @@
   padding-bottom: var(--space-4);
 }
 
-.notes-surface__editor-wrap--narrow .notes-code-editor .cm-content {
+.notes-surface__editor-wrap--full .notes-code-editor .cm-content {
   padding-top: var(--space-4);
 }
 
