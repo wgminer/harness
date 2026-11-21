@@ -2,6 +2,8 @@
 
 Plan written 2026-11-21 for desktop 0.10.8. Not yet on the [roadmap](../../ROADMAP.md); see "Open decisions".
 
+**Status (2026-11-21):** slices 1 to 7 are built on branch `voice-writing`, one commit each. Lint, typecheck, the JS suite and `cargo test --lib` pass. Nothing has been run in the app yet, and the iOS tests for the Clarify rename have not been run. Slice 0 (switching to Parakeet) is still Will's. Two things differ from the plan below: Clarify has its own pane in Settings > Voice (the spellings block only shows while cleanup is on), and the new IPC commands live next to the other recording commands in `src-tauri/src/recording/` rather than in `commands/`.
+
 Harness is a voice tool first. Will dictates, Harness tidies the transcript and pastes it. When a dictation needs real editing, he takes it to Claude and asks for a clearer version. The goal of this project is to make that second step happen inside Harness, in his writing style, so the trip to Claude stops.
 
 ## Two kinds of cleanup
