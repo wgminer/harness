@@ -15,6 +15,7 @@ use crate::recording::global_capture::{NativeCapture, TARGET_SAMPLE_RATE};
 use crate::recording::global_session::GlobalRecordingEffect;
 use crate::memory::{append_message, create_conversation, AppendMessageMeta};
 use crate::paths::{get_recordings_dir, resolve_bundled_resource};
+use crate::recording::paste_target::PasteTarget;
 use crate::recording::{paste_text_impl, transcribe_wav_bytes};
 use crate::settings::get_settings;
 
@@ -199,7 +200,7 @@ async fn deliver_unfocused(
     text: &str,
     recording_path: Option<&Path>,
     paste_target_pid: Option<i32>,
-) -> Result<String, String> {
+) -> Result<(String, PasteTarget), String> {
     // Save before pasting so a blocked paste (no Accessibility) never loses the transcript.
     let conversation_id = create_conversation(app_state)
         .await
@@ -224,10 +225,11 @@ async fn deliver_unfocused(
     if let Some(path) = recording_path {
         let _ = dictation_index::link(&conversation_id, path);
     }
-    let paste_timer = crate::dictation_timing::StepTimer::start("Paste", "");
-    paste_text_impl(app, text, paste_target_pid).await?;
+    let mut paste_timer = crate::dictation_timing::StepTimer::start("Paste", "");
+    let target = paste_text_impl(app, text, paste_target_pid).await?;
+    paste_timer.set_detail(target.label());
     paste_timer.ok();
-    Ok(conversation_id)
+    Ok((conversation_id, target))
 }
 
 /// Run stop/transcribe pipeline; `existing_path` skips re-saving when retrying.
@@ -335,8 +337,9 @@ async fn stop_pipeline(
             paste_target_pid,
         )
         .await {
-            Ok(conversation_id) => {
-                chime::play(Chime::Done);
+            Ok((conversation_id, target)) => {
+                // A softer cue when there was no field: the text is on the clipboard instead.
+                chime::play(if target == PasteTarget::NoField { Chime::Copied } else { Chime::Done });
                 ExternalButton::show_success(&app);
                 let _ = app.emit(
                     "global-transcript-delivered",

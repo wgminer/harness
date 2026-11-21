@@ -198,6 +198,10 @@ impl StepTimer {
         }
     }
 
+    pub fn set_detail(&mut self, detail: &str) {
+        self.detail = Some(detail.to_string()).filter(|d| !d.is_empty());
+    }
+
     pub fn ok(mut self) {
         self.outcome = "ok";
     }

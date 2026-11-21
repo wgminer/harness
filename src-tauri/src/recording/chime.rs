@@ -15,6 +15,8 @@ pub enum Chime {
     Cancel,
     /// A take failed somewhere after Stop (transcription, empty result, paste).
     Error,
+    /// Done, but there was no text field to paste into; the text is on the clipboard.
+    Copied,
 }
 
 impl Chime {
@@ -25,6 +27,7 @@ impl Chime {
             "done" => Some(Self::Done),
             "cancel" => Some(Self::Cancel),
             "error" => Some(Self::Error),
+            "copied" => Some(Self::Copied),
             _ => None,
         }
     }
@@ -37,6 +40,8 @@ impl Chime {
             Self::Done => &[(784.0, 0.07), (988.0, 0.07), (1319.0, 0.16)],
             Self::Cancel => &[(330.0, 0.06), (220.0, 0.18)],
             Self::Error => &[(196.0, 0.11), (0.0, 0.06), (196.0, 0.11), (0.0, 0.06), (196.0, 0.22)],
+            // One soft mid note: neither the rising Done nor the falling Cancel.
+            Self::Copied => &[(587.0, 0.18)],
         }
     }
 }
@@ -145,6 +150,7 @@ mod tests {
         assert_eq!(Chime::parse("start"), Some(Chime::Start));
         assert_eq!(Chime::parse("done"), Some(Chime::Done));
         assert_eq!(Chime::parse("error"), Some(Chime::Error));
+        assert_eq!(Chime::parse("copied"), Some(Chime::Copied));
         assert_eq!(Chime::parse("nope"), None);
     }
 

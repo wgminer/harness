@@ -8,11 +8,16 @@
 use std::ffi::c_void;
 use std::time::Duration;
 
+use core_foundation::base::{CFType, TCFType};
+use core_foundation::boolean::CFBoolean;
+use core_foundation::string::CFString;
 use objc2::MainThreadMarker;
 use objc2_app_kit::{
     NSApplication, NSApplicationActivationOptions, NSRunningApplication, NSWorkspace,
 };
 use tauri::AppHandle;
+
+use crate::recording::paste_target::PasteTarget;
 
 const KVK_ANSI_V: u16 = 9;
 const KVK_COMMAND: u16 = 0x37;
@@ -35,6 +40,81 @@ unsafe extern "C" {
     fn CGEventPost(tap: u32, event: *mut c_void);
     fn CGEventPostToPid(pid: i32, event: *mut c_void);
     fn CFRelease(cf: *const c_void);
+    fn AXUIElementCreateApplication(pid: i32) -> *mut c_void;
+    fn AXUIElementCopyAttributeValue(
+        element: *mut c_void,
+        attribute: *const c_void,
+        value: *mut *const c_void,
+    ) -> i32;
+    fn AXUIElementIsAttributeSettable(
+        element: *mut c_void,
+        attribute: *const c_void,
+        settable: *mut u8,
+    ) -> i32;
+    fn AXUIElementSetMessagingTimeout(element: *mut c_void, seconds: f32) -> i32;
+}
+
+const AX_SUCCESS: i32 = 0;
+/// Keep a hung app from holding up the paste.
+const AX_TIMEOUT_SECS: f32 = 0.25;
+const TEXT_ROLES: &[&str] = &["AXTextField", "AXTextArea", "AXComboBox", "AXSearchField"];
+
+/// Owns a +1 AX/CF reference and releases it on drop.
+struct CfOwned(*const c_void);
+
+impl Drop for CfOwned {
+    fn drop(&mut self) {
+        if !self.0.is_null() {
+            unsafe { CFRelease(self.0) };
+        }
+    }
+}
+
+fn copy_attribute(element: *mut c_void, name: &str) -> Option<CfOwned> {
+    let attribute = CFString::new(name);
+    let mut value: *const c_void = std::ptr::null();
+    let err = unsafe {
+        AXUIElementCopyAttributeValue(element, attribute.as_concrete_TypeRef() as *const c_void, &mut value)
+    };
+    (err == AX_SUCCESS && !value.is_null()).then_some(CfOwned(value))
+}
+
+/// Whether the focused element in `pid` takes text. Any Accessibility error is `Unknown`.
+fn focused_text_target(pid: i32) -> PasteTarget {
+    let app = CfOwned(unsafe { AXUIElementCreateApplication(pid) } as *const c_void);
+    if app.0.is_null() {
+        return PasteTarget::Unknown;
+    }
+    unsafe { AXUIElementSetMessagingTimeout(app.0 as *mut c_void, AX_TIMEOUT_SECS) };
+    let Some(focused) = copy_attribute(app.0 as *mut c_void, "AXFocusedUIElement") else {
+        return PasteTarget::Unknown;
+    };
+    let element = focused.0 as *mut c_void;
+
+    if let Some(role) = copy_attribute(element, "AXRole") {
+        let role = unsafe { CFType::wrap_under_get_rule(role.0 as _) };
+        if let Some(role) = role.downcast::<CFString>() {
+            if TEXT_ROLES.contains(&role.to_string().as_str()) {
+                return PasteTarget::Field;
+            }
+        }
+    }
+    if let Some(editable) = copy_attribute(element, "AXEditable") {
+        let editable = unsafe { CFType::wrap_under_get_rule(editable.0 as _) };
+        if editable.downcast::<CFBoolean>().is_some_and(bool::from) {
+            return PasteTarget::Field;
+        }
+    }
+    let attribute = CFString::new("AXSelectedTextRange");
+    let mut settable: u8 = 0;
+    let err = unsafe {
+        AXUIElementIsAttributeSettable(element, attribute.as_concrete_TypeRef() as *const c_void, &mut settable)
+    };
+    match (err, settable) {
+        (AX_SUCCESS, 0) => PasteTarget::NoField,
+        (AX_SUCCESS, _) => PasteTarget::Field,
+        _ => PasteTarget::Unknown,
+    }
 }
 
 fn run_on_main<T: Send + 'static>(
@@ -150,11 +230,12 @@ fn set_clipboard(text: String) -> Result<(), String> {
 }
 
 /// Copy `text`, reactivate the dictation target, and synthesize Cmd+V.
+/// Cmd+V is always sent; the returned target only says whether it likely landed in a field.
 pub async fn paste_text(
     app: &AppHandle,
     text: &str,
     target_pid: Option<i32>,
-) -> Result<(), String> {
+) -> Result<PasteTarget, String> {
     // Clipboard first so the transcript is still one Cmd+V away if paste is blocked.
     let clipboard_text = text.to_string();
     run_on_main(app, move || set_clipboard(clipboard_text))??;
@@ -174,8 +255,16 @@ pub async fn paste_text(
         tokio::time::sleep(ACTIVATE_SETTLE).await;
     }
 
+    let target = match pid {
+        Some(pid) => tokio::task::spawn_blocking(move || focused_text_target(pid))
+            .await
+            .unwrap_or(PasteTarget::Unknown),
+        None => PasteTarget::Unknown,
+    };
+
     run_on_main(app, move || {
-        eprintln!("[Harness:recording] paste: posting Cmd+V (pid={:?})", pid);
+        eprintln!("[Harness:recording] paste: posting Cmd+V (pid={:?}, target={})", pid, target.label());
         post_cmd_v(pid)
-    })?
+    })??;
+    Ok(target)
 }

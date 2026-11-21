@@ -13,6 +13,7 @@ pub mod global_session;
 #[cfg(target_os = "macos")]
 pub mod macos_paste;
 pub mod mic_permission;
+pub mod paste_target;
 pub mod suggested_prompts;
 pub mod transcript_cleanup;
 pub mod transcription_engine;
@@ -690,7 +691,7 @@ pub async fn paste_text_impl(
     app: &AppHandle,
     text: &str,
     target_pid: Option<i32>,
-) -> Result<(), String> {
+) -> Result<paste_target::PasteTarget, String> {
     #[cfg(target_os = "macos")]
     {
         return crate::recording::macos_paste::paste_text(app, text, target_pid).await;
@@ -701,7 +702,8 @@ pub async fn paste_text_impl(
         arboard::Clipboard::new()
             .map_err(|e| e.to_string())?
             .set_text(text.to_string())
-            .map_err(|e| e.to_string())
+            .map_err(|e| e.to_string())?;
+        Ok(paste_target::PasteTarget::Unknown)
     }
 }
 
@@ -781,7 +783,7 @@ pub async fn recording_prepare_transcription_engine(engine: String) -> Result<()
 
 #[tauri::command(rename_all = "camelCase")]
 pub async fn recording_paste_text(app: AppHandle, text: String) -> Result<(), String> {
-    paste_text_impl(&app, &text, None).await
+    paste_text_impl(&app, &text, None).await.map(|_| ())
 }
 
 pub fn init_recording_runtime(app_state: crate::state::AppState) -> Arc<RecordingRuntime> {
