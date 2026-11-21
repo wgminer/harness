@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { HarnessAPI, TaskMatrixPatch } from "../shared/desktopAPI";
+import type { HarnessAPI, TaskMatrixPatch, WritingStyleStatus } from "../shared/desktopAPI";
 import type {
   CodingScopeMeta,
   ExternalButtonStatus,
@@ -384,6 +384,8 @@ export function createHarnessAdapter(): HarnessAPI {
         invoke<TranscriptionEngineStatus>(cmd("recording:transcriptionEngineStatus"), { engine }),
       prepareTranscriptionEngine: (engine) =>
         invoke(cmd("recording:prepareTranscriptionEngine"), { engine }),
+      writingStyleStatus: (path) =>
+        invoke<WritingStyleStatus>(cmd("recording:writingStyleStatus"), { path }),
       playChime: (kind: RecordingChime) => invoke(cmd("recording:playChime"), { kind }),
       pasteText: (text: string) => invoke(cmd("recording:pasteText"), { text }),
       getGlobalStatus: () =>

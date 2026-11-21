@@ -119,7 +119,7 @@ function statusTiles(
   const dictation: Tile = needsMicrophone(status)
     ? { id: "dictation", label: "Dictation", value: "No microphone", detail: "Access is off in macOS", tone: "attention", tab: "voice" }
     : isMac && globalFnHotkey
-      ? { id: "dictation", label: "Dictation", value: "Ready", detail: "Hold Fn anywhere", tone: "ok", tab: "voice" }
+      ? { id: "dictation", label: "Dictation", value: "Ready", detail: "Tap Fn anywhere", tone: "ok", tab: "voice" }
       : { id: "dictation", label: "Dictation", value: "Ready", detail: "In Harness only", tone: "ok", tab: "voice" };
 
   const transcription: Tile = {

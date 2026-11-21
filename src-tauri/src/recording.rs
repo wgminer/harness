@@ -16,6 +16,7 @@ pub mod suggested_prompts;
 pub mod transcript_cleanup;
 pub mod transcription_engine;
 pub mod word_count;
+pub mod writing_style;
 
 use std::collections::HashMap;
 use std::path::PathBuf;

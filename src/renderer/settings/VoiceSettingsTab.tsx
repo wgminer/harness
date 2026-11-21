@@ -1,6 +1,6 @@
 import { ArrowRight, Loader2 } from "lucide-react";
 import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
-import type { GlobalRecordingStatus } from "../../shared/desktopAPI";
+import type { GlobalRecordingStatus, WritingStyleStatus } from "../../shared/desktopAPI";
 import { settingsSection } from "../../shared/settingsPage";
 import { DEFAULT_SETTINGS } from "../../shared/types";
 import {
@@ -28,11 +28,13 @@ import { VoicePipeline } from "./VoicePipeline";
 const D = DEFAULT_SETTINGS;
 
 const ENGINE_STATUS_POLL_MS = 2000;
+const STYLE_STATUS_DEBOUNCE_MS = 400;
 
 const SECTION = {
   trigger: "settings-voice-trigger",
   transcribe: "settings-voice-transcribe",
   cleanup: "settings-voice-cleanup",
+  clarify: "settings-voice-clarify",
   deliver: "settings-voice-deliver",
 } as const;
 
@@ -78,6 +80,37 @@ function useEngineStatus(engine: TranscriptionEngineId) {
   return { status, retry };
 }
 
+/** Re-checks the style file a moment after the path stops changing. */
+function useWritingStyleStatus(path: string) {
+  const [status, setStatus] = useState<WritingStyleStatus | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      window.harness.recording
+        .writingStyleStatus(path)
+        .then((next) => {
+          if (!cancelled) setStatus(next);
+        })
+        .catch(() => {
+          if (!cancelled) setStatus({ state: "missing" });
+        });
+    }, STYLE_STATUS_DEBOUNCE_MS);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [path]);
+
+  return status;
+}
+
+function writingStyleDescription(status: WritingStyleStatus | null): string {
+  if (status?.state === "loaded") return `Loaded, ${(status.chars ?? 0).toLocaleString()} characters.`;
+  if (status?.state === "missing") return "File not found.";
+  return "A file that describes how you write, such as a voice guide.";
+}
+
 export interface VoiceSettingsTabProps {
   isMac: boolean;
   globalFnHotkey: boolean;
@@ -94,6 +127,8 @@ export interface VoiceSettingsTabProps {
   setCleanupPrompt: (value: string) => void;
   transcriptGlossary: string[];
   setTranscriptGlossary: Dispatch<SetStateAction<string[]>>;
+  writingStylePath: string;
+  setWritingStylePath: (value: string) => void;
   autoSend: boolean;
   setAutoSend: (value: boolean) => void;
   bringToFrontOnBackgroundDictation: boolean;
@@ -118,6 +153,8 @@ export function VoiceSettingsTab({
   setCleanupPrompt,
   transcriptGlossary,
   setTranscriptGlossary,
+  writingStylePath,
+  setWritingStylePath,
   autoSend,
   setAutoSend,
   bringToFrontOnBackgroundDictation,
@@ -127,6 +164,7 @@ export function VoiceSettingsTab({
   const [cleanupPromptDraft, setCleanupPromptDraft] = useState(cleanupPrompt);
   const [cleanupPromptModalOpen, setCleanupPromptModalOpen] = useState(false);
   const { status: engineStatus, retry: retryEngineDownload } = useEngineStatus(transcriptionEngine);
+  const writingStyleStatus = useWritingStyleStatus(writingStylePath);
   const engineLabel = TRANSCRIPTION_ENGINES.find((e) => e.id === transcriptionEngine)?.label ?? "";
   const fnActive = isMac && globalFnHotkey;
 
@@ -160,7 +198,7 @@ export function VoiceSettingsTab({
           steps={[
             {
               targetId: SECTION.trigger,
-              label: fnActive ? "You hold Fn" : "You press record",
+              label: fnActive ? "You tap Fn" : "You press record",
               value: fnActive ? "Anywhere on your Mac" : "In Harness",
             },
             {
@@ -192,8 +230,8 @@ export function VoiceSettingsTab({
               <SettingsSwitchRow
                 id="globalFnHotkeyToggle"
                 testId="settings-global-fn-hotkey"
-                label="Hold Fn to dictate"
-                description="Works in any app. Release to stop."
+                label="Tap Fn to dictate"
+                description="Works in any app. Tap again to stop."
                 checked={globalFnHotkey}
                 onChange={(e) => setGlobalFnHotkey(e.target.checked)}
               />
@@ -321,6 +359,37 @@ export function VoiceSettingsTab({
                 </button>
               </SettingsRow>
             </>
+          ) : null}
+        </SettingsPane>
+
+        <SettingsPane title="Clarify" id={SECTION.clarify}>
+          <SettingsRow
+            label="Shift and Fn"
+            description="Hold Shift on the tap that stops a dictation. It is rewritten to say the same thing more clearly before it lands."
+          />
+          <SettingsPanelBlock>
+            <div className="settings-row__text">
+              <label className="settings-row__label" htmlFor="settings-writing-style-input">
+                Writing style
+              </label>
+              <span className="settings-row__desc">{writingStyleDescription(writingStyleStatus)}</span>
+            </div>
+            <input
+              id="settings-writing-style-input"
+              className="settings-path-input"
+              type="text"
+              value={writingStylePath}
+              onChange={(e) => setWritingStylePath(e.target.value)}
+              placeholder="~/Projects/preferences/skills/voice/skill.md"
+              spellCheck={false}
+              autoComplete="off"
+            />
+          </SettingsPanelBlock>
+          {!openAIConfigured ? (
+            <SettingsRow
+              label="Needs a chat model"
+              description={`Add an OpenAI key, or pick another provider, in ${settingsSection("Connections")}.`}
+            />
           ) : null}
         </SettingsPane>
 

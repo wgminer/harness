@@ -7,15 +7,24 @@ use serde_json::Value;
 
 use crate::dictation_timing::StepTimer;
 use crate::llm::{Completion, ModelTier, Provider};
-use crate::recording::transcript_cleanup::{append_preferred_spellings, clarify_prompt, resolve_glossary};
+use crate::recording::transcript_cleanup::{clarify_prompt, preferred_spellings_block, resolve_glossary};
 use crate::recording::{
     cleanup_timeout, resolve_cleanup_output, CLEANUP_SYSTEM_BASE, TRANSCRIPT_END_MARKER,
     TRANSCRIPT_START_MARKER,
 };
 
-fn build_clarify_system_prompt(glossary: &[String]) -> String {
-    let instructions = append_preferred_spellings(clarify_prompt(), glossary);
-    format!("{CLEANUP_SYSTEM_BASE}\n\nEditing instructions:\n{instructions}")
+fn build_clarify_system_prompt(glossary: &[String], style: Option<&str>) -> String {
+    let mut out = format!("{CLEANUP_SYSTEM_BASE}\n\nEditing instructions:\n{}", clarify_prompt());
+    if let Some(style) = style {
+        out.push_str("\n\nWriting style (write the way this guide describes):\n");
+        out.push_str(style);
+    }
+    // Spellings last, as in cleanup, so they read as the final word on names.
+    if let Some(block) = preferred_spellings_block(glossary) {
+        out.push_str("\n\n");
+        out.push_str(&block);
+    }
+    out
 }
 
 fn build_clarify_user_message(transcript: &str) -> String {
@@ -39,7 +48,8 @@ pub async fn clarify_transcript(settings: &Value, text: &str) -> String {
         return text.to_string();
     };
     let glossary = resolve_glossary(settings.get("transcription"));
-    let system = build_clarify_system_prompt(&glossary);
+    let style = crate::recording::writing_style::load_writing_style(settings).await;
+    let system = build_clarify_system_prompt(&glossary, style.as_deref());
     let user = build_clarify_user_message(text);
     let timer = StepTimer::start("Clarify", provider.model(ModelTier::Chat));
     let result = crate::llm::complete(
@@ -73,7 +83,7 @@ mod tests {
 
     #[test]
     fn system_prompt_has_clarify_instructions_and_spellings() {
-        let prompt = build_clarify_system_prompt(&["Slackbot".into(), "Block Kit".into()]);
+        let prompt = build_clarify_system_prompt(&["Slackbot".into(), "Block Kit".into()], None);
         assert!(prompt.contains("transcript editor for dictation"));
         assert!(prompt.contains("says the same thing clearly"));
         assert!(prompt.contains("- Slackbot"));
@@ -82,7 +92,16 @@ mod tests {
 
     #[test]
     fn system_prompt_omits_spellings_header_without_glossary() {
-        assert!(!build_clarify_system_prompt(&[]).contains("Preferred spellings"));
+        assert!(!build_clarify_system_prompt(&[], None).contains("Preferred spellings"));
+    }
+
+    #[test]
+    fn style_sits_between_instructions_and_spellings() {
+        let prompt = build_clarify_system_prompt(&["Slackbot".into()], Some("Short sentences. No hedging."));
+        let instructions = prompt.find("says the same thing clearly").unwrap();
+        let style = prompt.find("Short sentences. No hedging.").unwrap();
+        let spellings = prompt.find("- Slackbot").unwrap();
+        assert!(instructions < style && style < spellings);
     }
 
     #[test]

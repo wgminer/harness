@@ -155,6 +155,8 @@ export interface Settings {
     glossary: string[];
     /** Desktop on-device speech-to-text engine; Apple Speech is the fallback. */
     engine?: TranscriptionEngineId;
+    /** Path to a writing-style guide that Clarify follows (desktop only; `~` allowed). */
+    styleFilePath?: string;
   };
   /** Optional Tavily API key for the `web_search` assistant tool. */
   search?: {
@@ -244,6 +246,7 @@ export const DEFAULT_SETTINGS: Settings = {
     },
     glossary: [],
     engine: DEFAULT_TRANSCRIPTION_ENGINE,
+    styleFilePath: "",
   },
   search: {
     tavilyApiKey: "",

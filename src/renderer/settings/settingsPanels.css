@@ -532,6 +532,11 @@
 
 /* --- Voice: pipeline, engines, spellings ------------------------------ */
 
+.settings-path-input {
+  width: 100%;
+  font-family: var(--font-family-mono);
+}
+
 .settings-pipeline {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
