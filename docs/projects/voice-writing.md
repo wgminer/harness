@@ -17,7 +17,7 @@ These are different jobs and must stay separate in code, settings, and copy.
 | Writing style applied | No | Yes |
 | Exists today | Yes: Settings > Voice > Clean up | Partly: the Cleanup reply action in the dictation screen |
 
-"Tidy" and "Clarify" are working names for this doc. In the UI today the automatic pass is called "Clean up" and the reply action is "Cleanup", which is one name for two things. Slice 1 renames the reply action to Clarify.
+Will confirmed the names Tidy and Clarify on 2026-11-21. In the UI today the automatic pass is called "Clean up" and the reply action is "Cleanup", which is one name for two things. Slice 1 renames the reply action to Clarify.
 
 ## What usage showed
 
@@ -83,7 +83,7 @@ Will sets Settings > Voice > engine to Parakeet and uses it for a week. If accur
 
 **Goal:** Will stops a recording with Shift held and the clarified text is pasted. This is the slice that replaces the trip to Claude.
 
-**Gesture:** a recording is started and stopped by tapping Fn. If Shift is down when the stopping tap is released, the dictation is clarified. Plain Fn stays exactly as it is.
+**Gesture (confirmed by Will):** a recording is started and stopped by tapping Fn. If Shift is down when the stopping tap is released, the dictation is clarified. Plain Fn stays exactly as it is.
 
 **Steps**
 
@@ -191,7 +191,5 @@ In `src-tauri/src/notes.rs`, `propose_note_spell_check` goes through `note_compl
 
 ## Open decisions
 
-1. **Names.** Tidy and Clarify, or something else. Slice 1 uses Clarify.
-2. **Gesture.** Shift+Fn to stop, or a double tap.
-3. **The reply-action classifier.** Every dictation makes a model call to pick a reply action that is used on about 1% of them. Options: keep it, run it only when a dictation is opened in the app, or replace it with a fixed row of actions. Decide after Clarify from the keyboard has been in use for two weeks.
-4. **Roadmap.** `ROADMAP.md` still names the coding agent and sleep memory as the two big bets. If this project is now the main line, the roadmap should say so.
+1. **The reply-action classifier.** Every dictation makes a model call to pick a reply action that is used on about 1% of them. Options: keep it, run it only when a dictation is opened in the app, or replace it with a fixed row of actions. Decide after Clarify from the keyboard has been in use for two weeks.
+2. **Roadmap.** `ROADMAP.md` still names the coding agent and sleep memory as the two big bets. If this project is now the main line, the roadmap should say so.
