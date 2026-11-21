@@ -12,6 +12,7 @@ import { NotesView } from "./notes/WritingSurfaceView";
 import { ImageCanvasView } from "./images/ImageCanvasView";
 import { Sidebar } from "./sidebar/Sidebar";
 import { DevChatView, DevDictationView, DevPlaceholderView } from "./dev/devPlayground";
+import { IconStudio } from "./ui/icons/IconStudio";
 import { SetupNoticeModal } from "./setup/SetupNoticeModal";
 import { DictationPill } from "./recording/DictationPill";
 import { wireGlobalHotkeyActions } from "./recording/globalHotkeyController";
@@ -634,6 +635,7 @@ export default function App() {
           ) : null}
         </div>
       ) : null}
+      <IconStudio />
     </div>
   );
 }

@@ -8,6 +8,8 @@ import {
   StickyNote,
   type LucideIcon,
 } from "lucide-react";
+import { AppIcon } from "../ui/icons/GridIcon";
+import type { GridIconName } from "../ui/icons/gridIconGlyphs";
 import { SETTINGS_PAGE_TITLE } from "../../shared/settingsPage";
 import { sidebarSyncStatusTooltip } from "../../shared/sync";
 import { useSyncStatus } from "../hooks/useSyncStatus";
@@ -35,12 +37,12 @@ export function SidebarTitlebarActions({
   const modKey = navigator.platform.startsWith("Mac") ? "⌘" : "Ctrl+";
 
   const items = [
-    { label: "New chat", Icon: Circle, shortcut: `${modKey}N`, testId: "sidebar-new-chat", run: onNewChat },
-    { label: "New note", Icon: StickyNote, shortcut: `⇧${modKey}N`, testId: "sidebar-new-note", run: onNewNote },
-    { label: "New image", Icon: ImageIcon, shortcut: `⇧${modKey}I`, testId: "sidebar-new-image", run: onNewImage },
+    { label: "New chat", Icon: Circle, gridName: "chat" as GridIconName, shortcut: `${modKey}N`, testId: "sidebar-new-chat", run: onNewChat },
+    { label: "New note", Icon: StickyNote, gridName: "note" as GridIconName, shortcut: `⇧${modKey}N`, testId: "sidebar-new-note", run: onNewNote },
+    { label: "New image", Icon: ImageIcon, gridName: "image" as GridIconName, shortcut: `⇧${modKey}I`, testId: "sidebar-new-image", run: onNewImage },
   ];
 
-  const renderNavButton = (target: View, label: string, Icon: LucideIcon, testId: string) => (
+  const renderNavButton = (target: View, label: string, Icon: LucideIcon, gridName: GridIconName, testId: string) => (
     <button
       type="button"
       className={`app-titlebar__action${view === target ? " app-titlebar__action--active" : ""}`}
@@ -50,7 +52,7 @@ export function SidebarTitlebarActions({
       title={label}
       data-testid={testId}
     >
-      <Icon size={16} strokeWidth={1.75} aria-hidden />
+      <AppIcon name={gridName} fallback={Icon} size={16} strokeWidth={1.75} />
     </button>
   );
 
@@ -68,7 +70,7 @@ export function SidebarTitlebarActions({
           title="New"
           onClick={() => setNewMenuOpen((open) => !open)}
         >
-          <Plus size={16} strokeWidth={1.75} aria-hidden />
+          <AppIcon name="plus" fallback={Plus} size={16} strokeWidth={1.75} />
         </button>
         <Menu
           open={newMenuOpen}
@@ -78,14 +80,14 @@ export function SidebarTitlebarActions({
           label="Create new"
           className="sidebar-new-menu"
         >
-          {items.map(({ label, Icon, shortcut, testId, run }) => (
-            <MenuItem key={testId} icon={<Icon size={16} />} trailing={shortcut} testId={testId} onSelect={run}>
+          {items.map(({ label, Icon, gridName, shortcut, testId, run }) => (
+            <MenuItem key={testId} icon={<AppIcon name={gridName} fallback={Icon} size={16} />} trailing={shortcut} testId={testId} onSelect={run}>
               {label}
             </MenuItem>
           ))}
         </Menu>
       </div>
-      {renderNavButton("tasks", "Tasks", CheckLine, "library-tasks")}
+      {renderNavButton("tasks", "Tasks", CheckLine, "tasks", "library-tasks")}
     </div>
   );
 }
@@ -125,7 +127,7 @@ export function TitlebarSettingsButton({ view, onViewChange }: TitlebarSettingsB
         }
         data-testid="library-settings"
       >
-        <SettingsIcon size={16} strokeWidth={1.75} aria-hidden />
+        <AppIcon name="settings" fallback={SettingsIcon} size={16} strokeWidth={1.75} />
         {syncHasError ? (
           <span className="app-titlebar__action-dot" data-testid="sidebar-sync" aria-label="Sync error" />
         ) : null}

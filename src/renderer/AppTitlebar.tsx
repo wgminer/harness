@@ -1,5 +1,6 @@
 import { useCallback, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { PanelLeft } from "lucide-react";
+import { AppIcon } from "./ui/icons/GridIcon";
 import { Skeleton } from "./ui/Skeleton";
 
 type AppTitlebarProps = {
@@ -56,7 +57,7 @@ export function AppTitlebar({
         title={libraryOpen ? "Hide sidebar" : "Show sidebar"}
         onClick={onToggleLibrary}
       >
-        <PanelLeft size={16} strokeWidth={1.75} aria-hidden />
+        <AppIcon name="panelLeft" fallback={PanelLeft} size={16} strokeWidth={1.75} />
       </button>
       {sidebarActions}
       {trailingActions}
