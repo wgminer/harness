@@ -231,10 +231,15 @@ export function useChatComposer({
     onPendingHotkeyTextConsumed,
   ]);
 
+  // StrictMode (and parent re-renders before the consume lands) can re-run this
+  // effect with the same draft; apply each draft once, keyed by its nonce.
+  const appliedDraftNonceRef = useRef<number | null>(null);
   useEffect(() => {
     if (!composerDraft) return;
-    const { text, noteExcerpt } = composerDraft;
+    const { text, noteExcerpt, nonce } = composerDraft;
     if (!text && !noteExcerpt) return;
+    if (appliedDraftNonceRef.current === nonce) return;
+    appliedDraftNonceRef.current = nonce;
     if (text) {
       setInput((prev) => (prev.trim() ? `${prev.replace(/\s+$/, "")}\n\n${text}` : text));
     }
