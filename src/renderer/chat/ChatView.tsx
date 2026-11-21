@@ -37,7 +37,6 @@ import {
 } from "../../shared/dictationSuggestedPrompts";
 import type { ConversationSessionKind } from "../../shared/conversationSession";
 import { ComposeCornerMeta, ComposeHeaderQuote, ComposeWordsDictated } from "./ComposeHome";
-import { useComposerRim } from "./composerRim/ComposerRimJig";
 import { useChatModeState } from "./useChatModeState";
 import { useConversationTitleModal } from "./useConversationTitleModal";
 import { TerminalPanel } from "../terminal/TerminalPanel";
@@ -1243,8 +1242,6 @@ export function ChatView({
     onToggleTerminal: effectiveConversationId ? toggleTerminal : undefined,
   };
 
-  const composerRim = useComposerRim();
-
   if (isComposeMode) {
     return (
       <>
@@ -1259,7 +1256,6 @@ export function ChatView({
                 data-testid="chat-composer"
                 role="group"
                 aria-label="Message composer"
-                {...composerRim.hostProps}
               >
                 <ChatComposer {...composerProps} layout="stacked" />
               </div>
