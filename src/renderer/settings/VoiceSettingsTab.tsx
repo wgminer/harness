@@ -31,6 +31,7 @@ const ENGINE_STATUS_POLL_MS = 2000;
 
 const SECTION = {
   trigger: "settings-voice-trigger",
+  deskButton: "settings-voice-desk-button",
   transcribe: "settings-voice-transcribe",
   cleanup: "settings-voice-cleanup",
   deliver: "settings-voice-deliver",
@@ -205,12 +206,17 @@ export function VoiceSettingsTab({
                   refreshGlobalRecordingStatus={refreshGlobalRecordingStatus}
                 />
               ) : null}
-              <ExternalButtonRows />
             </>
           ) : (
             <SettingsRow label="Mic button" description="Press the mic in the composer to start and stop." />
           )}
         </SettingsPane>
+
+        {isMac ? (
+          <SettingsPane title="Desk button" id={SECTION.deskButton}>
+            <ExternalButtonRows />
+          </SettingsPane>
+        ) : null}
 
         <SettingsPane title="Transcribe" id={SECTION.transcribe}>
           <SettingsPanelBlock>

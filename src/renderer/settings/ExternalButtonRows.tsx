@@ -7,9 +7,9 @@ import { SettingsPanelBlock, SettingsSwitchRow } from "./SettingsPanel";
 function statusLine(status: ExternalButtonStatus): string {
   switch (status.state) {
     case "connected":
-      return `Connected to ${status.host}. Press the centre button to start dictating, and again to stop.`;
+      return `Connected to ${status.host}. Press the button once to start dictating, and again to stop.`;
     case "searching":
-      return `Looking for ${status.host}. Make sure it is powered on and on this network.`;
+      return `Looking for ${status.host}. Check that it is plugged in and on the same Wi-Fi as this Mac.`;
     case "error":
       return status.message ?? "Could not connect.";
     default:
@@ -19,15 +19,15 @@ function statusLine(status: ExternalButtonStatus): string {
 
 function micLine(status: ExternalButtonStatus): string {
   if (status.state !== "connected") {
-    return "Dictation uses the Mac mic until the Voice PE connects.";
+    return "Dictation uses the Mac mic until the button connects.";
   }
   if (!status.micAvailable) {
-    return "The firmware on this Voice PE can't stream its mic yet, so dictation uses the Mac mic.";
+    return "This device's firmware can't stream its mic yet, so dictation uses the Mac mic.";
   }
-  return "Dictation records from the Voice PE. Slide its side switch to mute it.";
+  return "Dictation uses the device's mic. Slide its side switch to mute it.";
 }
 
-/** Voice PE centre button over the ESPHome API, standing in for the Fn key. Panel rows. */
+/** Desk button: a Home Assistant Voice PE centre button over the ESPHome API, standing in for the Fn key. */
 export function ExternalButtonRows() {
   const [status, setStatus] = useState<ExternalButtonStatus | null>(null);
   const [host, setHost] = useState("");
@@ -71,8 +71,8 @@ export function ExternalButtonRows() {
       <SettingsSwitchRow
         id="externalButtonToggle"
         testId="settings-external-button"
-        label="Voice PE button"
-        description="Press the centre button of a Home Assistant Voice PE instead of holding Fn."
+        label="Connect a Home Assistant Voice"
+        description="Its centre button starts and stops dictation, so you don't have to hold Fn."
         checked={status.enabled}
         disabled={busy}
         onChange={(e) => void save({ enabled: e.target.checked, host })}
@@ -80,7 +80,7 @@ export function ExternalButtonRows() {
       {status.enabled ? (
         <SettingsPanelBlock>
           <div className="settings-field-grid">
-            <SettingsField label="Host" htmlFor="settings-external-button-host">
+            <SettingsField label="Address" htmlFor="settings-external-button-host">
               <input
                 id="settings-external-button-host"
                 type="text"
@@ -102,7 +102,7 @@ export function ExternalButtonRows() {
                 onBlur={() => {
                   if (key.trim()) void save({ enabled: true, host, key: key.trim() });
                 }}
-                ariaLabel="Voice PE encryption key"
+                ariaLabel="Desk button encryption key"
                 placeholder={status.keyConfigured ? "Saved" : "api_key from the ESPHome config"}
               />
             </SettingsField>
@@ -118,8 +118,8 @@ export function ExternalButtonRows() {
         <SettingsSwitchRow
           id="externalButtonMicToggle"
           testId="settings-external-button-mic"
-          label="Record from the Voice PE mic"
-          description={status.useMic ? micLine(status) : "Off records from the Mac mic."}
+          label="Record from its mic"
+          description={status.useMic ? micLine(status) : "Off uses the Mac mic."}
           checked={status.useMic}
           disabled={busy}
           onChange={(e) => void save({ enabled: true, host, useMic: e.target.checked })}

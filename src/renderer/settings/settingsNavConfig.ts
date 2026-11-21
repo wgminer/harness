@@ -53,6 +53,8 @@ export const SETTINGS_NAV: Array<{
       "accessibility",
       "microphone",
       "voice pe",
+      "desk button",
+      "home assistant",
       "recordings",
       "timing",
     ],
