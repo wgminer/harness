@@ -157,7 +157,7 @@ enum PreviewSupport {
         let notesIndex: [String: Any] = [
             "notes": [[
                 "id": noteId,
-                "title": HeaderQuotePolicy.clippingsNoteTitle,
+                "title": "Clippings",
                 "createdAt": now,
                 "updatedAt": now,
                 "wordCount": 12,

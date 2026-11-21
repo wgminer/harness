@@ -61,11 +61,6 @@ describe("resources/contracts/homeHeaderQuotes.json", () => {
     expect([...HOME_HEADER_QUOTES]).toEqual(readContract().quotes);
     expect(HOME_HEADER_QUOTE).toBe(HOME_HEADER_QUOTES[0]?.short);
   });
-
-  it("is bundled for iOS (pbxproj resource)", () => {
-    const pbx = readFileSync(join(root, "ios/HarnessMobile.xcodeproj/project.pbxproj"), "utf8");
-    expect(pbx).toContain("homeHeaderQuotes.json in Resources");
-  });
 });
 
 describe("nextHomeHeaderQuote", () => {

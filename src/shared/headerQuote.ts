@@ -1,6 +1,6 @@
 /**
  * Compose-screen header quotes — from resources/contracts/homeHeaderQuotes.json.
- * Same list is bundled on iOS (`HeaderQuotePolicy`).
+ * Desktop only; iOS no longer shows a quote.
  */
 
 import contract from "../../resources/contracts/homeHeaderQuotes.json";

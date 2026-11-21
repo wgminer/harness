@@ -225,18 +225,16 @@ function ChatGallery() {
           </p>
           <div className="new-chat-center">
             <div className="new-chat-center-stack">
-              <span className="tooltip new-chat-quote-tooltip">
-                <p className="new-chat-quote">
-                  “The impediment to action advances action. What stands in the way becomes the way.”
-                </p>
-                <span className="tooltip__label">
-                  <span className="new-chat-quote-tooltip__attr">Marcus Aurelius, Meditations</span>
-                  <span>
-                    These are private notes a Roman emperor wrote to himself while on campaign. Treat
-                    the obstacle as the path — resistance can become fuel.
-                  </span>
+              <button type="button" className="new-chat-quote" aria-expanded>
+                <span className="new-chat-quote__text">
+                  The impediment to action advances action. What stands in the way becomes the way.
                 </span>
-              </span>
+                <span className="new-chat-quote__attr">Marcus Aurelius, Meditations</span>
+                <span className="new-chat-quote__note">
+                  These are private notes a Roman emperor wrote to himself while on campaign. Treat
+                  the obstacle as the path — resistance can become fuel.
+                </span>
+              </button>
             </div>
           </div>
         </div>

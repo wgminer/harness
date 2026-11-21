@@ -6,19 +6,27 @@ import {
   type HomeHeaderQuote,
 } from "../../shared/headerQuote";
 
-/** Mounts only on empty compose — draws once per visit from the shuffle bag. */
+/**
+ * Epigraph above the compose-screen composer. Mounts only on empty compose and
+ * draws once per visit from the shuffle bag. Clicking it opens the note in place.
+ */
 export function ComposeHeaderQuote() {
   const [quote] = useState<HomeHeaderQuote>(() => nextHomeHeaderQuote());
+  const [noteOpen, setNoteOpen] = useState(false);
   const attribution = homeHeaderQuoteAttribution(quote);
   const note = homeHeaderQuoteNote(quote);
   return (
-    <span className="tooltip new-chat-quote-tooltip">
-      <p className="new-chat-quote">{`“${quote.full}”`}</p>
-      <span className="tooltip__label">
-        {attribution ? <span className="new-chat-quote-tooltip__attr">{attribution}</span> : null}
-        {note ? <span>{note}</span> : null}
-      </span>
-    </span>
+    <button
+      type="button"
+      className="new-chat-quote"
+      aria-expanded={note ? noteOpen : undefined}
+      disabled={!note}
+      onClick={() => setNoteOpen((open) => !open)}
+    >
+      <span className="new-chat-quote__text">{quote.full}</span>
+      {attribution ? <span className="new-chat-quote__attr">{attribution}</span> : null}
+      {noteOpen && note ? <span className="new-chat-quote__note">{note}</span> : null}
+    </button>
   );
 }
 

@@ -9,38 +9,19 @@ struct ComposeChatView: View {
     @State private var sendError: String?
     @State private var pendingImage: UIImage?
     @State private var showCamera = false
-    /// Drawn once per compose visit (shuffle bag); not recomputed on re-render.
-    @State private var headerQuote: String
     @FocusState private var isComposerFocused: Bool
     @Environment(\.dismiss) private var dismiss
 
     init(app: AppModel, onConversationCreated: @escaping (String) -> Void = { _ in }) {
         self.app = app
         self.onConversationCreated = onConversationCreated
-        _headerQuote = State(initialValue: HeaderQuotePolicy.nextHomeHeaderQuote().short)
     }
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                // Centered landing (1:1 free-space split) — matches desktop compose home.
-                Spacer(minLength: 0)
-
-                if !headerQuote.isEmpty {
-                    Text(headerQuote)
-                        .font(.title3)
-                        .foregroundStyle(HarnessPalette.textMuted)
-                        .multilineTextAlignment(.center)
-                        .lineSpacing(Self.quoteLineSpacing)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, 40)
-                        .frame(maxWidth: .infinity)
-                }
-
-                Spacer(minLength: 0)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(HarnessPalette.background.ignoresSafeArea())
+            HarnessPalette.background
+                .ignoresSafeArea()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             .navigationTitle("New Chat")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -71,12 +52,6 @@ struct ComposeChatView: View {
             }
             .ignoresSafeArea()
         }
-    }
-
-    private static var quoteLineSpacing: CGFloat {
-        let font = AssistantProseStyle.uiFont(ofSize: UIFont.preferredFont(forTextStyle: .title3).pointSize)
-        let targetLineHeight = font.pointSize * 1.45
-        return max(0, targetLineHeight - font.lineHeight)
     }
 
     private var composerDock: some View {
