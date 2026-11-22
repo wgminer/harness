@@ -85,16 +85,19 @@ export function useDataSettings(options: {
     }
   }, [onSyncComplete, refreshDataStatus]);
 
-  const testR2Connection = useCallback(async () => {
+  /** Resolves to an error message, or null when the bucket answers. */
+  const testR2Connection = useCallback(async (): Promise<string | null> => {
     setSyncTestBusy(true);
     setR2TestError(null);
     try {
       const result = await window.harness.sync.testConnection();
       if (result.ok) {
         await refreshDataStatus();
-      } else {
-        setR2TestError(result.error ?? "Connection failed.");
+        return null;
       }
+      const error = result.error ?? "Connection failed.";
+      setR2TestError(error);
+      return error;
     } finally {
       setSyncTestBusy(false);
     }

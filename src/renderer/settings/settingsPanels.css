@@ -931,3 +931,69 @@
   align-items: center;
   gap: var(--space-2);
 }
+
+/* --- Data: sync setup modal ------------------------------------------- */
+
+.sync-setup__steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sync-setup__steps li {
+  height: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--border-light);
+}
+
+.sync-setup__steps li.is-done {
+  background: var(--accent);
+}
+
+.sync-setup__path {
+  padding: var(--space-3) 0 0;
+}
+
+.sync-setup__lead,
+.sync-setup__result p {
+  margin: 0;
+  line-height: var(--line-height-normal);
+}
+
+.sync-setup__lead code {
+  font-size: inherit;
+}
+
+.sync-setup__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--accent-readable);
+}
+
+.sync-setup__result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+}
+
+.sync-setup__ok {
+  color: var(--accent-readable);
+}
+
+.sync-setup__muted {
+  color: var(--fg-muted);
+  font-size: var(--font-size-caption);
+}
+
+.app-modal .settings-section {
+  margin: 0;
+}
+
+.app-modal .settings-section input:not([type="checkbox"]):not([type="radio"]) {
+  max-width: none;
+}

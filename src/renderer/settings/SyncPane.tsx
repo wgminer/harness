@@ -1,10 +1,9 @@
-import { useState, type ReactNode } from "react";
-import { Cloud, Laptop, Loader2, Smartphone } from "../ui/icons";
+import { useState } from "react";
+import { Loader2 } from "../ui/icons";
 import { formatRelativeTime } from "../../shared/usageFormat";
 import { Tooltip } from "../ui/Tooltip";
-import { SecretField } from "./SecretField";
-import { SettingsField } from "./SettingsField";
-import { SettingsPane, SettingsPanelBlock, SettingsPill, SettingsRow } from "./SettingsPanel";
+import { SettingsPane, SettingsPill, SettingsRow } from "./SettingsPanel";
+import { SyncSetupModal, type SyncSetupFields, type SyncSetupStep } from "./SyncSetupModal";
 import type { useDataSettings } from "./useDataSettings";
 
 /** Anchor for the sync error banner's "Review" button. */
@@ -26,16 +25,6 @@ export interface SyncPaneProps {
   onShowSyncQr: () => void;
 }
 
-function SyncNode({ icon, name, sub, hub }: { icon: ReactNode; name: string; sub: string; hub?: boolean }) {
-  return (
-    <div className={`settings-sync-node${hub ? " settings-sync-node--hub" : ""}`}>
-      <span className="settings-sync-node__box">{icon}</span>
-      <span className="settings-sync-node__name">{name}</span>
-      <span className="settings-sync-node__sub">{sub}</span>
-    </div>
-  );
-}
-
 export function SyncPane({
   data,
   r2AccountId,
@@ -51,141 +40,120 @@ export function SyncPane({
   persistSettings,
   onShowSyncQr,
 }: SyncPaneProps) {
-  const [editing, setEditing] = useState(false);
+  const [setupStep, setSetupStep] = useState<SyncSetupStep | null>(null);
   const sync = data.dataStatus?.sync;
   const configured = sync?.configured === true;
   const syncError = sync?.lastError ?? data.r2TestError;
-  const fieldsOpen = editing || (sync != null && !configured) || !!syncError;
 
-  const r2Description = !sync
+  const fields: SyncSetupFields = {
+    accountId: r2AccountId,
+    bucket: r2Bucket,
+    prefix: r2Prefix,
+    accessKeyId: r2AccessKeyId,
+    secretAccessKey: r2SecretAccessKey,
+  };
+  const setters: Record<keyof SyncSetupFields, (value: string) => void> = {
+    accountId: setR2AccountId,
+    bucket: setR2Bucket,
+    prefix: setR2Prefix,
+    accessKeyId: setR2AccessKeyId,
+    secretAccessKey: setR2SecretAccessKey,
+  };
+
+  const connect = async () => {
+    const saved = await persistSettings();
+    if (!saved) return "Couldn’t save the settings.";
+    return data.testR2Connection();
+  };
+
+  const finish = () => {
+    setSetupStep(null);
+    void data.runSyncNow();
+  };
+
+  const statusLine = !configured
     ? ""
-    : !configured
-      ? "Fill in your bucket below."
+    : syncError
+      ? syncError
       : (data.syncInlineStatus ??
-        (sync.lastSuccessAt ? `Last synced ${formatRelativeTime(sync.lastSuccessAt)}` : "Not synced yet"));
+        (sync?.lastSuccessAt ? `Last synced ${formatRelativeTime(sync.lastSuccessAt)}` : "Not synced yet"));
 
   return (
-    <SettingsPane
-      id={SETTINGS_SYNC_SECTION_ID}
-      title="Sync"
-      description="Back up and sync across devices with your own Cloudflare R2 bucket. Recordings stay on this Mac."
-    >
-      <div className="settings-sync-path" aria-hidden>
-        <SyncNode icon={<Laptop size={20} />} name="This Mac" sub="Everything" />
-        <span className={`settings-sync-link${configured ? "" : " settings-sync-link--off"}`} />
-        <SyncNode icon={<Cloud size={20} />} name={r2Bucket.trim() || "Your bucket"} sub="Cloudflare R2" hub />
-        <span className={`settings-sync-link${configured ? "" : " settings-sync-link--off"}`} />
-        <SyncNode icon={<Smartphone size={20} />} name="iPhone" sub="Paired by QR code" />
-      </div>
-
-      <SettingsRow label="Cloudflare R2" description={r2Description} testId="settings-sync-r2">
-        {configured && !syncError ? <SettingsPill tone="ok">Connected</SettingsPill> : null}
-        {configured ? (
-          <button type="button" className="btn btn-sm" aria-expanded={fieldsOpen} onClick={() => setEditing((v) => !v)}>
-            {editing ? "Done" : "Edit"}
-          </button>
-        ) : null}
-        <Tooltip label={data.syncTooltip}>
-          <button
-            type="button"
-            className="btn btn-sm btn-primary settings-sync-now"
-            onClick={() => void data.runSyncNow()}
-            disabled={data.syncBusy || !configured}
-            aria-busy={data.syncBusy}
-          >
-            {data.syncBusy ? (
-              <>
-                <Loader2 size={14} className="voice-spinner" aria-hidden />
-                Syncing…
-              </>
-            ) : (
-              "Sync now"
-            )}
-          </button>
-        </Tooltip>
-      </SettingsRow>
-
-      {fieldsOpen ? (
-        <SettingsPanelBlock>
-          <div className="settings-field-grid">
-            <SettingsField label="Account ID" htmlFor="settings-r2-account">
-              <input
-                id="settings-r2-account"
-                type="text"
-                value={r2AccountId}
-                onChange={(e) => setR2AccountId(e.target.value)}
-                autoComplete="off"
-                spellCheck={false}
-              />
-            </SettingsField>
-            <SettingsField label="Bucket" htmlFor="settings-r2-bucket">
-              <input
-                id="settings-r2-bucket"
-                type="text"
-                value={r2Bucket}
-                onChange={(e) => setR2Bucket(e.target.value)}
-                autoComplete="off"
-                spellCheck={false}
-              />
-            </SettingsField>
-            <SettingsField label="Access key ID" htmlFor="settings-r2-access-key-id">
-              <input
-                id="settings-r2-access-key-id"
-                type="text"
-                value={r2AccessKeyId}
-                onChange={(e) => setR2AccessKeyId(e.target.value)}
-                autoComplete="off"
-                spellCheck={false}
-              />
-            </SettingsField>
-            <SettingsField label="Secret access key" htmlFor="settings-r2-secret">
-              <SecretField
-                id="settings-r2-secret"
-                value={r2SecretAccessKey}
-                onChange={(e) => setR2SecretAccessKey(e.target.value)}
-                onBlur={() => void persistSettings()}
-                ariaLabel="R2 secret access key"
-              />
-            </SettingsField>
-            <SettingsField label="Prefix" htmlFor="settings-r2-prefix">
-              <input
-                id="settings-r2-prefix"
-                type="text"
-                value={r2Prefix}
-                onChange={(e) => setR2Prefix(e.target.value)}
-                placeholder="Optional"
-                autoComplete="off"
-                spellCheck={false}
-              />
-            </SettingsField>
-          </div>
-          {syncError ? (
-            <p className="settings-inline-error" role="alert">
-              {syncError}
-            </p>
-          ) : null}
-          <div>
-            <button
-              type="button"
-              className="btn btn-sm"
-              onClick={() => void data.testR2Connection()}
-              disabled={data.syncTestBusy}
-            >
-              {data.syncTestBusy ? "Testing…" : "Test connection"}
-            </button>
-          </div>
-        </SettingsPanelBlock>
-      ) : null}
-
-      <SettingsRow
-        label="Pair iPhone"
-        description="Scan a QR code in Harness on your iPhone to copy these settings."
-        testId="settings-sync-pair"
+    <>
+      <SettingsPane
+        id={SETTINGS_SYNC_SECTION_ID}
+        title="Sync"
+        description="Optional. Back up conversations, notes, and settings to your own Cloudflare R2 bucket. Recordings stay on this Mac."
       >
-        <button type="button" className="btn btn-sm" onClick={onShowSyncQr} disabled={!configured}>
-          Show QR code
-        </button>
-      </SettingsRow>
-    </SettingsPane>
+        {!sync ? (
+          <SettingsRow label="Cloudflare R2" />
+        ) : configured ? (
+          <SettingsRow label={r2Bucket.trim() || "Cloudflare R2"} description={statusLine} testId="settings-sync-r2">
+            {syncError ? (
+              <SettingsPill tone="attention">Needs attention</SettingsPill>
+            ) : (
+              <SettingsPill tone="ok">Connected</SettingsPill>
+            )}
+            <button type="button" className="btn btn-sm" onClick={() => setSetupStep(syncError ? "keys" : "bucket")}>
+              Edit
+            </button>
+            <Tooltip label={data.syncTooltip}>
+              <button
+                type="button"
+                className="btn btn-sm btn-primary settings-sync-now"
+                onClick={() => void data.runSyncNow()}
+                disabled={data.syncBusy}
+                aria-busy={data.syncBusy}
+              >
+                {data.syncBusy ? (
+                  <>
+                    <Loader2 size={14} className="voice-spinner" aria-hidden />
+                    Syncing…
+                  </>
+                ) : (
+                  "Sync now"
+                )}
+              </button>
+            </Tooltip>
+          </SettingsRow>
+        ) : (
+          <SettingsRow label="Off" description="Everything stays on this Mac." testId="settings-sync-r2">
+            <button type="button" className="btn btn-sm btn-primary" onClick={() => setSetupStep("intro")}>
+              Set up sync
+            </button>
+          </SettingsRow>
+        )}
+      </SettingsPane>
+
+      <SettingsPane title="iPhone">
+        <SettingsRow
+          label="Pair with QR code"
+          description={
+            configured
+              ? "Scan a code on your iPhone to give it your sync bucket and OpenAI key. It then shares your notes and conversations."
+              : "Shares your notes and conversations through sync. Set up sync first."
+          }
+          testId="settings-sync-pair"
+        >
+          <button type="button" className="btn btn-sm" onClick={onShowSyncQr} disabled={!configured}>
+            Show QR code
+          </button>
+        </SettingsRow>
+      </SettingsPane>
+
+      <SyncSetupModal
+        open={setupStep != null}
+        startStep={setupStep ?? "intro"}
+        fields={fields}
+        setField={(key, value) => setters[key](value)}
+        connect={connect}
+        onClose={() => setSetupStep(null)}
+        onFinish={finish}
+        onPairIphone={() => {
+          finish();
+          onShowSyncQr();
+        }}
+      />
+    </>
   );
 }
