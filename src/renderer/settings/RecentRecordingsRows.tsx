@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Loader2, RotateCcw } from "lucide-react";
+import { Loader2, RotateCcw } from "../ui/icons";
 import type { RecentRecording } from "../../shared/desktopAPI";
 import { formatMediumTimestamp } from "../../shared/formatMediumTimestamp";
 import { SettingsPanelBlock, SettingsRow } from "./SettingsPanel";

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight } from "../ui/icons";
 import type { SystemPromptPreview } from "../../shared/types";
 import { CHAT_MODES, DEFAULT_CHAT_MODE, type ChatModeId } from "../../shared/chatModes";
 import { SettingsHint } from "./SettingsHint";

@@ -13,7 +13,7 @@ import {
   type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
-import { Check } from "lucide-react";
+import { Check } from "./icons";
 import { MENU_GAP_PX, placeMenu, type MenuPlacement, type MenuPosition } from "./menuPlacement";
 
 /** Open menus, innermost last. Escape and outside clicks only act on the top one. */

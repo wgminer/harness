@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { X } from "lucide-react";
+import { X } from "../ui/icons";
 
 interface AttachmentCardProps {
   icon: ReactNode;

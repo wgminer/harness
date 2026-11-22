@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, useMemo, type ReactNode } from "react";
-import { X, Loader2 } from "lucide-react";
+import { X, Loader2 } from "../ui/icons";
 import {
   conversationDisplayTitle,
   conversationSidebarIconKind,

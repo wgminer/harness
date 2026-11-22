@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight } from "../ui/icons";
 import { Menu, MenuCheckItem, MenuItem, MenuSeparator } from "../ui/Menu";
 import { HEX_SCRAMBLE_HOVER } from "../setup/hexScrambleReveal";
 import { useHexScrambleReveal } from "../setup/useHexScrambleReveal";

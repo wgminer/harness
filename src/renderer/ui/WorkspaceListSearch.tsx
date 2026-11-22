@@ -1,5 +1,5 @@
 import { type Ref } from "react";
-import { Search } from "lucide-react";
+import { Search } from "./icons";
 
 interface WorkspaceListSearchProps {
   value: string;

@@ -1,0 +1,80 @@
+/**
+ * The app's icon set. Names follow the lucide names call sites already used, so
+ * swapping a file over is an import-path change. Several lucide names share
+ * one grid glyph (Pencil and PencilLine, the two loaders, and so on).
+ */
+import { gridIcon } from "./GridIcon";
+
+export { GridIcon, gridIcon, type GridIconComponent, type GridIconProps } from "./GridIcon";
+export type { GridIconName } from "./gridIconGlyphs";
+
+export const AppWindow = gridIcon("appWindow");
+export const ArrowDownToLine = gridIcon("toBottom");
+export const ArrowLeft = gridIcon("arrowLeft");
+export const ArrowRight = gridIcon("arrowRight");
+export const ArrowRightLeft = gridIcon("arrowSwap");
+export const ArrowUp = gridIcon("arrowUp");
+export const ArrowUpToLine = gridIcon("toTop");
+export const Briefcase = gridIcon("briefcase");
+export const Check = gridIcon("check");
+export const CheckLine = gridIcon("tasks");
+export const ChevronDown = gridIcon("chevronDown");
+export const ChevronLeft = gridIcon("chevronLeft");
+export const ChevronRight = gridIcon("chevronRight");
+export const ChevronUp = gridIcon("chevronUp");
+export const Circle = gridIcon("circle");
+export const CircleCheck = gridIcon("circleCheck");
+export const ClipboardCopy = gridIcon("copy");
+export const Cloud = gridIcon("cloud");
+export const Copy = gridIcon("copy");
+export const Download = gridIcon("download");
+export const ExternalLink = gridIcon("external");
+export const Eye = gridIcon("eye");
+export const EyeOff = gridIcon("eyeOff");
+export const FileAudio = gridIcon("fileAudio");
+export const FilePlus2 = gridIcon("filePlus");
+export const FileText = gridIcon("fileText");
+export const Flame = gridIcon("flame");
+export const FolderCode = gridIcon("folderCode");
+export const FolderOpen = gridIcon("folder");
+export const Hash = gridIcon("hash");
+export const Image = gridIcon("image");
+export const KeyRound = gridIcon("key");
+export const Keyboard = gridIcon("keyboard");
+export const Laptop = gridIcon("laptop");
+export const ListTree = gridIcon("listTree");
+export const Loader2 = gridIcon("loader");
+export const LoaderCircle = gridIcon("loader");
+export const MessageCircle = gridIcon("chat");
+export const MessageSquareText = gridIcon("chatText");
+export const Mic = gridIcon("mic");
+export const Minimize2 = gridIcon("minimize");
+export const MoreVertical = gridIcon("more");
+export const PanelLeft = gridIcon("panelLeft");
+export const Paperclip = gridIcon("paperclip");
+export const PenLine = gridIcon("penLine");
+export const Pencil = gridIcon("pencil");
+export const PencilLine = gridIcon("penLine");
+export const Pin = gridIcon("pin");
+export const Play = gridIcon("play");
+export const Plus = gridIcon("plus");
+export const Printer = gridIcon("printer");
+export const RefreshCw = gridIcon("refresh");
+export const RotateCcw = gridIcon("undo");
+export const RotateCw = gridIcon("refresh");
+export const Search = gridIcon("search");
+export const Settings2 = gridIcon("settings");
+export const Smartphone = gridIcon("phone");
+export const Sparkles = gridIcon("sparkles");
+export const SpellCheck = gridIcon("spellCheck");
+export const Square = gridIcon("square");
+export const SquareArrowDownLeft = gridIcon("dockIn");
+export const SquareArrowOutUpRight = gridIcon("external");
+export const SquareCheck = gridIcon("tasks");
+export const SquarePen = gridIcon("squarePen");
+export const SquareTerminal = gridIcon("terminal");
+export const Star = gridIcon("star");
+export const StickyNote = gridIcon("note");
+export const Trash2 = gridIcon("trash");
+export const Wrench = gridIcon("wrench");
+export const X = gridIcon("close");

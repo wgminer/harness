@@ -64,25 +64,22 @@
   justify-content: space-between;
 }
 
-.icon-studio__tabs {
-  display: flex;
-  gap: 2px;
-  padding: 2px;
-  border-radius: var(--radius-pill);
-  background: var(--overlay-subtle);
 }
 
-.icon-studio__tab {
-  padding: var(--space-1) var(--space-3);
-  border: none;
-  border-radius: var(--radius-pill);
-  background: transparent;
-  color: var(--fg-muted);
 }
 
-.icon-studio__tab--on {
-  background: var(--bg-secondary);
+}
+
+.icon-studio__title {
+  margin: 0;
+  font-size: inherit;
+  font-weight: 600;
   color: var(--fg);
+}
+
+.icon-studio__name {
+  font-family: var(--font-family-mono);
+  color: var(--fg-muted);
 }
 
 .icon-studio__link {
@@ -96,24 +93,10 @@
   color: var(--fg);
 }
 
-.icon-studio__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
 }
 
-.icon-studio__chip {
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--border-input);
-  border-radius: var(--radius-pill);
-  background: transparent;
-  color: var(--fg-muted);
 }
 
-.icon-studio__chip--on {
-  border-color: var(--accent);
-  background: var(--accent-tint);
-  color: var(--fg);
 }
 
 .icon-studio__stage {
@@ -266,61 +249,22 @@
   color: var(--fg);
 }
 
-.icon-studio__toggles {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
-  padding-top: var(--space-1);
 }
 
-.icon-studio__toggles label {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  color: var(--fg-muted);
 }
 
-.icon-studio__toggles input {
-  margin: 0;
-  accent-color: var(--accent);
 }
 
-.icon-studio__mood {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
 }
 
-.icon-studio__mood-row {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--space-1);
-  padding: var(--space-2);
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--fg);
-  text-align: left;
 }
 
-.icon-studio__mood-row:hover {
-  background: var(--overlay-subtle);
 }
 
-.icon-studio__mood-row--on {
-  border-color: var(--accent);
-  background: var(--accent-tint);
 }
 
-.icon-studio__mood-name {
-  font-weight: 600;
 }
 
-.icon-studio__mood-strip {
-  display: flex;
-  gap: var(--space-3);
 }
 
-.icon-studio__mood-vibe {
-  color: var(--fg-muted);
 }

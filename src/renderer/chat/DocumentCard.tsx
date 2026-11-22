@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ChevronDown, FileText, Loader2, SquareArrowOutUpRight } from "lucide-react";
+import { ChevronDown, FileText, Loader2, SquareArrowOutUpRight } from "../ui/icons";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { countWords, formatWordCount } from "../../shared/wordCount";

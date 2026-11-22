@@ -19,7 +19,7 @@ import {
   LoaderCircle,
   Trash2,
   X,
-} from "lucide-react";
+} from "../ui/icons";
 import type { TaskItem, TasksPayload } from "../../shared/desktopAPI";
 import { normalizeTags } from "../../shared/tags";
 import {

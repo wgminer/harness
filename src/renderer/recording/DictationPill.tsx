@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check, Loader2, X } from "lucide-react";
+import { Check, Loader2, X } from "../ui/icons";
 import { DictationWave } from "./DictationWave";
 import {
   cancelTake,

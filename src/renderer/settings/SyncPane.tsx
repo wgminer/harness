@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Cloud, Laptop, Loader2, Smartphone } from "lucide-react";
+import { Cloud, Laptop, Loader2, Smartphone } from "../ui/icons";
 import { formatRelativeTime } from "../../shared/usageFormat";
 import { Tooltip } from "../ui/Tooltip";
 import { SecretField } from "./SecretField";

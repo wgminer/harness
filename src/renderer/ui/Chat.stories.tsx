@@ -9,7 +9,7 @@ import {
   Mic,
   SquarePen,
   X,
-} from "lucide-react";
+} from "./icons";
 import { useState } from "react";
 import { AttachmentCard } from "../chat/AttachmentCard";
 import { ChatComposer } from "../chat/ChatComposer";

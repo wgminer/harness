@@ -1,9 +1,4 @@
+/* Matches lucide's default box so swapped call sites lay out the same. */
 .grid-icon {
-  --grid-icon-accent: var(--accent-readable);
   flex-shrink: 0;
-  display: block;
-}
-
-.grid-icon__accent {
-  color: var(--grid-icon-accent);
 }

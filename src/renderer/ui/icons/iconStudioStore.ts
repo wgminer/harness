@@ -1,39 +1,25 @@
-/** Studio state shared by the panel and every in-app grid icon. Kept in localStorage. */
+/** Studio state shared by the panel and every grid icon. Kept in localStorage. */
 import { useSyncExternalStore } from "react";
 import { DEFAULT_GRID_ICON_STYLE, normalizeGridIconStyle, type GridIconStyle } from "./gridIconStyle";
 
-/** Flip to false once a look is picked and baked into DEFAULT_GRID_ICON_STYLE. */
+/** Flip to false to hide the studio; icons then always draw DEFAULT_GRID_ICON_STYLE. */
 export const ICON_STUDIO_ENABLED = true;
 
 export interface IconStudioState {
   style: GridIconStyle;
-  /** Direction the style started from; null once a knob moves off it. */
-  directionId: string | null;
-  /** Swap the titlebar's lucide icons for grid icons. */
-  useInApp: boolean;
   open: boolean;
 }
 
-const STORAGE_KEY = "harness.icon-studio.v1";
+const STORAGE_KEY = "harness.icon-studio.v2";
 
-const INITIAL: IconStudioState = {
-  style: DEFAULT_GRID_ICON_STYLE,
-  directionId: "soft",
-  useInApp: false,
-  open: false,
-};
+const INITIAL: IconStudioState = { style: DEFAULT_GRID_ICON_STYLE, open: false };
 
 function read(): IconStudioState {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return INITIAL;
     const parsed = JSON.parse(raw) as Partial<IconStudioState>;
-    return {
-      style: normalizeGridIconStyle(parsed.style),
-      directionId: typeof parsed.directionId === "string" ? parsed.directionId : null,
-      useInApp: parsed.useInApp === true,
-      open: parsed.open === true,
-    };
+    return { style: normalizeGridIconStyle(parsed.style), open: parsed.open === true };
   } catch {
     return INITIAL;
   }

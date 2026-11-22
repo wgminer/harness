@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Play, Square } from "lucide-react";
+import { Play, Square } from "../ui/icons";
 import { getChatMode } from "../../shared/chatModes";
 import type { ConversationSessionKind } from "../../shared/conversationSession";
 import { formatMediumTimestamp } from "../../shared/formatMediumTimestamp";

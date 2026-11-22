@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Download, KeyRound, Keyboard, Mic, RefreshCw } from "lucide-react";
+import { Download, KeyRound, Keyboard, Mic, RefreshCw } from "../ui/icons";
 import { CHAT_PROVIDERS } from "../../shared/chatProviders";
 import { TRANSCRIPTION_ENGINES, type TranscriptionEngineId } from "../../shared/transcriptionEngines";
 import { formatAudioDuration, formatRelativeTime } from "../../shared/usageFormat";

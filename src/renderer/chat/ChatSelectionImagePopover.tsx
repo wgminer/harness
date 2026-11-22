@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
-import { RefreshCw } from "lucide-react";
+import { RefreshCw } from "../ui/icons";
 import { DEFAULT_SETTINGS, type Settings } from "../../shared/types";
 import { settingsSection } from "../../shared/settingsPage";
 import { getCachedSettings } from "../settings/settingsSessionCache";

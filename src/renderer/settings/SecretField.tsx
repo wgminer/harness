@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent } from "react";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff } from "../ui/icons";
 
 export interface SecretFieldProps {
   id: string;

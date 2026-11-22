@@ -20,7 +20,7 @@ import {
   SquareArrowOutUpRight,
   Trash2,
   X,
-} from "lucide-react";
+} from "../ui/icons";
 import {
   DEFAULT_NOTE_TEMPLATE_ID,
   DEFAULT_NOTE_TEMPLATES,

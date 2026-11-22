@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { FilePlus2, FolderOpen } from "lucide-react";
+import { FilePlus2, FolderOpen } from "../ui/icons";
 import { isFileConflictError, isMarkdownPath, type TextFile } from "../../shared/files";
 import { NotesCodeEditor } from "./NotesCodeEditor";
 import { NoteConflictBar } from "./NoteConflictBar";

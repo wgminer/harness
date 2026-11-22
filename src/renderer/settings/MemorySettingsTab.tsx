@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Pencil, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pencil, Trash2 } from "../ui/icons";
 import { LLM_CONTEXT_EXPORT_PROMPT } from "../../shared/memoryImport";
 import { sortedMemoryEntries } from "../../shared/memoryInjection";
 import { Modal } from "../ui/Modal";

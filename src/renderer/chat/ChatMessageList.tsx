@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { ChevronDown, Loader2 } from "lucide-react";
+import { ChevronDown, Loader2 } from "../ui/icons";
 import { stripSentAtPrefix } from "../../shared/chatTemporalContext";
 import {
   type Message,

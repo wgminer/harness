@@ -1,5 +1,5 @@
 import { useId, useState, type ReactNode } from "react";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight } from "../ui/icons";
 import { SettingsGroupContent } from "./SettingsGroupContent";
 
 export interface SettingsGroupProps {
