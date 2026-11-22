@@ -25,7 +25,7 @@ import {
   type NoteTemplateConfig,
 } from "../../shared/writing";
 import { buildNotePrintHtml } from "../../shared/notePrint";
-import { countWords, formatWordCount } from "../../shared/wordCount";
+import { countWords } from "../../shared/wordCount";
 import { formatMediumTimestamp } from "../../shared/formatMediumTimestamp";
 import { NotesCodeEditor, type NotesCodeEditorHandle } from "./NotesCodeEditor";
 import { NoteConflictBar } from "./NoteConflictBar";
@@ -850,15 +850,9 @@ export function NotesView({
                     >
                       <MenuHeader label="Note info">
                         <div className="notes-surface__toolbar-menu-meta-row">
-                          <span className="notes-surface__toolbar-menu-meta-label">Title</span>
-                          <span className="notes-surface__toolbar-menu-meta-value" title={noteTitle}>
-                            {noteTitle}
-                          </span>
-                        </div>
-                        <div className="notes-surface__toolbar-menu-meta-row">
                           <span className="notes-surface__toolbar-menu-meta-label">Words</span>
                           <span className="notes-surface__toolbar-menu-meta-value">
-                            {formatWordCount(noteWordCount)}
+                            {noteWordCount.toLocaleString()}
                           </span>
                         </div>
                         {activeNote ? (
@@ -881,6 +875,7 @@ export function NotesView({
                       <MenuItem
                         icon={<ArrowRightLeft size={16} />}
                         trailing={noteWidthMode === "full" ? "On" : "Off"}
+                        keepOpen
                         onSelect={toggleNoteWidth}
                       >
                         Full width
@@ -888,6 +883,7 @@ export function NotesView({
                       <MenuItem
                         icon={<Hash size={16} />}
                         trailing={showLineNumbers ? "On" : "Off"}
+                        keepOpen
                         onSelect={toggleLineNumbers}
                       >
                         Line numbers
