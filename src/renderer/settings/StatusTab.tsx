@@ -108,6 +108,13 @@ function attentionItems(
   return items;
 }
 
+const READY = "Ready";
+const OFF = "Off";
+
+function tile(id: string, label: string, tab: SettingsTabId, value: string, detail: string, tone: Tone): Tile {
+  return { id, label, value, detail, tone, tab };
+}
+
 function statusTiles(
   status: SystemStatus,
   { engine, globalFnHotkey, isMac }: Omit<StatusTabProps, "onOpenTab">,
@@ -115,93 +122,64 @@ function statusTiles(
   const keys = status.keys;
   const engineLabel = TRANSCRIPTION_ENGINES.find((e) => e.id === engine)?.label ?? engine;
   const sync = status.sync;
+  const gmail = status.gmail;
 
-  const dictation: Tile = needsMicrophone(status)
-    ? { id: "dictation", label: "Dictation", value: "No microphone", detail: "Access is off in macOS", tone: "attention", tab: "voice" }
-    : isMac && globalFnHotkey
-      ? { id: "dictation", label: "Dictation", value: "Ready", detail: "Press Fn anywhere", tone: "ok", tab: "voice" }
-      : { id: "dictation", label: "Dictation", value: "Ready", detail: "In Harness only", tone: "ok", tab: "voice" };
+  const chat = !keys
+    ? tile("chat", "Chat", "connections", LOADING, "", "idle")
+    : keys.chatReady
+      ? tile("chat", "Chat", "connections", READY, CHAT_PROVIDERS.find((p) => p.id === keys.chatProvider)?.label ?? "", "ok")
+      : tile("chat", "Chat", "connections", "No model", "", "attention");
 
-  const transcription: Tile = {
-    id: "transcription",
-    label: "Transcription",
-    value: engineLabel,
-    detail:
-      status.engine === "downloading"
-        ? "Downloading the model"
-        : status.engine === "failed"
-          ? "Using Apple Speech for now"
-          : engine === "apple"
-            ? "Built into macOS"
-            : "On this Mac",
-    tone: status.engine === "failed" ? "attention" : status.engine === "downloading" ? "idle" : "ok",
-    tab: "voice",
-  };
+  const dictation = needsMicrophone(status)
+    ? tile("dictation", "Dictation", "voice", "No microphone", "", "attention")
+    : isMac && globalFnHotkey && status.accessibilityTrusted !== false
+      ? tile("dictation", "Dictation", "voice", READY, "Fn in any app", "ok")
+      : tile("dictation", "Dictation", "voice", READY, "Fn in Harness only", "ok");
 
-  const syncTile: Tile = !sync
-    ? { id: "sync", label: "Sync", value: LOADING, detail: "", tone: "idle", tab: "data" }
+  const transcription =
+    status.engine === "failed"
+      ? tile("transcription", "Transcription", "voice", READY, "Apple Speech", "attention")
+      : status.engine === "downloading"
+        ? tile("transcription", "Transcription", "voice", "Downloading", engineLabel, "idle")
+        : tile("transcription", "Transcription", "voice", READY, engineLabel, "ok");
+
+  const syncTile = !sync
+    ? tile("sync", "Sync", "data", LOADING, "", "idle")
     : !sync.configured
-      ? { id: "sync", label: "Sync", value: "Not set up", detail: "Back up to your own R2 bucket", tone: "idle", tab: "data" }
+      ? tile("sync", "Sync", "data", OFF, "", "idle")
       : sync.lastError
-        ? { id: "sync", label: "Sync", value: "Failed", detail: "Open Data to review", tone: "attention", tab: "data" }
-        : {
-            id: "sync",
-            label: "Sync",
-            value: sync.lastSuccessAt ? "Synced" : "Not synced yet",
-            detail: sync.lastSuccessAt ? formatRelativeTime(sync.lastSuccessAt) : "Run a first sync",
-            tone: sync.lastSuccessAt ? "ok" : "idle",
-            tab: "data",
-          };
+        ? tile("sync", "Sync", "data", "Failed", "", "attention")
+        : tile("sync", "Sync", "data", READY, sync.lastSuccessAt ? `Synced ${formatRelativeTime(sync.lastSuccessAt)}` : "Not synced yet", "ok");
 
-  return [
-    {
-      id: "chat",
-      label: "Chat",
-      value: !keys ? LOADING : keys.chatReady ? "Ready" : "Needs a model",
-      detail: !keys
-        ? ""
-        : keys.chatReady
-          ? (CHAT_PROVIDERS.find((p) => p.id === keys.chatProvider)?.label ?? "")
-          : "Add a key or pick a provider",
-      tone: !keys ? "idle" : keys.chatReady ? "ok" : "attention",
-      tab: "connections",
-    },
-    dictation,
-    transcription,
-    syncTile,
-    {
-      id: "search",
-      label: "Web search",
-      value: !keys ? LOADING : keys.tavily ? "Ready" : "Off",
-      detail: keys?.tavily ? "Tavily key saved" : "Add a Tavily key to turn on",
-      tone: keys?.tavily ? "ok" : "idle",
-      tab: "connections",
-    },
-    {
-      id: "images",
-      label: "Images",
-      value: !keys ? LOADING : keys.google ? "Google AI" : "Using OpenAI",
-      detail: keys?.google ? "Google AI key saved" : "No Google AI key",
-      tone: keys?.google ? "ok" : "idle",
-      tab: "connections",
-    },
-    {
-      id: "gmail",
-      label: "Gmail",
-      value: !status.gmail ? LOADING : status.gmail.connected ? "Connected" : "Not connected",
-      detail: status.gmail?.connected ? "Asks before it sends" : "Optional",
-      tone: status.gmail?.connected ? "ok" : "idle",
-      tab: "connections",
-    },
-    {
-      id: "memory",
-      label: "Memory",
-      value: count(status.memoryCount),
-      detail: "Things Harness remembers",
-      tone: "ok",
-      tab: "data",
-    },
-  ];
+  const search = !keys
+    ? tile("search", "Web search", "connections", LOADING, "", "idle")
+    : keys.tavily
+      ? tile("search", "Web search", "connections", READY, "Tavily", "ok")
+      : tile("search", "Web search", "connections", OFF, "", "idle");
+
+  const imageProvider = keys?.google ? "Google AI" : keys?.openai ? "OpenAI" : null;
+  const images = !keys
+    ? tile("images", "Images", "connections", LOADING, "", "idle")
+    : imageProvider
+      ? tile("images", "Images", "connections", READY, imageProvider, "ok")
+      : tile("images", "Images", "connections", OFF, "", "idle");
+
+  const gmailTile = !gmail
+    ? tile("gmail", "Gmail", "connections", LOADING, "", "idle")
+    : gmail.connected
+      ? tile("gmail", "Gmail", "connections", READY, "", "ok")
+      : tile("gmail", "Gmail", "connections", OFF, "", "idle");
+
+  const memory = tile(
+    "memory",
+    "Memory",
+    "data",
+    status.memoryCount == null ? LOADING : READY,
+    status.memoryCount == null ? "" : `${count(status.memoryCount)} saved`,
+    "ok",
+  );
+
+  return [chat, dictation, transcription, syncTile, search, images, gmailTile, memory];
 }
 
 function TileBody({ tile }: { tile: Tile }) {
@@ -212,7 +190,7 @@ function TileBody({ tile }: { tile: Tile }) {
         <span className={`settings-dot settings-dot--${tile.tone}`} aria-hidden />
       </span>
       <span className="settings-tile__value">{tile.value}</span>
-      <span className="settings-tile__detail">{tile.detail}</span>
+      {tile.detail ? <span className="settings-tile__detail">{tile.detail}</span> : null}
     </>
   );
 }
@@ -234,7 +212,7 @@ export function StatusTab({ engine, globalFnHotkey, isMac, onOpenTab }: StatusTa
           id: "summary",
           label: "Status",
           value: attention.length === 1 ? "1 issue" : `${attention.length} issues`,
-          detail: "See above",
+          detail: "",
           tone: "attention",
         }
       : loaded
