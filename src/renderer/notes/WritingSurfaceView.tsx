@@ -2,12 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type 
 import {
   ArrowLeft,
   ArrowRightLeft,
-  Check,
   FolderOpen,
   Hash,
-  Loader2,
   MessageSquareText,
-  Mic,
   MoreVertical,
   Printer,
   RefreshCw,
@@ -38,7 +35,8 @@ import { getNotesEditorCaretCoordinates } from "./notesEditorExtensions";
 import { Menu, MenuHeader, MenuItem, MenuSeparator } from "../ui/Menu";
 import { useScrolledHeader } from "../hooks/useScrolledHeader";
 import { useInlineTakeChrome } from "../recording/dictationTake";
-import { formatVoiceTimer, useVoiceCapture, type VoiceTranscriptResult } from "../recording/useVoiceCapture";
+import { DictationControls } from "../recording/DictationControls";
+import { useVoiceCapture, type VoiceTranscriptResult } from "../recording/useVoiceCapture";
 
 type Status =
   | { kind: "idle" }
@@ -815,51 +813,20 @@ export function NotesView({
                 ) : null}
                 <div className="notes-surface__toolbar-actions">
                   {voiceError ? <div className="notes-surface__voice-error">{voiceError}</div> : null}
-                  {voiceState === "recording" ? (
-                    <span className="voice-timer notes-surface__voice-timer">
-                      {formatVoiceTimer(recordingMs)}
-                    </span>
-                  ) : null}
-                  {voiceState === "processing" ? (
-                    <span className="voice-status notes-surface__voice-status">
-                      <Loader2 size={13} className="voice-spinner" />
-                      Transcribing…
-                    </span>
-                  ) : null}
-                  {voiceState !== "processing" ? (
-                    <button
-                      type="button"
-                      className={`btn btn-icon notes-surface__details-btn${voiceState === "recording" ? " btn-primary" : " voice-btn"}`}
-                      onClick={() =>
-                        void (voiceState === "recording" ? stopAndTranscribe() : startRecording())
-                      }
-                      disabled={
-                        selectedNoteId == null ||
-                        status.kind === "loading" ||
-                        status.kind === "deleting"
-                      }
-                      title={voiceState === "recording" ? "Stop dictation" : "Dictate into note"}
-                      aria-label={voiceState === "recording" ? "Stop dictation" : "Dictate into note"}
-                      data-testid="notes-dictate"
-                    >
-                      {voiceState === "recording" ? (
-                        <Check size={15} aria-hidden />
-                      ) : (
-                        <Mic size={15} aria-hidden />
-                      )}
-                    </button>
-                  ) : null}
-                  {voiceState !== "idle" ? (
-                    <button
-                      type="button"
-                      className="btn btn-icon btn-danger notes-surface__details-btn"
-                      onClick={() => void cancelRecording()}
-                      title="Cancel dictation"
-                      aria-label="Cancel dictation"
-                    >
-                      <X size={15} aria-hidden />
-                    </button>
-                  ) : null}
+                  <DictationControls
+                    phase={voiceState}
+                    elapsedMs={recordingMs}
+                    onStart={() => void startRecording()}
+                    onStop={() => void stopAndTranscribe()}
+                    onCancel={() => void cancelRecording()}
+                    startDisabled={
+                      selectedNoteId == null ||
+                      status.kind === "loading" ||
+                      status.kind === "deleting"
+                    }
+                    startLabel="Dictate into note"
+                    buttonClassName="notes-surface__details-btn"
+                  />
                   <div className="notes-surface__toolbar-menu-wrap">
                     <button
                       ref={noteToolbarMenuRef}

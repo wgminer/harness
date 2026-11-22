@@ -5,8 +5,6 @@ import {
   Copy,
   FileAudio,
   FileText,
-  Loader2,
-  Mic,
   SquarePen,
   X,
 } from "lucide-react";
@@ -14,6 +12,7 @@ import { useState } from "react";
 import { AttachmentCard } from "../chat/AttachmentCard";
 import { ChatComposer } from "../chat/ChatComposer";
 import { ChatModePicker } from "../chat/ChatModePicker";
+import { DictationControls } from "../recording/DictationControls";
 import type { ChatModeId } from "../../shared/chatModes";
 import { StreamingAssistantContent } from "../chat/StreamingAssistantContent";
 import { MessageContent, Section } from "./storyHelpers";
@@ -60,11 +59,15 @@ function ComposerRecording() {
       <div className="chat-composer-row">
         <textarea className="chat-input" rows={1} disabled placeholder="Recording…" />
         <div className="input-actions">
-          <span className="voice-timer">0:12.4</span>
           <div className="input-actions-spacer" />
-          <button type="button" className="btn btn-icon btn-primary chat-pane-btn chat-pane-btn--icon" aria-label="Stop">
-            <Mic size={15} />
-          </button>
+          <DictationControls
+            phase="recording"
+            elapsedMs={12400}
+            onStop={() => {}}
+            onCancel={() => {}}
+            showWave={false}
+            buttonClassName="chat-pane-btn chat-pane-btn--icon"
+          />
         </div>
       </div>
     </div>
@@ -77,11 +80,14 @@ function ComposerProcessing() {
       <div className="chat-composer-row">
         <textarea className="chat-input" rows={1} disabled />
         <div className="input-actions">
-          <span className="voice-status">
-            <Loader2 size={13} className="voice-spinner" />
-            Transcribing…
-          </span>
           <div className="input-actions-spacer" />
+          <DictationControls
+            phase="processing"
+            elapsedMs={0}
+            onStop={() => {}}
+            onCancel={() => {}}
+            buttonClassName="chat-pane-btn chat-pane-btn--icon"
+          />
         </div>
       </div>
     </div>

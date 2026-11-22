@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check, Loader2, X } from "lucide-react";
-import { DictationWave } from "./DictationWave";
+import { DictationControls } from "./DictationControls";
 import {
   cancelTake,
   landingKey,
@@ -9,7 +8,6 @@ import {
   useTakeHasInlineChrome,
   type TakeLanding,
 } from "./dictationTake";
-import { formatVoiceTimer } from "./useVoiceCapture";
 
 interface DictationPillProps {
   /** The surface on screen now; a take landing there shows in that surface's own chrome. */
@@ -43,49 +41,15 @@ export function DictationPill({ currentLanding }: DictationPillProps) {
   }, [recordingSince]);
 
   if (!visible) return null;
-  const recording = take.phase === "recording";
 
   return (
-    <div
-      className="dictation-pill"
-      data-testid="dictation-pill"
-      data-phase={take.phase}
-      role="status"
-      aria-label={recording ? "Recording" : "Transcribing"}
-    >
-      {recording ? (
-        <>
-          <DictationWave className="dictation-pill__wave" />
-          <span className="dictation-pill__timer">{formatVoiceTimer(elapsedMs)}</span>
-        </>
-      ) : (
-        <span className="dictation-pill__status">
-          <Loader2 size={13} className="voice-spinner" aria-hidden />
-          Transcribing…
-        </span>
-      )}
-      <button
-        type="button"
-        className="btn btn-icon voice-btn"
-        data-testid="dictation-pill-cancel"
-        onClick={() => void cancelTake()}
-        title="Cancel recording"
-        aria-label="Cancel recording"
-      >
-        <X size={15} />
-      </button>
-      {recording ? (
-        <button
-          type="button"
-          className="btn btn-icon btn-primary"
-          data-testid="dictation-pill-stop"
-          onClick={() => void stopTake()}
-          title="Stop recording"
-          aria-label="Stop recording"
-        >
-          <Check size={15} />
-        </button>
-      ) : null}
+    <div className="dictation-pill" data-testid="dictation-pill" data-phase={take.phase}>
+      <DictationControls
+        phase={take.phase}
+        elapsedMs={elapsedMs}
+        onStop={() => void stopTake()}
+        onCancel={() => void cancelTake()}
+      />
     </div>
   );
 }

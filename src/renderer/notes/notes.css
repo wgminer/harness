@@ -266,18 +266,6 @@
   pointer-events: auto;
 }
 
-.notes-surface__voice-timer,
-.notes-surface__voice-status {
-  height: var(--space-6);
-  padding: 0;
-  margin-right: var(--space-1);
-  font-size: var(--font-size-caption);
-  line-height: var(--space-6);
-  font-variant-numeric: tabular-nums;
-  color: var(--fg-muted);
-  white-space: nowrap;
-}
-
 .notes-surface__voice-error {
   position: absolute;
   top: calc(100% + 4px);

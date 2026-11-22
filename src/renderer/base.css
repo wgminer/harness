@@ -995,22 +995,31 @@ hr {
   border-radius: var(--radius-pill);
 }
 
-.dictation-pill__wave {
+/* One set of take controls, used by the pill, chat and tasks composers, and the note toolbar. */
+.dictation-controls__wave {
   width: calc(var(--grid) * 24);
   height: var(--space-5);
+  color: var(--fg);
 }
 
-.dictation-pill__timer {
+.dictation-controls__timer {
   min-width: 6ch;
+  font-family: var(--font-family);
+  font-size: var(--font-size-caption);
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.02em;
+  color: var(--fg);
+  white-space: nowrap;
 }
 
-.dictation-pill__status {
+.dictation-controls__status {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
+  font-family: var(--font-family);
+  font-size: var(--font-size-caption);
   color: var(--fg-muted);
+  white-space: nowrap;
 }
 
 .hotkey-recording-overlay__error {

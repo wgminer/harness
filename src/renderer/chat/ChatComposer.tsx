@@ -8,8 +8,6 @@ import {
   type ReactNode,
 } from "react";
 import {
-  Mic,
-  Check,
   Loader2,
   X,
   FileAudio,
@@ -35,9 +33,9 @@ import { Menu, MenuCheckItem, MenuItem, MenuSeparator } from "../ui/Menu";
 import { AttachmentCard } from "./AttachmentCard";
 import { attachRejectedMessage, fileExtensionLabel, readTextAttachment } from "./fileAttach";
 import { useTypedPlaceholder } from "./useTypedPlaceholder";
+import { DictationControls } from "../recording/DictationControls";
 import { DictationWave } from "../recording/DictationWave";
 import { useInlineTakeChrome } from "../recording/dictationTake";
-import { formatVoiceTimer } from "../recording/useVoiceCapture";
 import {
   pastedTextPreview,
   pastedTextSizeLabel,
@@ -522,17 +520,6 @@ export function ChatComposer({
             {voiceState === "recording" ? <DictationWave className="chat-input-wave" /> : null}
           </div>
           <div ref={actionsRef} className="input-actions">
-            {voiceState === "recording" && (
-              <span className="voice-timer">
-                {formatVoiceTimer(recordingMs)}
-              </span>
-            )}
-            {voiceState === "processing" && (
-              <span className="voice-status">
-                <Loader2 size={13} className="voice-spinner" />
-                Transcribing…
-              </span>
-            )}
             <div className="input-actions-spacer" />
             {voiceState === "idle" && (
               <button
@@ -605,29 +592,17 @@ export function ChatComposer({
                 </>
               ) : null}
             </Menu>
-            {voiceState !== "idle" && (
-              <button
-                type="button"
-                className="btn btn-icon chat-pane-btn chat-pane-btn--icon voice-btn"
-                onClick={onCancelRecording}
-                title="Cancel recording"
-                aria-label="Cancel recording"
-              >
-                <X size={15} />
-              </button>
-            )}
-            {voiceState !== "processing" && (
-              <button
-                type="button"
-                className={`btn btn-icon chat-pane-btn chat-pane-btn--icon${voiceState === "recording" ? " btn-primary" : " voice-btn"}`}
-                onClick={voiceState === "recording" ? onStopRecording : onStartRecording}
-                disabled={sending}
-                title={voiceState === "recording" ? "Stop recording" : "Record voice message"}
-                aria-label={voiceState === "recording" ? "Stop recording" : "Start recording"}
-              >
-                {voiceState === "recording" ? <Check size={15} /> : <Mic size={15} />}
-              </button>
-            )}
+            <DictationControls
+              phase={voiceState}
+              elapsedMs={recordingMs}
+              onStart={onStartRecording}
+              onStop={onStopRecording}
+              onCancel={onCancelRecording}
+              startDisabled={sending}
+              startLabel="Dictate a message"
+              showWave={false}
+              buttonClassName="chat-pane-btn chat-pane-btn--icon"
+            />
             {modeControl}
             {sending ? (
               <button
