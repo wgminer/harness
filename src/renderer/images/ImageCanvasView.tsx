@@ -9,7 +9,7 @@ import {
   RefreshCw,
   Star,
   X,
-} from "lucide-react";
+} from "../ui/icons";
 import {
   IMAGE_DEFAULTS,
   IMAGE_OUTPUT_FORMAT_OPTIONS,

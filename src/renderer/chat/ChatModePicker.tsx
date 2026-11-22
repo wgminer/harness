@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { Flame, MessageCircle, type LucideIcon } from "lucide-react";
+import { Flame, MessageCircle, type GridIconComponent } from "../ui/icons";
 import { CHAT_MODES, getChatMode, type ChatModeId } from "../../shared/chatModes";
 
 interface ChatModePickerProps {
@@ -10,7 +10,7 @@ interface ChatModePickerProps {
   disabled?: boolean;
 }
 
-const MODE_ICONS: Record<ChatModeId, LucideIcon> = {
+const MODE_ICONS: Record<ChatModeId, GridIconComponent> = {
   chat: MessageCircle,
   qa: Flame,
 };

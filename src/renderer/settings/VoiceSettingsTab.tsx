@@ -1,4 +1,4 @@
-import { ArrowRight, Loader2 } from "lucide-react";
+import { ArrowRight, Loader2 } from "../ui/icons";
 import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import type { GlobalRecordingStatus, WritingStyleStatus } from "../../shared/desktopAPI";
 import { settingsSection } from "../../shared/settingsPage";

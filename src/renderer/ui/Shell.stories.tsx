@@ -10,7 +10,7 @@ import {
   Settings2,
   SquareArrowDownLeft,
   PanelLeft,
-} from "lucide-react";
+} from "./icons";
 import { Section } from "./storyHelpers";
 
 function ShellGallery() {

@@ -1,4 +1,4 @@
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "../ui/icons";
 
 function collapseToSingleLine(text: string): string {
   return text.replace(/\s+/g, " ").trim();

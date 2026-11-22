@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Pin, SquareArrowDownLeft } from "lucide-react";
+import { Pin, SquareArrowDownLeft } from "../ui/icons";
 import {
   stripLeadingMarkdownHeading,
   titleFromMarkdownContent,

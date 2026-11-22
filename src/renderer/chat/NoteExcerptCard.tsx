@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { NotebookText } from "lucide-react";
+import { NotebookText } from "../ui/icons";
 import type { NoteSource } from "./pastedText";
 
 const CLAMP_LINES = 6;

@@ -1,5 +1,5 @@
 import { useState, type Dispatch, type KeyboardEvent, type SetStateAction } from "react";
-import { X } from "lucide-react";
+import { X } from "../ui/icons";
 
 /** Adds `raw` (trimmed) unless it is empty or already present, ignoring case. */
 export function addSpelling(terms: string[], raw: string): string[] {

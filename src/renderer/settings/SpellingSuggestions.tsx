@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { Plus } from "../ui/icons";
 import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import type { GlossarySuggestion } from "../../shared/desktopAPI";
 import { addSpelling } from "./SpellingTagInput";

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useRef, useState } from "react";
-import { FolderOpen, MoreVertical, Printer, Trash2 } from "lucide-react";
+import { FolderOpen, MoreVertical, Printer, Trash2 } from "./icons";
 import { Menu, MenuCheckItem, MenuHeader, MenuItem, MenuSeparator } from "./Menu";
 
 function MenuDemo() {

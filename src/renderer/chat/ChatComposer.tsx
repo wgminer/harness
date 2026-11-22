@@ -20,7 +20,7 @@ import {
   Paperclip,
   AppWindow,
   SquareTerminal,
-} from "lucide-react";
+} from "../ui/icons";
 import type { CodingScopeMeta } from "../../shared/desktopAPI";
 import type { VoiceState } from "./chatHelpers";
 import { QaChoicePanel } from "./QaChoicePanel";

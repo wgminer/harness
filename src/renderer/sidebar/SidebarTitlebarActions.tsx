@@ -6,8 +6,8 @@ import {
   Plus,
   Settings2 as SettingsIcon,
   StickyNote,
-  type LucideIcon,
-} from "lucide-react";
+  type GridIconComponent,
+} from "../ui/icons";
 import { SETTINGS_PAGE_TITLE } from "../../shared/settingsPage";
 import { sidebarSyncStatusTooltip } from "../../shared/sync";
 import { useSyncStatus } from "../hooks/useSyncStatus";
@@ -40,7 +40,7 @@ export function SidebarTitlebarActions({
     { label: "New image", Icon: ImageIcon, shortcut: `⇧${modKey}I`, testId: "sidebar-new-image", run: onNewImage },
   ];
 
-  const renderNavButton = (target: View, label: string, Icon: LucideIcon, testId: string) => (
+  const renderNavButton = (target: View, label: string, Icon: GridIconComponent, testId: string) => (
     <button
       type="button"
       className={`app-titlebar__action${view === target ? " app-titlebar__action--active" : ""}`}

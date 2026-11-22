@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Plus, Square, SquareCheck } from "lucide-react";
+import { Plus, Square, SquareCheck } from "../ui/icons";
 import {
   DEFAULT_NOTE_TEMPLATE_ID,
   NOTE_TEMPLATE_CURSOR_TOKEN,

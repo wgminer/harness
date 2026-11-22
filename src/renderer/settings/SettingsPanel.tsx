@@ -1,5 +1,5 @@
 import { useId, useState, type ChangeEvent, type ReactNode } from "react";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight } from "../ui/icons";
 import { useSettingsSwitchAnimationsReady } from "./SettingsSwitchContext";
 
 export interface SettingsPaneProps {

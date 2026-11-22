@@ -1,4 +1,4 @@
-import { ExternalLink } from "lucide-react";
+import { ExternalLink } from "../ui/icons";
 import type { GlobalRecordingStatus } from "../../shared/desktopAPI";
 import { SettingsPill, SettingsRow } from "./SettingsPanel";
 

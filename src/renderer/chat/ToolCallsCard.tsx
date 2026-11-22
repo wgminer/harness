@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ChevronDown, ChevronUp, Image as ImageIcon, MessageCircle, Mic, StickyNote } from "lucide-react";
+import { ChevronDown, ChevronUp, Image as ImageIcon, MessageCircle, Mic, StickyNote } from "../ui/icons";
 import {
   type ToolCallDisplay,
   TOOL_CALLS_COMPRESS_THRESHOLD,

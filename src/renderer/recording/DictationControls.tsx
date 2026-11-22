@@ -1,4 +1,4 @@
-import { Check, Loader2, Mic, X } from "lucide-react";
+import { Check, Loader2, Mic, X } from "../ui/icons";
 import type { VoiceState } from "../chat/chatHelpers";
 import { DictationWave } from "./DictationWave";
 import { formatVoiceTimer } from "./useVoiceCapture";

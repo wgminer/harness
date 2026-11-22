@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2 } from "../ui/icons";
 import type { GmailStatus } from "../../shared/desktopAPI";
 import { SecretField } from "./SecretField";
 import { SettingsField } from "./SettingsField";

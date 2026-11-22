@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
 import "@xterm/xterm/css/xterm.css";
-import { ChevronDown, RotateCw, Trash2 } from "lucide-react";
+import { ChevronDown, RotateCw, Trash2 } from "../ui/icons";
 import type { TerminalDataChunk } from "../../shared/desktopAPI";
 import { isTerminalToggleKey } from "./terminalOpenStore";
 import "./terminal.css";

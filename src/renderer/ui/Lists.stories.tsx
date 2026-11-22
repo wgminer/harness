@@ -5,7 +5,7 @@ import {
   Image as ImageIcon,
   Loader2,
   Search,
-} from "lucide-react";
+} from "./icons";
 import { useState } from "react";
 import { WorkspaceListSearch } from "./WorkspaceListSearch";
 import { Skeleton } from "./Skeleton";

@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { Image as ImageIcon, MessageCircle, Mic, Search, StickyNote } from "lucide-react";
+import { Image as ImageIcon, MessageCircle, Mic, Search, StickyNote } from "../ui/icons";
 import type { SearchResult } from "../../shared/types";
 import { getChatMode } from "../../shared/chatModes";
 import { searchTitleOnly, tokenizeQuery } from "../../shared/conversationSearch";

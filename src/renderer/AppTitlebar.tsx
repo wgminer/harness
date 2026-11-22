@@ -1,5 +1,5 @@
 import { useCallback, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
-import { PanelLeft } from "lucide-react";
+import { PanelLeft } from "./ui/icons";
 import { Skeleton } from "./ui/Skeleton";
 
 type AppTitlebarProps = {

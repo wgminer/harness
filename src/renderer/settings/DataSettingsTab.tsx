@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink } from "../ui/icons";
 import { appDataFolderButtonLabel } from "../../shared/dataStorageLayout";
 import { ClaudeImportModal } from "./ClaudeImportModal";
 import {

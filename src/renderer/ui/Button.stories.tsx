@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Search, Settings2, Trash2 } from "lucide-react";
+import { Search, Settings2, Trash2 } from "./icons";
 import { MessageContent, Section } from "./storyHelpers";
 
 function ButtonGallery() {

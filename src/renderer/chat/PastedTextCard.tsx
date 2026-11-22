@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown, FileText } from "lucide-react";
+import { ChevronDown, FileText } from "../ui/icons";
 import { pastedTextPreview, pastedTextSizeLabel } from "./pastedText";
 
 /** A large paste in a sent user message, collapsed to one row until opened. */

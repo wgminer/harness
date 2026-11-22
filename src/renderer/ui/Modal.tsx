@@ -1,5 +1,5 @@
 import { useEffect, useId, type ReactNode } from "react";
-import { X } from "lucide-react";
+import { X } from "./icons";
 
 export interface ModalProps {
   open: boolean;
