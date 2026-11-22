@@ -12,8 +12,8 @@ Tool-agnostic guardrails for AI-assisted work in this repo (Cursor, Claude Code,
 ## How this repo is usually worked
 
 - Prefer **small, shippable slices**.
-- **Work on a branch, not in the main checkout.** The main checkout is for merging. Each piece of work gets its own branch or worktree, however small.
-- **Commit to your branch when a slice is done**, without being asked. **Push, merge, or open a PR only when asked.** Never leave a session with finished work uncommitted; if you stop mid-slice, commit it as `WIP:` with what is left.
+- **Work in the one checkout, on the branch that's already checked out.** Changes are previewed only from `~/Projects/harness`, in the dev app or the browser shell, so don't create worktrees, sibling folders, or a new branch per slice, and don't ask anyone to switch folders to see a change.
+- **Commit to the current branch when a slice is done**, without being asked. **Push, merge, or open a PR only when asked.** Never leave a session with finished work uncommitted; if you stop mid-slice, commit it as `WIP:` with what is left.
 - **Sync with main** at the start of a session on an existing branch.
 - **Cross-cutting refactors** (paths, data layout, IPC, shared settings) land first and alone, before features build on them.
 - **Two-client changes** (sync format, contracts read by iOS) are not done until both clients handle them; don't merge one side.
