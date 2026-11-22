@@ -222,6 +222,8 @@ pub fn run() {
             recording::recording_transcribe,
             recording::recording_list_dictation_timings,
             recording::recording_transcription_engine_status,
+            recording::writing_style::recording_writing_style_status,
+            recording::glossary_suggest::recording_suggest_glossary,
             recording::recording_prepare_transcription_engine,
             recording::recording_paste_text,
             recording::global::recording_signal_frontend_ready,

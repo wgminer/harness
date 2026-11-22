@@ -22,7 +22,8 @@ const KVK_FUNCTION: u16 = 63;
 static FN_PRESSED: AtomicBool = AtomicBool::new(false);
 
 pub struct FnTapCallbacks {
-    pub on_edge: Arc<dyn Fn(&str, i64) + Send + Sync>,
+    /// Edge, unix ms, and whether Shift was held at that moment.
+    pub on_edge: Arc<dyn Fn(&str, i64, bool) + Send + Sync>,
 }
 
 /// NSEvent monitor tokens are main-thread objects; we only touch them there.
@@ -145,9 +146,9 @@ fn handle_fn_event(event: &NSEvent, callbacks: &FnTapCallbacks) {
         return;
     }
 
-    let fn_down = event
-        .modifierFlags()
-        .contains(NSEventModifierFlags::Function);
+    let flags = event.modifierFlags();
+    let fn_down = flags.contains(NSEventModifierFlags::Function);
+    let shift = flags.contains(NSEventModifierFlags::Shift);
     let ms = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_millis() as i64)
@@ -156,9 +157,9 @@ fn handle_fn_event(event: &NSEvent, callbacks: &FnTapCallbacks) {
     let was_pressed = FN_PRESSED.load(Ordering::SeqCst);
     if fn_down && !was_pressed {
         FN_PRESSED.store(true, Ordering::SeqCst);
-        (callbacks.on_edge)("down", ms);
+        (callbacks.on_edge)("down", ms, shift);
     } else if !fn_down && was_pressed {
         FN_PRESSED.store(false, Ordering::SeqCst);
-        (callbacks.on_edge)("up", ms);
+        (callbacks.on_edge)("up", ms, shift);
     }
 }

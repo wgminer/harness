@@ -21,6 +21,18 @@ import type { GeneratedImage, ImageCreateInput, ImageGenerateInput } from "./ima
 import type { SyncResult, SyncStatus } from "./sync";
 import type { TaskStatus } from "./taskStatus";
 import type { TranscriptionEngineId, TranscriptionEngineStatus } from "./transcriptionEngines";
+
+/** A name or term that recurs in recent dictations, with how often it appeared. */
+export interface GlossarySuggestion {
+  term: string;
+  count: number;
+}
+
+/** `none`: no path set; `loaded`: readable, with the characters Clarify will use; `missing`: unreadable or empty. */
+export interface WritingStyleStatus {
+  state: "none" | "loaded" | "missing";
+  chars?: number;
+}
 import type { ChatProviderId } from "./chatProviders";
 import type { UiSession } from "./uiSession";
 import type { UpdateStatus } from "./updateStatus";
@@ -479,6 +491,10 @@ export interface HarnessAPI {
     transcriptionEngineStatus: (engine: TranscriptionEngineId) => Promise<TranscriptionEngineStatus>;
     /** Start an engine's one-time model download in the background. */
     prepareTranscriptionEngine: (engine: TranscriptionEngineId) => Promise<void>;
+    /** Whether the writing-style file at `path` can be read, and how much Clarify will use. */
+    writingStyleStatus: (path: string) => Promise<WritingStyleStatus>;
+    /** Preferred spellings worth adding, counted from the last 90 days of dictations. */
+    suggestGlossary: () => Promise<GlossarySuggestion[]>;
     /** Play a recording cue natively (not throttled with the webview). */
     playChime: (kind: RecordingChime) => Promise<void>;
     pasteText: (text: string) => Promise<void>;

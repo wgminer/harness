@@ -53,6 +53,7 @@ type PersistedFormState = {
   cleanupPrompt: string;
   transcriptGlossary: string[];
   transcriptionEngine: TranscriptionEngineId;
+  writingStylePath: string;
   r2AccountId: string;
   r2Bucket: string;
   r2Prefix: string;
@@ -108,6 +109,7 @@ export function useSettingsForm({
   const [transcriptionEngine, setTranscriptionEngine] = useState<TranscriptionEngineId>(
     initialNonSecret?.transcriptionEngine ?? DEFAULT_TRANSCRIPTION_ENGINE,
   );
+  const [writingStylePath, setWritingStylePath] = useState(initialNonSecret?.writingStylePath ?? "");
   const [noteTemplates, setNoteTemplates] = useState<NoteTemplateConfig[]>(
     initialNonSecret?.noteTemplates ?? DEFAULT_NOTE_TEMPLATES.map((t) => ({ ...t })),
   );
@@ -190,6 +192,7 @@ export function useSettingsForm({
       cleanupPrompt,
       transcriptGlossary,
       transcriptionEngine,
+      writingStylePath,
       r2AccountId,
       r2Bucket,
       r2Prefix,
@@ -215,6 +218,7 @@ export function useSettingsForm({
       cleanupPrompt,
       transcriptGlossary,
       transcriptionEngine,
+      writingStylePath,
       r2AccountId,
       r2Bucket,
       r2Prefix,
@@ -281,6 +285,7 @@ export function useSettingsForm({
         cleanupPrompt: nonSecret.cleanupPrompt,
         transcriptGlossary: nonSecret.transcriptGlossary,
         transcriptionEngine: nonSecret.transcriptionEngine,
+        writingStylePath: nonSecret.writingStylePath,
         r2AccountId: nonSecret.r2AccountId,
         r2Bucket: nonSecret.r2Bucket,
         r2Prefix: nonSecret.r2Prefix,
@@ -308,6 +313,7 @@ export function useSettingsForm({
       setCleanupPrompt(hydrated.cleanupPrompt);
       setTranscriptGlossary(hydrated.transcriptGlossary);
       setTranscriptionEngine(hydrated.transcriptionEngine);
+      setWritingStylePath(hydrated.writingStylePath);
       setR2AccountId(hydrated.r2AccountId);
       setR2Bucket(hydrated.r2Bucket);
       setR2Prefix(hydrated.r2Prefix);
@@ -461,6 +467,7 @@ export function useSettingsForm({
           },
           glossary: next.transcriptGlossary,
           engine: next.transcriptionEngine,
+          styleFilePath: next.writingStylePath.trim(),
         },
         sync: {
           accountId: next.r2AccountId.trim(),
@@ -571,6 +578,7 @@ export function useSettingsForm({
     cleanupPrompt,
     transcriptGlossary,
     transcriptionEngine,
+    writingStylePath,
     r2AccountId,
     r2Bucket,
     r2Prefix,
@@ -608,6 +616,7 @@ export function useSettingsForm({
     cleanupPrompt, setCleanupPrompt,
     transcriptGlossary, setTranscriptGlossary,
     transcriptionEngine, setTranscriptionEngine,
+    writingStylePath, setWritingStylePath,
     noteTemplates, defaultNoteTemplateId, handleTemplatesChange,
     autoSend, setAutoSend,
     globalFnHotkey, setGlobalFnHotkey,

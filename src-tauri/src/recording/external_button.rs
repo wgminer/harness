@@ -361,7 +361,7 @@ async fn run(
         };
         // Losing the connection mid-press must not leave a recording running.
         if held.swap(false, Ordering::SeqCst) {
-            dispatch_fn_edge(&app, &button.runtime, "up", now_ms()).await;
+            dispatch_fn_edge(&app, &button.runtime, "up", now_ms(), false).await;
         }
         let Some(ended) = ended else {
             return;
@@ -449,7 +449,7 @@ async fn session(
                 let was_held = held.load(Ordering::SeqCst);
                 for &phase in button_edges(first, was_held, state.state) {
                     held.store(phase == "down", Ordering::SeqCst);
-                    dispatch_fn_edge(app, &button.runtime, phase, now_ms()).await;
+                    dispatch_fn_edge(app, &button.runtime, phase, now_ms(), false).await;
                 }
             }
             // The mic switch went on and the device asks to stream. Port 0

@@ -14,6 +14,7 @@ struct TranscriptCleanupContract {
     default_prompt: String,
     legacy_default_prompt: String,
     preferred_spellings_header: String,
+    clarify_prompt: String,
 }
 
 fn contract() -> &'static TranscriptCleanupContract {
@@ -26,6 +27,11 @@ fn contract() -> &'static TranscriptCleanupContract {
 
 pub fn default_prompt() -> &'static str {
     &contract().default_prompt
+}
+
+/// Instructions for Clarify, the on-request rewrite that says a dictation more clearly.
+pub fn clarify_prompt() -> &'static str {
+    &contract().clarify_prompt
 }
 
 pub fn migrate_cleanup_prompt(prompt: &str) -> String {
@@ -110,17 +116,23 @@ pub fn append_preferred_spellings(prompt: &str, glossary: &[String]) -> String {
             trimmed.to_string()
         }
     };
-    if glossary.is_empty() {
-        return base;
+    match preferred_spellings_block(glossary) {
+        Some(block) => format!("{base}\n\n{block}"),
+        None => base,
     }
-    let mut out = base;
-    out.push_str("\n\n");
-    out.push_str(&contract().preferred_spellings_header);
+}
+
+/// The preferred-spellings header and list, or `None` for an empty glossary.
+pub fn preferred_spellings_block(glossary: &[String]) -> Option<String> {
+    if glossary.is_empty() {
+        return None;
+    }
+    let mut out = contract().preferred_spellings_header.clone();
     for term in glossary {
         out.push_str("\n- ");
         out.push_str(term);
     }
-    out
+    Some(out)
 }
 
 #[cfg(test)]

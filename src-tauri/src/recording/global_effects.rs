@@ -15,6 +15,7 @@ use crate::recording::global_capture::{NativeCapture, TARGET_SAMPLE_RATE};
 use crate::recording::global_session::GlobalRecordingEffect;
 use crate::memory::{append_message, create_conversation, AppendMessageMeta};
 use crate::paths::{get_recordings_dir, resolve_bundled_resource};
+use crate::recording::paste_target::PasteTarget;
 use crate::recording::{paste_text_impl, transcribe_wav_bytes};
 use crate::settings::get_settings;
 
@@ -199,7 +200,7 @@ async fn deliver_unfocused(
     text: &str,
     recording_path: Option<&Path>,
     paste_target_pid: Option<i32>,
-) -> Result<String, String> {
+) -> Result<(String, PasteTarget), String> {
     // Save before pasting so a blocked paste (no Accessibility) never loses the transcript.
     let conversation_id = create_conversation(app_state)
         .await
@@ -224,13 +225,15 @@ async fn deliver_unfocused(
     if let Some(path) = recording_path {
         let _ = dictation_index::link(&conversation_id, path);
     }
-    let paste_timer = crate::dictation_timing::StepTimer::start("Paste", "");
-    paste_text_impl(app, text, paste_target_pid).await?;
+    let mut paste_timer = crate::dictation_timing::StepTimer::start("Paste", "");
+    let target = paste_text_impl(app, text, paste_target_pid).await?;
+    paste_timer.set_detail(target.label());
     paste_timer.ok();
-    Ok(conversation_id)
+    Ok((conversation_id, target))
 }
 
 /// Run stop/transcribe pipeline; `existing_path` skips re-saving when retrying.
+/// `clarify` rewrites the take more clearly instead of the usual cleanup.
 pub async fn run_stop_pipeline_from_path(
     app: AppHandle,
     runtime: Arc<GlobalRecordingRuntime>,
@@ -238,11 +241,12 @@ pub async fn run_stop_pipeline_from_path(
     wav: Vec<u8>,
     existing_path: Option<PathBuf>,
     paste_target_pid: Option<i32>,
+    clarify: bool,
 ) {
     let audio_ms = crate::dictation_timing::wav_duration_ms(&wav);
     crate::dictation_timing::track(
         audio_ms,
-        stop_pipeline(app, runtime, was_focused, wav, existing_path, paste_target_pid),
+        stop_pipeline(app, runtime, was_focused, wav, existing_path, paste_target_pid, clarify),
     )
     .await;
 }
@@ -254,6 +258,7 @@ async fn stop_pipeline(
     wav: Vec<u8>,
     existing_path: Option<PathBuf>,
     paste_target_pid: Option<i32>,
+    clarify: bool,
 ) {
     *runtime.transcribing.lock().await = true;
     register_escape_cancel(&app, &runtime);
@@ -277,7 +282,7 @@ async fn stop_pipeline(
     *runtime.transcription_cancel.lock().await = Some(cancel_tx);
 
     let app_state = runtime.app_state.clone();
-    let result = transcribe_wav_bytes(&app_state, &wav, &mut cancel_rx).await;
+    let result = transcribe_wav_bytes(&app_state, &wav, &mut cancel_rx, clarify).await;
     *runtime.transcription_cancel.lock().await = None;
 
     // Escape may have already cleared transcribing + emitted cancelled.
@@ -332,8 +337,9 @@ async fn stop_pipeline(
             paste_target_pid,
         )
         .await {
-            Ok(conversation_id) => {
-                chime::play(Chime::Done);
+            Ok((conversation_id, target)) => {
+                // A softer cue when there was no field: the text is on the clipboard instead.
+                chime::play(if target == PasteTarget::NoField { Chime::Copied } else { Chime::Done });
                 ExternalButton::show_success(&app);
                 let _ = app.emit(
                     "global-transcript-delivered",
@@ -434,13 +440,13 @@ pub async fn run_recording_effects(
                     }
                 }
             }
-            GlobalRecordingEffect::StopRecording => {
+            GlobalRecordingEffect::StopRecording { clarify } => {
                 // Keep Escape registered through transcription.
                 let was_focused = *runtime.started_focused.lock().await;
                 let paste_target_pid = *runtime.paste_target_pid.lock().await;
                 eprintln!(
-                    "[Harness:recording] stop started_focused={} paste_pid={:?}",
-                    was_focused, paste_target_pid
+                    "[Harness:recording] stop started_focused={} paste_pid={:?} clarify={}",
+                    was_focused, paste_target_pid, clarify
                 );
                 chime::play(Chime::Stop);
                 let _ = app.emit("global-recording-stopped", serde_json::json!({}));
@@ -470,6 +476,7 @@ pub async fn run_recording_effects(
                                 wav,
                                 None,
                                 paste_target_pid,
+                                clarify,
                             )
                             .await;
                         });

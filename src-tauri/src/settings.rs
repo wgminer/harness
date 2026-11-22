@@ -25,7 +25,8 @@ pub fn default_settings() -> Value {
                 "prompt": default_transcription_prompt()
             },
             "glossary": [],
-            "engine": crate::recording::DEFAULT_TRANSCRIPTION_ENGINE
+            "engine": crate::recording::DEFAULT_TRANSCRIPTION_ENGINE,
+            "styleFilePath": ""
         },
         "search": { "tavilyApiKey": "" },
         "notes": {
@@ -180,10 +181,17 @@ fn parse_transcription(raw: Option<&Value>, defaults: &Value) -> Value {
         raw.and_then(|v| v.get("engine")).and_then(|v| v.as_str()),
     );
 
+    let style_file_path = raw
+        .and_then(|v| v.get("styleFilePath"))
+        .and_then(|v| v.as_str())
+        .map(str::trim)
+        .unwrap_or("");
+
     json!({
         "cleanup": { "enabled": enabled, "prompt": prompt },
         "glossary": glossary_value(raw),
-        "engine": engine.as_str()
+        "engine": engine.as_str(),
+        "styleFilePath": style_file_path
     })
 }
 
@@ -584,6 +592,9 @@ pub async fn set_settings(chains: &WriteChains, partial: &Value) -> Result<Value
         if let Some(engine) = transcription.get("engine") {
             overlay["engine"] = engine.clone();
         }
+        if let Some(path) = transcription.get("styleFilePath") {
+            overlay["styleFilePath"] = path.clone();
+        }
         if let Some(obj) = overlay.as_object_mut() {
             obj.remove("dictionary");
         }
@@ -679,5 +690,14 @@ mod tests {
         let defaults = default_settings();
         let parsed = parse_transcription(Some(&json!({ "engine": "parakeet" })), &defaults);
         assert_eq!(parsed["engine"], "parakeet");
+    }
+
+    #[test]
+    fn transcription_style_file_path_is_kept_trimmed() {
+        let defaults = default_settings();
+        assert_eq!(defaults["transcription"]["styleFilePath"], "");
+        let parsed = parse_transcription(Some(&json!({ "styleFilePath": " ~/voice.md " })), &defaults);
+        assert_eq!(parsed["styleFilePath"], "~/voice.md");
+        assert_eq!(parse_transcription(None, &defaults)["styleFilePath"], "");
     }
 }

@@ -21,11 +21,11 @@ describe("dictationSuggestedPrompts contract", () => {
       "Summarize",
       "Distill",
       "Breakdown",
-      "Cleanup",
+      "Clarify",
     ]);
     expect(DICTATION_REPLY_RUN_ACTION).toBe("run");
     expect(contract.vocabulary).toEqual(DICTATION_SUGGEST_VOCABULARY);
-    expect(DICTATION_SUGGEST_SYSTEM_PROMPT).toMatch(/Cleanup/i);
+    expect(DICTATION_SUGGEST_SYSTEM_PROMPT).toMatch(/Clarify/i);
     expect(DICTATION_SUGGEST_SYSTEM_PROMPT).toMatch(/outgoing text/i);
   });
 
@@ -53,8 +53,13 @@ describe("clampDictationReplyAction", () => {
     expect(clampDictationReplyAction(null)).toBe("run");
   });
 
+  it("falls back to run for retired action words", () => {
+    expect(clampDictationReplyAction({ action: "Proofread" })).toBe("run");
+    expect(clampDictationReplyAction({ action: "Cleanup" })).toBe("run");
+  });
+
   it("parses JSON strings", () => {
-    expect(clampDictationReplyAction('{"action":"Cleanup"}')).toBe("Cleanup");
+    expect(clampDictationReplyAction('{"action":"Clarify"}')).toBe("Clarify");
   });
 });
 

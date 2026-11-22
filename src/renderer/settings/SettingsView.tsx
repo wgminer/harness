@@ -62,6 +62,7 @@ export function SettingsView({
     r2Prefix, setR2Prefix, r2AccessKeyId, setR2AccessKeyId,
     cleanupEnabled, setCleanupEnabled, cleanupPrompt, setCleanupPrompt,
     transcriptGlossary, setTranscriptGlossary, transcriptionEngine, setTranscriptionEngine,
+    writingStylePath, setWritingStylePath,
     noteTemplates, defaultNoteTemplateId, handleTemplatesChange,
     autoSend, setAutoSend, globalFnHotkey, setGlobalFnHotkey,
     bringToFrontOnBackgroundDictation, setBringToFrontOnBackgroundDictation,
@@ -246,6 +247,8 @@ export function SettingsView({
               cleanupPrompt={cleanupPrompt}
               setCleanupPrompt={setCleanupPrompt}
               transcriptGlossary={transcriptGlossary}
+              writingStylePath={writingStylePath}
+              setWritingStylePath={setWritingStylePath}
               setTranscriptGlossary={setTranscriptGlossary}
               autoSend={autoSend}
               setAutoSend={setAutoSend}

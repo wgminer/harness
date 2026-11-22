@@ -519,6 +519,11 @@
 
 /* --- Voice: pipeline, engines, spellings ------------------------------ */
 
+.settings-path-input {
+  width: 100%;
+  font-family: var(--font-family-mono);
+}
+
 .settings-pipeline {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -713,6 +718,38 @@
   background: var(--overlay);
   font-size: var(--font-size-caption);
   color: var(--fg);
+}
+
+.settings-spelling-suggestions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.settings-spelling-suggestions__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.settings-tag--suggestion {
+  gap: var(--space-1);
+  padding: 0 var(--space-2) 0 6px;
+  border: 0;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--border-input);
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+
+.settings-tag--suggestion:hover {
+  background: var(--overlay);
+  color: var(--fg);
+}
+
+.settings-tag__count {
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .settings-tag__remove {

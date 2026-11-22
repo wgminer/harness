@@ -44,11 +44,11 @@ async fn read_edges(stream: TcpStream, app: AppHandle, runtime: Arc<GlobalRecord
             continue;
         }
         pressed = phase == "down";
-        dispatch_fn_edge(&app, &runtime, phase, now_ms()).await;
+        dispatch_fn_edge(&app, &runtime, phase, now_ms(), false).await;
     }
     // A client that drops while held must not leave the session stuck recording.
     if pressed {
-        dispatch_fn_edge(&app, &runtime, "up", now_ms()).await;
+        dispatch_fn_edge(&app, &runtime, "up", now_ms(), false).await;
     }
 }
 

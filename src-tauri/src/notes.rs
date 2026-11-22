@@ -727,8 +727,21 @@ pub async fn propose_note_spell_check(input: &serde_json::Value) -> Result<NoteE
         return Err("Cannot spell check an empty selection.".into());
     }
     let provider = crate::llm::Provider::active().await?;
-    let system = "Fix spelling and grammar. Return only corrected text.";
-    let text = note_completion(&provider, system, selected).await?;
+    // A mechanical pass: the small model with reasoning off, plain text out.
+    let text = crate::llm::complete(
+        &provider,
+        crate::llm::Completion {
+            tier: crate::llm::ModelTier::Cleanup,
+            system: "Fix spelling and grammar. Change nothing else. Return only the corrected text.",
+            user: selected,
+            max_tokens: None,
+            reasoning_effort: crate::openai::SMALL_MODEL_REASONING_EFFORT,
+            json: false,
+            timeout: crate::recording::cleanup_timeout(selected),
+        },
+    )
+    .await
+    .map_err(|e| e.to_string())?;
     Ok(NoteEditProposal {
         proposed_text: text,
     })

@@ -59,6 +59,9 @@ function DictationTimingCard({ timing }: { timing: DictationTiming }) {
   );
 }
 
+/** How many of the kept timings Settings shows. */
+const SHOWN_TIMINGS = 5;
+
 /** Step-by-step timing for the last few dictations; the body of a disclosure. */
 export function DictationTimingBody() {
   const [timings, setTimings] = useState<DictationTiming[] | null>(null);
@@ -82,7 +85,7 @@ export function DictationTimingBody() {
       </SettingsHint>
       {timings && timings.length > 0 ? (
         <div className="settings-entry-list">
-          {timings.map((t) => (
+          {timings.slice(0, SHOWN_TIMINGS).map((t) => (
             <DictationTimingCard key={t.id} timing={t} />
           ))}
         </div>
