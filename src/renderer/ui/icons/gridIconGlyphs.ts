@@ -22,6 +22,12 @@ interface ShapeFlags {
 export type GridShape =
   | ({ t: "line"; pts: GridPoint[]; close?: boolean } & ShapeFlags)
   | ({ t: "rect"; x: number; y: number; w: number; h: number; r?: number } & ShapeFlags)
+  /**
+   * Open-topped U: down the left side, across the bottom, up the right. Its
+   * corner radius is `r` scaled by the style's corners plus `grow`, so a cup
+   * drawn `grow` units outside a rect of radius `r` stays a true offset of it.
+   */
+  | ({ t: "cup"; x: number; y: number; w: number; h: number; r: number; grow: number } & ShapeFlags)
   | ({ t: "circle"; cx: number; cy: number; r: number } & ShapeFlags)
   | ({ t: "arc"; cx: number; cy: number; r: number; from: number; to: number } & ShapeFlags)
   | ({ t: "dot"; cx: number; cy: number; r?: number } & ShapeFlags);
@@ -83,9 +89,10 @@ export const GRID_ICONS = {
     { t: "arc", cx: 7, cy: 7, r: 2.5, from: 190, to: 260, accent: true, garnish: true },
   ],
   mic: [
+    // Capsule 6..10 x 2..10; the cradle sits 2 units outside it on three sides.
     { t: "rect", x: 6, y: 2, w: 4, h: 8, r: 2, fill: true },
-    { t: "arc", cx: 8, cy: 7, r: 4.5, from: 0, to: 180 },
-    line([[8, 11.5], [8, 14]]),
+    { t: "cup", x: 4, y: 6, w: 8, h: 6, r: 2, grow: 2 },
+    line([[8, 12], [8, 14]]),
     line([[5.5, 14], [10.5, 14]]),
     { t: "arc", cx: 8, cy: 6, r: 7, from: -25, to: 25, accent: true, garnish: true },
     { t: "arc", cx: 8, cy: 6, r: 7, from: 155, to: 205, accent: true, garnish: true },

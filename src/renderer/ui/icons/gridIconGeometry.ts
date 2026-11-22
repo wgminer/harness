@@ -85,6 +85,19 @@ function rectPoints(shape: Extract<GridShape, { t: "rect" }>, roundness: number)
   ];
 }
 
+function cupPoints(shape: Extract<GridShape, { t: "cup" }>, roundness: number): GridPoint[] {
+  const { x, y, w, h } = shape;
+  const bottom = y + h;
+  const r = Math.min(shape.r * roundness + shape.grow, w / 2, h);
+  if (r < 0.05) return [[x, y], [x, bottom], [x + w, bottom], [x + w, y]];
+  return [
+    [x, y],
+    ...arcPoints(x + r, bottom - r, r, 180, 90),
+    ...arcPoints(x + w - r, bottom - r, r, 90, 0),
+    [x + w, y],
+  ];
+}
+
 function toPolylines(shapes: GridShape[], style: GridIconStyle): { lines: Polyline[]; dots: IconDot[] } {
   const lines: Polyline[] = [];
   const dots: IconDot[] = [];
@@ -98,6 +111,9 @@ function toPolylines(shapes: GridShape[], style: GridIconStyle): { lines: Polyli
         break;
       case "rect":
         lines.push({ pts: rectPoints(shape, style.roundness), closed: true, accent, fill });
+        break;
+      case "cup":
+        lines.push({ pts: cupPoints(shape, style.roundness), closed: false, accent, fill: false });
         break;
       case "circle": {
         const pts = arcPoints(shape.cx, shape.cy, shape.r, 0, 360);

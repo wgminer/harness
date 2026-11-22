@@ -32,6 +32,18 @@ describe("grid icons", () => {
     }
   });
 
+  it("mic cradle stays concentric with the capsule at any corner setting", () => {
+    for (const roundness of [0, 0.5, 1]) {
+      const { paths } = buildGridIcon("mic", normalizeGridIconStyle({ roundness, garnish: false }));
+      const cradle = paths[1].d;
+      // Capsule radius is 2 * roundness; the cradle is 2 units out, so its bottom corner radius is that plus 2.
+      const r = 2 * roundness + 2;
+      expect(cradle.startsWith("M4 6")).toBe(true);
+      expect(cradle).toContain(`L${4 + r} 12`);
+      expect(cradle.endsWith("L12 6")).toBe(true);
+    }
+  });
+
   it("wobble is deterministic per icon", () => {
     const style = normalizeGridIconStyle({ wobble: 0.6 });
     expect(gridIconSvg("note", style)).toBe(gridIconSvg("note", style));
