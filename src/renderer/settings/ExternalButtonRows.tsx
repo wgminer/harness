@@ -1,13 +1,20 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import type { ExternalButtonStatus } from "../../shared/desktopAPI";
 import { SecretField } from "./SecretField";
 import { SettingsField } from "./SettingsField";
-import { SettingsPanelBlock, SettingsSwitchRow } from "./SettingsPanel";
+import { SettingsPanelBlock, SettingsPill, SettingsSwitchRow, type SettingsPillTone } from "./SettingsPanel";
+
+const STATE_PILL: Record<ExternalButtonStatus["state"], { tone: SettingsPillTone; label: string } | null> = {
+  connected: { tone: "ok", label: "Connected" },
+  searching: { tone: "idle", label: "Searching" },
+  error: { tone: "attention", label: "Not connected" },
+  off: null,
+};
 
 function statusLine(status: ExternalButtonStatus): string {
   switch (status.state) {
     case "connected":
-      return `Connected to ${status.host}. Press the button once to start dictating, and again to stop.`;
+      return `Press the button on ${status.host} once to start dictating, and again to stop.`;
     case "searching":
       return `Looking for ${status.host}. Check that it is plugged in and on the same Wi-Fi as this Mac.`;
     case "error":
@@ -28,23 +35,22 @@ function micLine(status: ExternalButtonStatus): string {
 }
 
 /** Desk button: a Home Assistant Voice PE centre button over the ESPHome API, standing in for the Fn key. */
-export function ExternalButtonRows() {
-  const [status, setStatus] = useState<ExternalButtonStatus | null>(null);
+export function ExternalButtonRows({
+  status,
+  setStatus,
+}: {
+  status: ExternalButtonStatus | null;
+  setStatus: Dispatch<SetStateAction<ExternalButtonStatus | null>>;
+}) {
   const [host, setHost] = useState("");
   const [key, setKey] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const savedHost = status?.host;
   useEffect(() => {
-    window.harness.externalButton
-      .getStatus()
-      .then((next) => {
-        setStatus(next);
-        setHost(next.host);
-      })
-      .catch(() => {});
-    return window.harness.externalButton.onStatus(setStatus);
-  }, []);
+    if (savedHost !== undefined) setHost(savedHost);
+  }, [savedHost]);
 
   const save = useCallback(
     async (input: { enabled: boolean; host: string; key?: string; useMic?: boolean }) => {
@@ -59,12 +65,13 @@ export function ExternalButtonRows() {
         setBusy(false);
       }
     },
-    [],
+    [setStatus],
   );
 
   if (!status) return null;
 
   const hostChanged = host.trim() !== status.host;
+  const pill = STATE_PILL[status.state];
 
   return (
     <>
@@ -110,7 +117,10 @@ export function ExternalButtonRows() {
           {error ? (
             <p className="settings-inline-error">{error}</p>
           ) : (
-            <p className="settings-row__desc">{statusLine(status)}</p>
+            <div className="settings-external-button__status">
+              {pill ? <SettingsPill tone={pill.tone}>{pill.label}</SettingsPill> : null}
+              <p className="settings-row__desc">{statusLine(status)}</p>
+            </div>
           )}
         </SettingsPanelBlock>
       ) : null}

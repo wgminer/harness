@@ -24,6 +24,7 @@ import { SettingsTabPanel } from "./SettingsTabPanel";
 import { SpellingTagInput } from "./SpellingTagInput";
 import { VoicePermissionRows } from "./VoicePermissionRows";
 import { VoicePipeline } from "./VoicePipeline";
+import { useExternalButtonStatus } from "./useExternalButtonStatus";
 
 const D = DEFAULT_SETTINGS;
 
@@ -130,6 +131,9 @@ export function VoiceSettingsTab({
   const { status: engineStatus, retry: retryEngineDownload } = useEngineStatus(transcriptionEngine);
   const engineLabel = TRANSCRIPTION_ENGINES.find((e) => e.id === transcriptionEngine)?.label ?? "";
   const fnActive = isMac && globalFnHotkey;
+  const [buttonStatus, setButtonStatus] = useExternalButtonStatus();
+  const buttonOn = isMac && buttonStatus?.enabled === true;
+  const buttonConnected = buttonOn && buttonStatus?.state === "connected";
 
   const openCleanupPromptModal = () => {
     setCleanupPromptDraft(cleanupPrompt);
@@ -162,7 +166,14 @@ export function VoiceSettingsTab({
             {
               targetId: SECTION.trigger,
               label: fnActive ? "You hold Fn" : "You press record",
-              value: fnActive ? "Anywhere on your Mac" : "In Harness",
+              value: !buttonOn
+                ? fnActive
+                  ? "Anywhere on your Mac"
+                  : "In Harness"
+                : buttonConnected
+                  ? "Or the desk button, connected"
+                  : "Desk button not connected",
+              live: buttonOn ? (buttonConnected ? "ok" : "attention") : undefined,
             },
             {
               targetId: SECTION.transcribe,
@@ -214,7 +225,7 @@ export function VoiceSettingsTab({
 
         {isMac ? (
           <SettingsPane title="Desk button" id={SECTION.deskButton}>
-            <ExternalButtonRows />
+            <ExternalButtonRows status={buttonStatus} setStatus={setButtonStatus} />
           </SettingsPane>
         ) : null}
 
