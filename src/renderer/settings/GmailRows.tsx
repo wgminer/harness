@@ -12,6 +12,7 @@ export function GmailRows() {
   const [clientSecret, setClientSecret] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [setupOpen, setSetupOpen] = useState(false);
 
   useEffect(() => {
     window.harness.gmail.getStatus().then(setStatus).catch(() => {});
@@ -40,18 +41,18 @@ export function GmailRows() {
     });
 
   const connected = status?.connected === true;
-  const canConnect = !!status?.clientConfigured || clientId.trim().length > 0;
+  const clientConfigured = !!status?.clientConfigured;
+  const showSetup = !connected && setupOpen;
+  const onConnect = () => {
+    if (!clientConfigured && !setupOpen) setSetupOpen(true);
+    else void connect();
+  };
 
   return (
     <>
       <SettingsRow
         label="Gmail"
-        leading={<span className="settings-monogram" aria-hidden>G</span>}
-        description={
-          connected
-            ? `Connected${status?.email ? ` as ${status.email}` : ""}. Sending, drafting and label changes ask first.`
-            : "Read, search and draft mail from chat."
-        }
+        description={connected && status?.email ? status.email : "Mail"}
         testId="settings-gmail"
       >
         {connected ? <SettingsPill tone="ok">Connected</SettingsPill> : null}
@@ -68,8 +69,8 @@ export function GmailRows() {
           <button
             type="button"
             className="btn btn-sm btn-primary"
-            onClick={() => void connect()}
-            disabled={busy || !canConnect}
+            onClick={onConnect}
+            disabled={busy || (showSetup && !clientConfigured && !clientId.trim())}
             aria-busy={busy}
           >
             {busy ? (
@@ -83,20 +84,20 @@ export function GmailRows() {
           </button>
         )}
       </SettingsRow>
-      {!connected || error ? (
+      {showSetup || error ? (
         <SettingsPanelBlock>
-          {!connected ? (
+          {showSetup ? (
             <>
               <p className="settings-row__desc">
-                Uses your own OAuth client: in Google Cloud Console, enable the Gmail API and create a{" "}
+                Needs your own{" "}
                 <a
                   href="https://console.cloud.google.com/apis/credentials"
                   target="_blank"
                   rel="noreferrer noopener"
                 >
-                  Desktop app client
-                </a>
-                , with yourself as a test user.
+                  Google OAuth desktop client
+                </a>{" "}
+                with the Gmail API on.
               </p>
               <div className="settings-field-grid">
                 <SettingsField label="Client ID" htmlFor="settings-google-client-id">

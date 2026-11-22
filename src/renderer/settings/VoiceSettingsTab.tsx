@@ -85,7 +85,7 @@ export interface VoiceSettingsTabProps {
   globalFnHotkey: boolean;
   setGlobalFnHotkey: (value: boolean) => void;
   accessibilityTrusted: boolean | null;
-  setAccessibilityTrusted: (value: boolean | null) => void;
+  requestAccessibility: () => void;
   globalRecordingStatus: GlobalRecordingStatus | null;
   refreshGlobalRecordingStatus: () => Promise<void>;
   transcriptionEngine: TranscriptionEngineId;
@@ -109,7 +109,7 @@ export function VoiceSettingsTab({
   globalFnHotkey,
   setGlobalFnHotkey,
   accessibilityTrusted,
-  setAccessibilityTrusted,
+  requestAccessibility,
   globalRecordingStatus,
   refreshGlobalRecordingStatus,
   transcriptionEngine,
@@ -212,7 +212,7 @@ export function VoiceSettingsTab({
               {globalFnHotkey ? (
                 <VoicePermissionRows
                   accessibilityTrusted={accessibilityTrusted}
-                  setAccessibilityTrusted={setAccessibilityTrusted}
+                  requestAccessibility={requestAccessibility}
                   globalRecordingStatus={globalRecordingStatus}
                   refreshGlobalRecordingStatus={refreshGlobalRecordingStatus}
                 />

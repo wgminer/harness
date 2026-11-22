@@ -24,17 +24,16 @@ import {
   type TranscriptionEngineId,
 } from "../../shared/transcriptionEngines";
 import {
-  getCachedAccessibilityTrusted,
   getCachedSecrets,
   getCachedSettings,
   loadSettingsForSystemPage,
   nonSecretHydrationFromSettings,
-  setCachedAccessibilityTrusted,
   setCachedHasOpenAIApiKey,
   setCachedSecrets,
   setCachedSettings,
   type CachedSettingsSecrets,
 } from "./settingsSessionCache";
+import { useAccessibilityTrust } from "./useAccessibilityTrust";
 
 const SAVE_DEBOUNCE_MS = 500;
 const SECRETS_SAVE_DEBOUNCE_MS = 150;
@@ -167,9 +166,8 @@ export function useSettingsForm({
     return "linux";
   }, []);
   const isMac = platform === "darwin";
-  const [accessibilityTrusted, setAccessibilityTrusted] = useState<boolean | null>(() =>
-    isMac ? getCachedAccessibilityTrusted() : null,
-  );
+  const { trusted: accessibilityTrusted, requestAccess: requestAccessibility } =
+    useAccessibilityTrust(isMac);
   const [globalRecordingStatus, setGlobalRecordingStatus] = useState<GlobalRecordingStatus | null>(
     null,
   );
@@ -383,28 +381,6 @@ export function useSettingsForm({
       cancelled = true;
     };
   }, [applySecretsToForm, wantsSecrets]);
-
-  useEffect(() => {
-    if (!isMac) return;
-    let cancelled = false;
-    const cached = getCachedAccessibilityTrusted();
-    if (cached != null) setAccessibilityTrusted(cached);
-    const outer = requestAnimationFrame(() => {
-      const inner = requestAnimationFrame(() => {
-        void window.harness.system.macosAccessibilityTrusted().then((trusted) => {
-          if (cancelled) return;
-          setCachedAccessibilityTrusted(trusted);
-          setAccessibilityTrusted(trusted);
-        });
-      });
-      // Stash inner id on outer cancellation via closed-over flag only.
-      void inner;
-    });
-    return () => {
-      cancelled = true;
-      cancelAnimationFrame(outer);
-    };
-  }, [isMac]);
 
   const refreshGlobalRecordingStatus = useCallback(async () => {
     try {
@@ -650,7 +626,7 @@ export function useSettingsForm({
     registerDataRefresh,
     platform,
     isMac,
-    accessibilityTrusted, setAccessibilityTrusted,
+    accessibilityTrusted, requestAccessibility,
     globalRecordingStatus, refreshGlobalRecordingStatus,
   };
 }

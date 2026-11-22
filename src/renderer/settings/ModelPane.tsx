@@ -6,15 +6,11 @@ import type { useModelSettings } from "./useModelSettings";
 
 /** Which provider runs chat, titles, cleanup and the helpers, plus what that provider needs. */
 export function ModelPane({ model }: { model: ReturnType<typeof useModelSettings> }) {
-  const definition = CHAT_PROVIDERS.find((p) => p.id === model.provider);
   const claude = CHAT_PROVIDERS.find((p) => p.id === "claude");
 
   return (
-    <SettingsPane
-      title="Chat model"
-      description="Runs chat, titles, transcript cleanup, and the note and task helpers. Images use OpenAI or Google either way."
-    >
-      <SettingsRow label="Provider" description={definition?.description} testId="settings-chat-provider">
+    <SettingsPane title="Model">
+      <SettingsRow label="Provider" testId="settings-chat-provider">
         <div className="settings-system-prompt-toggle" role="radiogroup" aria-label="Provider">
           {CHAT_PROVIDERS.map((provider) => {
             const selected = model.provider === provider.id;
@@ -49,11 +45,10 @@ export function ModelPane({ model }: { model: ReturnType<typeof useModelSettings
             />
           </SettingsField>
           <p className="settings-row__desc">
-            Chat uses {claude?.chatModel}; titles and cleanup use {claude?.smallModel}. Get a key at{" "}
+            {claude?.chatModel}, with {claude?.smallModel} for titles and cleanup.{" "}
             <a href="https://console.anthropic.com" target="_blank" rel="noreferrer noopener">
-              console.anthropic.com
+              Get a key
             </a>
-            .
           </p>
         </SettingsPanelBlock>
       ) : null}
@@ -85,14 +80,8 @@ export function ModelPane({ model }: { model: ReturnType<typeof useModelSettings
             </SettingsField>
           </div>
           <p className="settings-row__desc">
-            Any OpenAI-compatible server: Ollama, or LM Studio at http://localhost:1234/v1. Use the name
-            the server lists, and pull it first (for Ollama, ollama pull {model.localModel}). Ollama gives
-            models a 4,096-token context by default, which Harness's tools can overflow; start Ollama with
-            OLLAMA_CONTEXT_LENGTH=16384 or higher.
-          </p>
-          <p className="settings-row__desc">
-            Thinking models such as qwen3 reason before every reply, so titles and transcript cleanup can
-            take half a minute. An instruct model is quicker.
+            Any OpenAI-compatible server, such as Ollama or LM Studio. Give Ollama a 16K context
+            (OLLAMA_CONTEXT_LENGTH=16384) or tools can overflow it.
           </p>
         </SettingsPanelBlock>
       ) : null}

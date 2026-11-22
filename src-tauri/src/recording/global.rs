@@ -240,6 +240,23 @@ async fn stop_fn_monitor(runtime: &GlobalRecordingRuntime) {
     *runtime.monitor_health.lock().await = FnMonitorHealth::Stopped;
 }
 
+/// Live Accessibility check that also repairs the Fn monitor. An NSEvent global monitor
+/// installed before access was granted never receives events, so relabeling it "running"
+/// would be a false positive: reinstall it instead. Every trust check goes through here.
+pub(crate) async fn reconcile_accessibility(
+    app: &AppHandle,
+    runtime: &Arc<GlobalRecordingRuntime>,
+) -> bool {
+    let trusted = crate::system::macos_accessibility_is_trusted();
+    let installed_untrusted =
+        *runtime.monitor_health.lock().await == FnMonitorHealth::AccessibilityDenied;
+    if trusted && installed_untrusted {
+        stop_fn_monitor(runtime).await;
+        start_fn_monitor(app.clone(), runtime.clone()).await;
+    }
+    trusted
+}
+
 async fn destroy_tray(app: &AppHandle, runtime: &Arc<GlobalRecordingRuntime>) {
     stop_fn_monitor(runtime).await;
     cancel_active_recording(app, runtime).await;
@@ -365,16 +382,11 @@ pub struct GlobalRecordingStatus {
 
 #[tauri::command(rename_all = "camelCase")]
 pub async fn recording_get_global_status(
+    app: AppHandle,
     runtime: State<'_, Arc<GlobalRecordingRuntime>>,
 ) -> Result<GlobalRecordingStatus, String> {
+    reconcile_accessibility(&app, runtime.inner()).await;
     let health = *runtime.monitor_health.lock().await;
-    let health = match health {
-        FnMonitorHealth::AccessibilityDenied if crate::system::macos_accessibility_is_trusted() => {
-            *runtime.monitor_health.lock().await = FnMonitorHealth::Running;
-            FnMonitorHealth::Running
-        }
-        other => other,
-    };
     let monitor_health = match health {
         FnMonitorHealth::Stopped => "stopped",
         FnMonitorHealth::Running => "running",

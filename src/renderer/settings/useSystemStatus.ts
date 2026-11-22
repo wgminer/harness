@@ -6,10 +6,9 @@ import type {
   TranscriptionEngineId,
   TranscriptionEngineStatus,
 } from "../../shared/transcriptionEngines";
-import { setCachedAccessibilityTrusted } from "./settingsSessionCache";
+import { useAccessibilityTrust } from "./useAccessibilityTrust";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
-const ACCESSIBILITY_RECHECK_MS = 1200;
 
 type MicPermission = "granted" | "denied" | "undetermined" | "unsupported";
 
@@ -76,17 +75,6 @@ export function useSystemStatus({ engine, isMac }: { engine: TranscriptionEngine
     }
   }, [patch]);
 
-  const refreshAccessibility = useCallback(async () => {
-    if (!isMac) return;
-    try {
-      const trusted = await window.harness.system.macosAccessibilityTrusted();
-      setCachedAccessibilityTrusted(trusted);
-      patch({ accessibilityTrusted: trusted });
-    } catch {
-      patch({ accessibilityTrusted: null });
-    }
-  }, [isMac, patch]);
-
   useEffect(() => {
     let cancelled = false;
     const api = window.harness;
@@ -109,9 +97,6 @@ export function useSystemStatus({ engine, isMac }: { engine: TranscriptionEngine
     );
     settle(api.gmail.getStatus(), (gmail) => patch({ gmail }));
     settle(api.recording.microphonePermissionStatus(), (microphone) => patch({ microphone }));
-    if (isMac) {
-      settle(api.system.macosAccessibilityTrusted(), (accessibilityTrusted) => patch({ accessibilityTrusted }));
-    }
     if (engine === "apple") {
       patch({ engine: "ready" });
     } else {
@@ -151,11 +136,11 @@ export function useSystemStatus({ engine, isMac }: { engine: TranscriptionEngine
     await refreshMicrophone();
   }, [refreshMicrophone]);
 
-  const allowAccessibility = useCallback(() => {
-    void window.harness.system.requestAccessibilityPrompt();
-    void window.harness.system.openAccessibilitySettings();
-    setTimeout(() => void refreshAccessibility(), ACCESSIBILITY_RECHECK_MS);
-  }, [refreshAccessibility]);
+  const accessibility = useAccessibilityTrust(isMac);
 
-  return { status, allowMicrophone, allowAccessibility };
+  return {
+    status: { ...status, accessibilityTrusted: accessibility.trusted },
+    allowMicrophone,
+    allowAccessibility: accessibility.requestAccess,
+  };
 }

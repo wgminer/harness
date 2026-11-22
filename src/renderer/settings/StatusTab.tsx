@@ -80,7 +80,7 @@ function attentionItems(
       id: "accessibility",
       icon: <Keyboard size={16} aria-hidden />,
       title: "Fn only works inside Harness",
-      detail: "To use it in other apps, allow Accessibility access in macOS.",
+      detail: "Other apps need macOS access. If it already looks switched on, remove that entry with − and allow again.",
       actionLabel: "Open Accessibility",
       onAction: actions.allowAccessibility,
     });

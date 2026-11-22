@@ -70,7 +70,7 @@ export function SettingsView({
     chatFont, setChatFont,
     weatherZip, setWeatherZip,
     saveStatus, secretsLoaded, switchAnimationsReady, persistSettings, registerDataRefresh,
-    platform, isMac, accessibilityTrusted, setAccessibilityTrusted,
+    platform, isMac, accessibilityTrusted, requestAccessibility,
     globalRecordingStatus, refreshGlobalRecordingStatus,
   } = form;
 
@@ -236,7 +236,7 @@ export function SettingsView({
               globalFnHotkey={globalFnHotkey}
               setGlobalFnHotkey={setGlobalFnHotkey}
               accessibilityTrusted={accessibilityTrusted}
-              setAccessibilityTrusted={setAccessibilityTrusted}
+              requestAccessibility={requestAccessibility}
               globalRecordingStatus={globalRecordingStatus}
               refreshGlobalRecordingStatus={refreshGlobalRecordingStatus}
               transcriptionEngine={transcriptionEngine}

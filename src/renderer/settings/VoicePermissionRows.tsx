@@ -1,19 +1,23 @@
 import { ExternalLink } from "lucide-react";
 import type { GlobalRecordingStatus } from "../../shared/desktopAPI";
 import { SettingsPill, SettingsRow } from "./SettingsPanel";
-import { setCachedAccessibilityTrusted } from "./settingsSessionCache";
 
-const ACCESSIBILITY_RECHECK_MS = 1200;
+/**
+ * macOS keys grants to a build's code signature, so a switch left over from an older
+ * build can look on in System Settings while this build is still denied.
+ */
+const STALE_GRANT_HINT =
+  "Lets Fn work in other apps. If Harness already looks on in macOS, remove it with − and allow it again.";
 
 /** macOS permissions the Fn shortcut depends on, each with its state and a way to grant it. */
 export function VoicePermissionRows({
   accessibilityTrusted,
-  setAccessibilityTrusted,
+  requestAccessibility,
   globalRecordingStatus,
   refreshGlobalRecordingStatus,
 }: {
   accessibilityTrusted: boolean | null;
-  setAccessibilityTrusted: (value: boolean | null) => void;
+  requestAccessibility: () => void;
   globalRecordingStatus: GlobalRecordingStatus | null;
   refreshGlobalRecordingStatus: () => Promise<void>;
 }) {
@@ -22,21 +26,10 @@ export function VoicePermissionRows({
     return null;
   }
 
-  const accessibilityOk =
-    accessibilityTrusted === true && globalRecordingStatus.monitorHealth !== "accessibility_denied";
+  // The native trust check also repairs the Fn monitor, so trust alone is the answer.
+  const accessibilityOk = accessibilityTrusted === true;
   const mic = globalRecordingStatus.microphonePermission;
   const microphoneOk = mic === "granted" || mic === "unsupported";
-
-  const openAccessibility = () => {
-    void window.harness.system.requestAccessibilityPrompt();
-    void window.harness.system.openAccessibilitySettings();
-    setTimeout(() => {
-      void window.harness.system.macosAccessibilityTrusted().then((trusted) => {
-        setCachedAccessibilityTrusted(trusted);
-        setAccessibilityTrusted(trusted);
-      });
-    }, ACCESSIBILITY_RECHECK_MS);
-  };
 
   const allowMicrophone = () => {
     void window.harness.recording.requestMicrophoneAccess().then((ok) => {
@@ -61,7 +54,10 @@ export function VoicePermissionRows({
           </button>
         )}
       </SettingsRow>
-      <SettingsRow label="Accessibility" description="Lets Fn start dictation while you're in other apps.">
+      <SettingsRow
+        label="Accessibility"
+        description={accessibilityOk ? "Lets Fn start dictation while you're in other apps." : STALE_GRANT_HINT}
+      >
         {accessibilityOk ? (
           <SettingsPill tone="ok">Allowed</SettingsPill>
         ) : (
@@ -69,7 +65,7 @@ export function VoicePermissionRows({
             type="button"
             className="btn btn-sm"
             data-testid="settings-accessibility-prompt"
-            onClick={openAccessibility}
+            onClick={requestAccessibility}
           >
             Open Accessibility <ExternalLink size={14} aria-hidden />
           </button>

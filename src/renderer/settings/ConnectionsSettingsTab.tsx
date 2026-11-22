@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { GmailRows } from "./GmailRows";
 import { ModelPane } from "./ModelPane";
 import { SecretField } from "./SecretField";
@@ -9,8 +9,9 @@ import { useModelSettings } from "./useModelSettings";
 interface ProviderKeyRowProps {
   id: string;
   name: string;
-  monogram: string;
-  description: ReactNode;
+  description: string;
+  /** Where to get a key; shown beside the field while it is open. */
+  keyUrl?: string;
   required?: boolean;
   value: string;
   onChange: (value: string) => void;
@@ -22,8 +23,8 @@ interface ProviderKeyRowProps {
 function ProviderKeyRow({
   id,
   name,
-  monogram,
   description,
+  keyUrl,
   required = false,
   value,
   onChange,
@@ -36,18 +37,10 @@ function ProviderKeyRow({
 
   return (
     <>
-      <SettingsRow
-        label={name}
-        description={description}
-        leading={<span className="settings-monogram" aria-hidden>{monogram}</span>}
-        testId={`settings-provider-${id}`}
-      >
-        {!secretsLoaded ? null : hasKey ? (
-          <SettingsPill tone="ok">Key saved</SettingsPill>
+      <SettingsRow label={name} description={description} testId={`settings-provider-${id}`}>
+        {!secretsLoaded ? null : required && !hasKey ? (
+          <SettingsPill tone="attention">Required</SettingsPill>
         ) : (
-          <SettingsPill tone={required ? "attention" : "idle"}>{required ? "Required" : "Optional"}</SettingsPill>
-        )}
-        {secretsLoaded && !(required && !hasKey) ? (
           <button
             type="button"
             className="btn btn-sm"
@@ -59,7 +52,7 @@ function ProviderKeyRow({
           >
             {editing ? "Done" : hasKey ? "Replace" : "Add key"}
           </button>
-        ) : null}
+        )}
       </SettingsRow>
       {open ? (
         <SettingsPanelBlock>
@@ -72,6 +65,11 @@ function ProviderKeyRow({
             ariaLabel={`${name} API key`}
             placeholder="Paste a key"
           />
+          {keyUrl ? (
+            <a className="settings-row__desc" href={keyUrl} target="_blank" rel="noreferrer noopener">
+              Get a key
+            </a>
+          ) : null}
         </SettingsPanelBlock>
       ) : null}
     </>
@@ -109,12 +107,12 @@ export function ConnectionsSettingsTab({
     <SettingsTabPanel id="connections">
       {model.loaded ? <ModelPane model={model} /> : null}
 
-      <SettingsPane title="Keys">
+      <SettingsPane title="Services">
         <ProviderKeyRow
           id="openai"
           name="OpenAI"
-          monogram="O"
-          description="Chat, polish, transcript cleanup and memory import, when OpenAI is the provider."
+          description="Chat and images"
+          keyUrl="https://platform.openai.com/api-keys"
           required={model.provider === "openai"}
           value={apiKey}
           onChange={setApiKey}
@@ -124,37 +122,18 @@ export function ConnectionsSettingsTab({
         <ProviderKeyRow
           id="google"
           name="Google AI"
-          monogram="G"
-          description={
-            <>
-              Image generation. Without a key, images use OpenAI. Get one at{" "}
-              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer noopener">
-                aistudio.google.com
-              </a>
-              .
-            </>
-          }
+          description="Images"
+          keyUrl="https://aistudio.google.com/apikey"
           value={googleApiKey}
           onChange={setGoogleApiKey}
           onCommit={commit}
           secretsLoaded={secretsLoaded}
         />
-      </SettingsPane>
-
-      <SettingsPane title="Search and mail">
         <ProviderKeyRow
           id="tavily"
           name="Tavily"
-          monogram="T"
-          description={
-            <>
-              Web search in chat. Get a key at{" "}
-              <a href="https://tavily.com" target="_blank" rel="noreferrer noopener">
-                tavily.com
-              </a>
-              .
-            </>
-          }
+          description="Web search"
+          keyUrl="https://tavily.com"
           value={tavilyApiKey}
           onChange={setTavilyApiKey}
           onCommit={commit}

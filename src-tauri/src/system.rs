@@ -1,9 +1,11 @@
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
-use tauri::{command, AppHandle};
+use tauri::{command, AppHandle, State};
 use tauri_plugin_opener::OpenerExt;
 
 use crate::memory::show_item_in_folder;
+use crate::recording::global::{reconcile_accessibility, GlobalRecordingRuntime};
 
 const PRIVACY_ACCESSIBILITY: &str =
     "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility";
@@ -78,8 +80,11 @@ pub fn macos_accessibility_is_trusted() -> bool {
 }
 
 #[command(rename_all = "camelCase")]
-pub fn system_macos_accessibility_trusted() -> bool {
-    macos_accessibility_is_trusted()
+pub async fn system_macos_accessibility_trusted(
+    app: AppHandle,
+    runtime: State<'_, Arc<GlobalRecordingRuntime>>,
+) -> Result<bool, String> {
+    Ok(reconcile_accessibility(&app, runtime.inner()).await)
 }
 
 #[command(rename_all = "camelCase")]
