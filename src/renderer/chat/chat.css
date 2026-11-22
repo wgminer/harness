@@ -113,25 +113,26 @@
 /*
  * Epigraph above the composer. Anchored to the composer's top edge and out of
  * flow, so quotes of any length (and the opened note) grow upward and the
- * composer stays centered.
+ * composer stays centered. Same column as the composer, text starting at the
+ * draft's left edge, so it sits on the same canvas as the borderless composer.
  */
 .new-chat-quote {
   position: absolute;
-  bottom: calc(100% + var(--space-6));
+  bottom: calc(100% + var(--space-4));
   left: 50%;
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-  width: max-content;
-  max-width: min(480px, 100%);
+  align-items: flex-start;
+  gap: var(--space-1);
+  width: min(100%, var(--content-width));
   margin: 0;
-  padding: 0;
+  padding: 0 var(--space-5);
+  box-sizing: border-box;
   border: 0;
   background: none;
   font: inherit;
-  text-align: center;
+  text-align: left;
   color: var(--fg-muted);
   cursor: var(--cursor-pointer);
   /* Let the composer land first, then bring the quote in. */
@@ -148,10 +149,15 @@
   border-radius: var(--radius-sm);
 }
 
+.new-chat-quote__text,
+.new-chat-quote__note {
+  max-width: 480px;
+}
+
 .new-chat-quote__text {
   font-size: var(--font-size-sidebar);
   line-height: 1.45;
-  text-wrap: balance;
+  text-wrap: pretty;
 }
 
 .new-chat-quote__attr,
