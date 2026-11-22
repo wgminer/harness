@@ -1,5 +1,4 @@
 pub mod assistant_tools;
-pub mod modes;
 pub mod system_prompt;
 
 use std::collections::HashMap;
@@ -17,7 +16,7 @@ mod tool;
 mod turn;
 
 pub use turn::{
-    ContextPreview, ContextPreviewMemory, ContextPreviewMessage, ContextPreviewTool,
+    ContextPreview, ContextPreviewMessage, ContextPreviewTool,
 };
 
 use stream::NoteStreamState;

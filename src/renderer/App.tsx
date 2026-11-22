@@ -6,7 +6,6 @@ import { AppTitlebar } from "./AppTitlebar";
 import { SidebarTitlebarActions, TitlebarSettingsButton } from "./sidebar/SidebarTitlebarActions";
 import { SettingsView } from "./settings/SettingsView";
 import { setCachedSettings } from "./settings/settingsSessionCache";
-import { TasksView } from "./tasks/TasksView";
 import { SearchPalette } from "./search/SearchPalette";
 import { NotesView } from "./notes/WritingSurfaceView";
 import { ImageCanvasView } from "./images/ImageCanvasView";
@@ -396,8 +395,6 @@ export default function App() {
       }
       case "images":
         return "Images";
-      case "tasks":
-        return "Tasks";
       case "settings":
         return SETTINGS_PAGE_TITLE;
     }
@@ -419,8 +416,6 @@ export default function App() {
         }
         sidebarActions={
           <SidebarTitlebarActions
-            view={view}
-            onViewChange={handleViewChange}
             onNewChat={createNew}
             onNewNote={() => {
               void createNewNote();
@@ -470,7 +465,6 @@ export default function App() {
                   conversationId={conversationId}
                   displayTitle={activeChatDisplayTitle ?? ""}
                   openTitleModalNonce={openTitleModalNonce}
-                  conversationChatMode={activeChatConversation?.chatMode}
                   conversationDictationReplyAction={
                     activeChatConversation?.dictationReplyAction ?? null
                   }
@@ -518,7 +512,6 @@ export default function App() {
               onSyncComplete={refreshLibraryAfterSync}
             />
           )}
-          {view === "tasks" && <TasksView />}
           {view === "notes" && (
             <NotesView
               notes={notes}
@@ -577,9 +570,7 @@ export default function App() {
             ? { surface: "chat", conversationId }
             : view === "notes" && activeNoteId
               ? { surface: "note", noteId: activeNoteId }
-              : view === "tasks"
-                ? { surface: "tasks" }
-                : null
+              : null
         }
       />
       {hotkey.error && hotkey.phase !== "recording" && hotkey.phase !== "transcribing" ? (

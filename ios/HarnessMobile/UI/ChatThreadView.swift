@@ -181,9 +181,6 @@ struct ChatThreadView: View {
                             message: msg,
                             localDataDir: app.localDataDir,
                             isStreaming: false,
-                            onToolConfirm: { call, action in
-                                handleToolConfirm(call: call, action: action, messageTimestamp: msg.timestamp)
-                            },
                             onOpenThread: { id in app.openThread(id: id) }
                         )
                         .equatable()
@@ -212,13 +209,6 @@ struct ChatThreadView: View {
                             content: streamingContent,
                             isStreaming: true,
                             toolCalls: streamingToolCalls,
-                            onToolConfirm: { call, action in
-                                handleToolConfirm(
-                                    call: call,
-                                    action: action,
-                                    messageTimestamp: streamingMessageTimestamp
-                                )
-                            },
                             onOpenThread: { id in app.openThread(id: id) }
                         )
                         .id(ChatScrollAnchor.streaming)
@@ -346,49 +336,6 @@ struct ChatThreadView: View {
             return ChatScrollAnchor.streaming
         }
         return message.id
-    }
-
-    private func handleToolConfirm(call: ToolCallRecord, action: GatedToolAction, messageTimestamp: Int64?) {
-        chatService.resolveGatedTool(action)
-        guard let messageTimestamp else { return }
-        updateToolCallPendingState(timestamp: messageTimestamp, toolName: call.toolName, action: action)
-    }
-
-    private func updateToolCallPendingState(timestamp: Int64, toolName: String, action: GatedToolAction) {
-        if timestamp == streamingMessageTimestamp {
-            streamingToolCalls = streamingToolCalls.map { call in
-                guard call.toolName == toolName, call.isPending else { return call }
-                var payload = call.payloadDictionary ?? [:]
-                payload["pending"] = false
-                if action == .cancel {
-                    payload["cancelled"] = true
-                }
-                return ToolCallRecord(toolName: call.toolName, payload: payload)
-            }
-            return
-        }
-
-        messages = messages.map { message in
-            guard message.timestamp == timestamp, var toolCalls = message.toolCalls else { return message }
-            toolCalls = toolCalls.map { call in
-                guard call.toolName == toolName, call.isPending else { return call }
-                var payload = call.payloadDictionary ?? [:]
-                payload["pending"] = false
-                if action == .cancel {
-                    payload["cancelled"] = true
-                }
-                return ToolCallRecord(toolName: call.toolName, payload: payload)
-            }
-            return MessageRecord(
-                role: message.role,
-                content: message.content,
-                timestamp: message.timestamp,
-                model: message.model,
-                toolCalls: toolCalls,
-                attachments: message.attachments,
-                reasoning: message.reasoning
-            )
-        }
     }
 
     private func reloadMessages() async {

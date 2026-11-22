@@ -27,11 +27,6 @@ export function normalizeChatFont(raw: unknown): ChatFont {
   return raw === "serif" || raw === "mono" ? raw : "sans";
 }
 
-export interface ContextPreviewMemory {
-  key: string;
-  value: string;
-}
-
 export interface ContextPreviewMessage {
   role: string;
   content: string;
@@ -43,10 +38,8 @@ export interface ContextPreviewTool {
 }
 
 export interface ContextPreview {
-  selectedMemories: ContextPreviewMemory[];
   systemPrompt: string;
   temporalContext: string;
-  memoryBlock: string;
   messages: ContextPreviewMessage[];
   tools: ContextPreviewTool[];
 }
@@ -66,11 +59,6 @@ export interface ToolCallRecord {
   payload?: unknown;
 }
 
-export interface SystemPromptPreviewMemory {
-  key: string;
-  value: string;
-}
-
 export interface SystemPromptPreview {
   platform: "desktop" | "ios";
   /** Shared instructions from resources/contracts/systemPrompt.json. */
@@ -79,15 +67,9 @@ export interface SystemPromptPreview {
   platformOverlay: string;
   /** shared + platform overlay (static portion before runtime blocks). */
   staticPrompt: string;
-  /** Desktop chat-mode overlay; empty for chat / iOS. */
-  modeOverlay: string;
-  /** Mode used when assembling this preview. */
-  chatMode: string;
-  memoryBlock: string;
   recentConversationsBlock: string;
   temporalContext: string;
   assembledPrompt: string;
-  selectedMemories: SystemPromptPreviewMemory[];
   /** Tool schemas on the chat request — sibling to the system prompt, not inside it. */
   tools: SystemPromptPreviewTool[];
 }

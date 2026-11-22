@@ -13,7 +13,14 @@ use serde::Serialize;
 use serde_json::json;
 use tauri::{AppHandle, Emitter};
 
-use crate::coding::shell::SCRUBBED_ENV_KEYS;
+/// Secrets Harness may hold in its own environment; kept out of the shell.
+const SCRUBBED_ENV_KEYS: &[&str] = &[
+    "OPENAI_API_KEY",
+    "VITE_OPENAI_API_KEY",
+    "TAVILY_API_KEY",
+    "AWS_SECRET_ACCESS_KEY",
+    "R2_SECRET_ACCESS_KEY",
+];
 
 /// Output kept per session so a reopened panel can replay what it missed.
 const SCROLLBACK_CAP: usize = 512 * 1024;

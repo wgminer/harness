@@ -113,13 +113,21 @@ pub fn tool_definitions() -> Value {
         .expect("resources/contracts/tools.json must be a valid tool-definitions array")
 }
 
-pub fn tools_for_request(include_coding: bool) -> Value {
-    let mut tools = tool_definitions();
-    if include_coding {
-        tools = crate::coding::merge_tool_definitions(tools, crate::coding::coding_tool_definitions());
+fn merge_tool_definitions(base: Value, extra: Value) -> Value {
+    let mut out = Vec::new();
+    if let Some(arr) = base.as_array() {
+        out.extend(arr.iter().cloned());
     }
+    if let Some(arr) = extra.as_array() {
+        out.extend(arr.iter().cloned());
+    }
+    Value::Array(out)
+}
+
+pub fn tools_for_request() -> Value {
+    let mut tools = tool_definitions();
     if crate::gmail::auth::is_connected() {
-        tools = crate::coding::merge_tool_definitions(tools, crate::gmail::tool_definitions());
+        tools = merge_tool_definitions(tools, crate::gmail::tool_definitions());
     }
     tools
 }
@@ -301,7 +309,6 @@ mod tests {
 
         for expected in [
             "set_layout",
-            "set_chat_mode",
             "note_list",
             "note_create",
             "note_read",
@@ -312,12 +319,6 @@ mod tests {
         }
 
         for expected in [
-            "task_list",
-            "task_create",
-            "task_update",
-            "task_delete",
-            "task_clear_completed",
-            "memory_set",
             "memory_search_conversations",
             "web_search",
             "get_datetime",
@@ -325,7 +326,7 @@ mod tests {
             assert!(names.contains(&expected), "missing shared (also-iOS) tool: {expected}");
         }
 
-        assert_eq!(names.len(), 16, "unexpected tool count — update this test if tools.json changed intentionally");
+        assert_eq!(names.len(), 9, "unexpected tool count — update this test if tools.json changed intentionally");
     }
 }
 

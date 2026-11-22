@@ -11,11 +11,9 @@ type DemoData = {
     id: string;
     title: string;
     ageMinutes: number;
-    chatMode?: string;
     messages: ChatMessage[];
   }>;
   notes: Array<{ id: string; title: string; ageMinutes: number; content: string }>;
-  tasks: Array<{ id: string; title: string; status: string; tags: string[]; ageMinutes: number }>;
 };
 
 const data = demoData as DemoData;
@@ -38,17 +36,11 @@ export function seedDemoStore(session: Partial<UiSession>): void {
       hasMessages: c.messages.length > 0,
       hasAssistantReply: c.messages.some((m) => m.role === "assistant"),
     })),
-    userMemory: {},
     notes: data.notes.map(({ ageMinutes, ...n }) => ({
       ...n,
       createdAt: at(ageMinutes),
       updatedAt: at(ageMinutes),
       wordCount: n.content.trim().split(/\s+/).length,
-    })),
-    tasks: data.tasks.map(({ ageMinutes, ...t }) => ({
-      ...t,
-      createdAt: at(ageMinutes),
-      updatedAt: at(ageMinutes),
     })),
   };
   localStorage.setItem(BROWSER_STORAGE_KEY, JSON.stringify(state));

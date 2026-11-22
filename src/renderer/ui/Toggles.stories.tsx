@@ -1,13 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { ChatModePicker } from "../chat/ChatModePicker";
-import type { ChatModeId } from "../../shared/chatModes";
 import { SettingsSwitch } from "../settings/SettingsSwitch";
 import { SettingsSwitchProvider } from "../settings/SettingsSwitchContext";
 import { Section } from "./storyHelpers";
 
 function TogglesGallery() {
-  const [mode, setMode] = useState<ChatModeId>("chat");
   const [sidebar, setSidebar] = useState<"left" | "right">("left");
   const [platform, setPlatform] = useState<"desktop" | "ios">("desktop");
   const [tab, setTab] = useState("general");
@@ -16,14 +13,6 @@ function TogglesGallery() {
 
   return (
     <div>
-      <Section title="Chat mode picker (segment)" stack>
-        <ChatModePicker value={mode} onChange={setMode} />
-      </Section>
-
-      <Section title="Chat mode picker (outline strip)" stack>
-        <ChatModePicker value={mode} onChange={setMode} variant="outline" />
-      </Section>
-
       <Section title="Settings segmented" stack>
         <div className="settings-segmented" role="radiogroup" aria-label="Sidebar position">
           <button

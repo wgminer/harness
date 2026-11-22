@@ -20,7 +20,7 @@ describe("resources/contracts/toolLabels.json", () => {
 
   it("is the only place tool labels are written (desktop and iOS read the file)", () => {
     const desktop = read("src/renderer/chat/chatHelpers.tsx");
-    const ios = read("ios/HarnessMobile/Chat/TaskToolExecutor.swift");
+    const ios = read("ios/HarnessMobile/Chat/ToolCallLabels.swift");
     expect(desktop).toContain("resources/contracts/toolLabels.json");
     expect(ios).toContain('forResource: "toolLabels"');
     for (const label of new Set(Object.values(contract.labels))) {

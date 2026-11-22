@@ -326,23 +326,6 @@ final class ConversationStore: ObservableObject {
         upsertSidebarItem(conversationId: conversationId, meta: meta, hasMessages: true)
     }
 
-    func loadUserMemory() throws -> [String: String] {
-        try Self.loadUserMemory(in: localDataDir)
-    }
-
-    func setUserMemory(args: [String: Any]) throws -> MemoryToolPayload {
-        let key = (args["key"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        let value = (args["value"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        var memory = try Self.loadUserMemory(in: localDataDir)
-        if key.isEmpty {
-            return MemoryToolPayload(lastAction: "set_memory", memory: memory, key: key)
-        }
-        memory[key] = value
-        try Self.saveUserMemory(memory, in: localDataDir)
-        notifyContentChanged()
-        return MemoryToolPayload(lastAction: "set_memory", memory: memory, key: key)
-    }
-
     func loadTavilyApiKey() throws -> String? {
         let path = LocalDataLayout.fileURL(in: localDataDir, relativePath: LocalDataLayout.settingsFile)
         guard FileManager.default.fileExists(atPath: path.path) else { return nil }
@@ -353,32 +336,6 @@ final class ConversationStore: ObservableObject {
               !key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         else { return nil }
         return key
-    }
-
-    nonisolated static func loadUserMemory(in localDataDir: URL) throws -> [String: String] {
-        let path = LocalDataLayout.fileURL(in: localDataDir, relativePath: LocalDataLayout.userMemoryFile)
-        guard FileManager.default.fileExists(atPath: path.path) else { return [:] }
-        let data = try LocalDataLayout.readRegularFileData(at: path)
-        guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-            return [:]
-        }
-        var memory: [String: String] = [:]
-        for (key, value) in object {
-            if let text = value as? String {
-                memory[key] = text
-            }
-        }
-        return memory
-    }
-
-    nonisolated static func saveUserMemory(_ memory: [String: String], in localDataDir: URL) throws {
-        try LocalDataLayout.ensureDirectories(at: localDataDir)
-        let path = LocalDataLayout.fileURL(in: localDataDir, relativePath: LocalDataLayout.userMemoryFile)
-        let data = try JSONSerialization.data(
-            withJSONObject: memory,
-            options: [.prettyPrinted, .sortedKeys]
-        )
-        try data.write(to: path, options: .atomic)
     }
 
     func loadSettingsOpenAIKey() throws -> String? {

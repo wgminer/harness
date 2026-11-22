@@ -7,12 +7,10 @@ use crate::memory::chat_import::{
     confirm_claude_import, import_from_chatgpt_folder, preview_claude_import, ClaudeImportPreview,
     ImportResult,
 };
-use crate::memory::llm_context_import::run_llm_context_import_now;
 use crate::memory::{
-    append_message, cleanup_legacy_memory, create_conversation, create_conversation_with_mode,
-    delete_conversation, delete_user_memory_key, get_conversation, get_data_status, get_messages,
-    get_user_memory, list_conversations, open_app_data_folder, search_conversations,
-    set_conversation_chat_mode, set_conversation_title, set_user_memory, AppendMessageMeta,
+    append_message, cleanup_legacy_memory, create_conversation, delete_conversation,
+    get_conversation, get_data_status, get_messages, list_conversations, open_app_data_folder,
+    search_conversations, set_conversation_title, AppendMessageMeta,
 };
 use crate::recording::dictation_index;
 use crate::state::AppState;
@@ -21,28 +19,8 @@ use crate::sync::{get_sync_status, SyncRuntime};
 use super::map_err;
 
 #[command(rename_all = "camelCase")]
-pub async fn memory_create_conversation(
-    state: State<'_, AppState>,
-    chat_mode: Option<String>,
-) -> Result<String, String> {
-    if let Some(mode) = chat_mode.as_deref() {
-        create_conversation_with_mode(&state, Some(mode))
-            .await
-            .map_err(map_err)
-    } else {
-        create_conversation(&state).await.map_err(map_err)
-    }
-}
-
-#[command(rename_all = "camelCase")]
-pub async fn memory_set_conversation_chat_mode(
-    state: State<'_, AppState>,
-    conversation_id: String,
-    chat_mode: String,
-) -> Result<(), String> {
-    set_conversation_chat_mode(&state, &conversation_id, &chat_mode)
-        .await
-        .map_err(map_err)
+pub async fn memory_create_conversation(state: State<'_, AppState>) -> Result<String, String> {
+    create_conversation(&state).await.map_err(map_err)
 }
 
 #[command(rename_all = "camelCase")]
@@ -97,29 +75,6 @@ pub async fn memory_append_message(
 }
 
 #[command(rename_all = "camelCase")]
-pub async fn memory_get_user_memory(state: State<'_, AppState>) -> Result<Value, String> {
-    let mem = get_user_memory(&state).await.map_err(map_err)?;
-    serde_json::to_value(mem).map_err(map_err)
-}
-
-#[command(rename_all = "camelCase")]
-pub async fn memory_set_user_memory(
-    state: State<'_, AppState>,
-    key: String,
-    value: String,
-) -> Result<(), String> {
-    set_user_memory(&state, &key, &value).await.map_err(map_err)
-}
-
-#[command(rename_all = "camelCase")]
-pub async fn memory_delete_user_memory_key(
-    state: State<'_, AppState>,
-    key: String,
-) -> Result<(), String> {
-    delete_user_memory_key(&state, &key).await.map_err(map_err)
-}
-
-#[command(rename_all = "camelCase")]
 pub async fn memory_search_conversations(
     state: State<'_, AppState>,
     query: String,
@@ -155,18 +110,6 @@ pub async fn memory_confirm_claude_import(
     claude_ids: Option<Vec<String>>,
 ) -> Result<ImportResult, String> {
     confirm_claude_import(&state, folder_path, claude_ids).await
-}
-
-#[command(rename_all = "camelCase")]
-pub async fn memory_import_llm_context(
-    state: State<'_, AppState>,
-    export_text: String,
-) -> Result<Value, String> {
-    match run_llm_context_import_now(&state, &export_text).await {
-        Ok(Ok(result)) => Ok(serde_json::json!({ "ok": true, "result": result })),
-        Ok(Err(error)) => Ok(serde_json::json!({ "ok": false, "error": error })),
-        Err(e) => Err(map_err(e)),
-    }
 }
 
 #[command(rename_all = "camelCase")]

@@ -4,7 +4,6 @@ struct ToolCallsCardView: View {
     let toolCalls: [ToolCallRecord]
     /// Live turn: older calls fold into the summary while the newest one stays visible.
     var isStreaming = false
-    var onToolConfirm: (ToolCallRecord, GatedToolAction) -> Void
     var onOpenThread: ((String) -> Void)?
     @State private var expanded = false
 
@@ -14,16 +13,12 @@ struct ToolCallsCardView: View {
         removal: .opacity
     )
 
-    private var hasPending: Bool {
-        toolCalls.contains(where: \.isPending)
-    }
-
     private var canCompress: Bool {
         toolCalls.count >= ToolCallLabels.compressThreshold
     }
 
     private var compressed: Bool {
-        canCompress && !expanded && !hasPending
+        canCompress && !expanded
     }
 
     /// Stable per-position ids so a streamed call that updates in place keeps its row.
@@ -131,21 +126,6 @@ struct ToolCallsCardView: View {
                 .font(.subheadline)
                 .foregroundStyle(HarnessPalette.text)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            if call.isPending {
-                HStack(spacing: 8) {
-                    Button("Proceed") {
-                        HapticFeedback.success()
-                        onToolConfirm(call, .proceed)
-                    }
-                    .font(.caption.weight(.semibold))
-                    Button("Cancel") {
-                        HapticFeedback.warning()
-                        onToolConfirm(call, .cancel)
-                    }
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(HarnessPalette.textMuted)
-                }
-            }
         }
         .padding(.vertical, 4)
     }
@@ -211,16 +191,9 @@ struct ToolCallsCardView: View {
     VStack(spacing: 12) {
         ToolCallsCardView(
             toolCalls: [
-                ToolCallRecord(toolName: "task_list", payload: ["lastAction": "list"]),
-                ToolCallRecord(toolName: "task_create", payload: ["lastAction": "create"]),
-            ],
-            onToolConfirm: { _, _ in }
-        )
-        ToolCallsCardView(
-            toolCalls: [
-                ToolCallRecord(toolName: "task_delete", payload: ["pending": true, "tool": "task_delete"]),
-            ],
-            onToolConfirm: { _, _ in }
+                ToolCallRecord(toolName: "get_datetime", payload: ["timezone": "Asia/Tokyo"]),
+                ToolCallRecord(toolName: "web_search", payload: ["query": "Tokyo weather"]),
+            ]
         )
     }
     .padding()

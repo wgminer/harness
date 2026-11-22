@@ -2,7 +2,6 @@ import type {
   ExternalButtonStatus,
   GmailStatus,
   HarnessAPI,
-  TasksPayload,
 } from "../../shared/desktopAPI";
 import type { SearchResult } from "../../shared/conversationSearch";
 import { searchConversations, searchTitleOnly } from "../../shared/conversationSearch";
@@ -16,7 +15,7 @@ import { emitBrowserEvent, onBrowserEvent } from "./browserEvents";
 import { browserContextPreview, browserSystemPromptPreview } from "./browserPrompt";
 import { createBrowserStore } from "./browserStore";
 
-const WEB_UNSUPPORTED = "This action is desktop-only. The browser shell keeps chat, notes, tasks, and settings in localStorage.";
+const WEB_UNSUPPORTED = "This action is desktop-only. The browser shell keeps chat, notes, and settings in localStorage.";
 const gmailStub: GmailStatus = { clientConfigured: false, connected: false, email: null };
 const externalButtonStub: ExternalButtonStatus = {
   enabled: false,
@@ -43,10 +42,6 @@ function browserSyncStatus(): SyncStatus {
     remoteRevision: null,
     statusLine: "Browser — localStorage only",
   };
-}
-
-function tasksPayload(tasks: ReturnType<ReturnType<typeof createBrowserStore>["tasks"]>, lastAction?: string, affectedIds?: string[]): TasksPayload {
-  return { tasks, lastAction, affectedIds };
 }
 
 function noteSummaries(notes: Array<{ id: string; title: string; updatedAt: number; createdAt: number; wordCount: number }>): NoteSummary[] {
@@ -89,8 +84,7 @@ export function createBrowserAdapter(): HarnessAPI {
       set: async (partial) => {
         store.setSettings(partial);
       },
-      getSystemPromptPreview: async (platform, chatMode) =>
-        browserSystemPromptPreview(store, platform, chatMode),
+      getSystemPromptPreview: async (platform) => browserSystemPromptPreview(store, platform),
     },
     credentials: {
       getStatus: async () => ({
@@ -135,7 +129,7 @@ export function createBrowserAdapter(): HarnessAPI {
       disconnect: async () => gmailStub,
     },
     memory: {
-      createConversation: async (chatMode) => store.createConversation(chatMode),
+      createConversation: async () => store.createConversation(),
       getConversation: async (id) => store.conversation(id) ?? null,
       listConversations: async () =>
         store.conversations().map((c) => ({
@@ -145,25 +139,14 @@ export function createBrowserAdapter(): HarnessAPI {
           sessionKind: c.sessionKind,
           hasAssistantReply: c.hasAssistantReply,
           hasMessages: c.hasMessages,
-          chatMode: c.chatMode,
           dictationReplyAction: c.dictationReplyAction,
         })),
       deleteConversation: async (id) => {
         store.deleteConversation(id);
       },
-      setConversationChatMode: async (conversationId, chatMode) => {
-        store.setConversationChatMode(conversationId, chatMode);
-      },
       getMessages: async (id) => store.conversation(id)?.messages ?? [],
       appendMessage: async (conversationId, role, content, meta) => {
         store.appendMessage(conversationId, role, content, meta);
-      },
-      getUserMemory: async () => store.userMemory(),
-      setUserMemory: async (key, value) => {
-        store.setUserMemory(key, value);
-      },
-      deleteUserMemoryKey: async (key) => {
-        store.deleteUserMemoryKey(key);
       },
       searchConversations: async (query, composeFirstOnly) => {
         const conversationHits = searchConversations(
@@ -204,7 +187,6 @@ export function createBrowserAdapter(): HarnessAPI {
         updated: 0,
         errors: [WEB_UNSUPPORTED],
       }),
-      importLlmContext: async () => ({ ok: false, error: WEB_UNSUPPORTED }),
       openAppDataFolder: async () => {
         console.info("Browser shell data is in localStorage under harness.web.v1");
       },
@@ -233,15 +215,6 @@ export function createBrowserAdapter(): HarnessAPI {
       markVoiceDictationSession: async (conversationId) => conversationId,
       linkDictationRecording: async () => {},
       getConversationRecordings: async () => ({ recordings: [] }),
-    },
-    tasks: {
-      list: async () => tasksPayload(store.tasks()),
-      create: async (title, tags, status, parentId) =>
-        tasksPayload(store.createTask(title, tags, status, parentId), "create"),
-      update: async (payload) => tasksPayload(store.updateTask(payload), "update", [payload.id]),
-      delete: async (id) => tasksPayload(store.deleteTask(id), "delete", [id]),
-      clearCompleted: async () => tasksPayload(store.clearCompletedTasks(), "clearCompleted"),
-      breakdown: async () => ({ tasks: store.tasks(), error: WEB_UNSUPPORTED }),
     },
     chat: {
       send: (conversationId, content) => chat.send(conversationId, content),
@@ -293,17 +266,6 @@ export function createBrowserAdapter(): HarnessAPI {
         emitBrowserEvent("customization:updated", { type: "layout" });
       },
       onUpdated: (cb) => onBrowserEvent<{ type: string }>("customization:updated", cb),
-    },
-    coding: {
-      getScope: async () => null,
-      pickProjectFolder: async () => {
-        throw new Error(WEB_UNSUPPORTED);
-      },
-      getSelfScope: async () => {
-        throw new Error(WEB_UNSUPPORTED);
-      },
-      setScope: async () => {},
-      selfScopeAvailable: async () => false,
     },
     terminal: {
       open: async () => {

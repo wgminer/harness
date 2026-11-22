@@ -1,12 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { OPENAI_CHAT_MODEL } from "../../shared/openaiModels";
 import { DICTATION_POLISH_INSTRUCTION } from "../../shared/dictationPolish";
-import { useCyclingModePlaceholder } from "./useCyclingModePlaceholder";
-import {
-  parseQaOptions,
-  QA_CHOICE_REVEAL_DELAY_MS,
-  qaChoiceRevealPlan,
-} from "../../shared/qaOptions";
+import { chatPlaceholder } from "../../shared/chatModes";
 import { ChatTitleModal } from "./ChatTitleModal";
 import { ChatSurface } from "./ChatSurface";
 import { ChatComposer } from "./ChatComposer";
@@ -38,7 +33,6 @@ import {
 import type { ConversationSessionKind } from "../../shared/conversationSession";
 import { ComposeCornerMeta, ComposeHeaderQuote, ComposeWordsDictated } from "./ComposeHome";
 import { useComposerRim } from "./composerRim/ComposerRimJig";
-import { useChatModeState } from "./useChatModeState";
 import { useConversationTitleModal } from "./useConversationTitleModal";
 import { TerminalPanel } from "../terminal/TerminalPanel";
 import { isTerminalToggleKey, useTerminalOpen } from "../terminal/terminalOpenStore";
@@ -73,7 +67,6 @@ interface ChatViewProps {
   /** True while the chat view is on screen and can show focused Fn recording. */
   mirrorGlobalFnRecording?: boolean;
   /** Persisted mode for the open conversation (from list meta). */
-  conversationChatMode?: string | null;
   /** Cached dictation strip action from conversation meta (`run` or vocab word). */
   conversationDictationReplyAction?: string | null;
   /** When the conversation was created (ms); used in the details modal. */
@@ -103,7 +96,6 @@ export function ChatView({
   onNotesChanged,
   openAIConfigured = true,
   mirrorGlobalFnRecording = false,
-  conversationChatMode = null,
   conversationDictationReplyAction = null,
   conversationCreatedAt = null,
   conversationSessionKind = null,
@@ -173,22 +165,6 @@ export function ChatView({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [mirrorGlobalFnRecording, effectiveConversationId, toggleTerminal]);
-
-  const {
-    composeChatMode,
-    activeChatMode,
-    resetOptimisticChatMode,
-    codingScope,
-    selfScopeAvailable,
-    applyCodingScope,
-  } = useChatModeState({
-    conversationId,
-    draftConversationId,
-    effectiveConversationId,
-    isComposeMode,
-    conversationChatMode,
-    onConversationCreated,
-  });
 
   useEffect(() => {
     conversationIdRef.current = effectiveConversationId;
@@ -444,7 +420,6 @@ export function ChatView({
         dictationReplyEnsureForRef.current = null;
         closeTitleModal();
         setLiveNoteStream(null);
-        resetOptimisticChatMode();
         resetComposerInputRef.current();
         focusComposer();
       }
@@ -476,7 +451,6 @@ export function ChatView({
     dictationReplyEnsureForRef.current = null;
     closeTitleModal();
     setLiveNoteStream(null);
-    resetOptimisticChatMode();
     if (switchingConversations) {
       setIsStopping(false);
       setIsTurnPending(false);
@@ -562,7 +536,7 @@ export function ChatView({
     return () => {
       cancelled = true;
     };
-  }, [effectiveConversationId, focusComposer, makeMessageId, closeTitleModal, resetOptimisticChatMode]);
+  }, [effectiveConversationId, focusComposer, makeMessageId, closeTitleModal]);
 
   useEffect(() => {
     const unsub = window.harness.chat.onToolPanelUpdate((cid, toolName, payload) => {
@@ -595,8 +569,6 @@ export function ChatView({
 
       if (toolName === "open_long_response") return;
       setAssistantToolCall(assistantId, toolName, payload);
-      // The assistant switched modes; reload the conversation so the composer follows.
-      if (toolName === "set_chat_mode") onConversationCreated();
     });
     return () => {
       unsub();
@@ -837,12 +809,7 @@ export function ChatView({
       }
       let convId = effectiveConversationId;
       if (!convId) {
-        convId = await window.harness.memory.createConversation(composeChatMode);
-        // Persist scope before promoting the draft id so the getScope load
-        // cannot briefly clear the composer chip.
-        if (codingScope) {
-          await window.harness.coding.setScope(convId, codingScope).catch(() => {});
-        }
+        convId = await window.harness.memory.createConversation();
         firstSendInProgressRef.current = true;
         setDraftConversationId(convId);
         conversationIdRef.current = convId;
@@ -858,8 +825,6 @@ export function ChatView({
     },
     [
       blockLlmAction,
-      codingScope,
-      composeChatMode,
       effectiveConversationId,
       onAssignConversationId,
       openAIConfigured,
@@ -965,11 +930,6 @@ export function ChatView({
     runAssistantTurn,
   ]);
 
-  const handleOptionSelect = useCallback(
-    (label: string) => void ensureConversationAndSend(label),
-    [ensureConversationAndSend],
-  );
-
   const handleDictationStripSelect = useCallback(
     (prompt: string) => {
       const action = clampDictationReplyAction(prompt);
@@ -1017,80 +977,7 @@ export function ChatView({
   /** Single user turn (dictation): suggested prompts in the reply strip. */
   const isDictationReplyStrip = awaitingReply && messages.length === 1;
 
-  const lastAssistantForQa =
-    activeChatMode === "qa" &&
-    !sending &&
-    !streamingContent &&
-    messages.length > 0 &&
-    messages[messages.length - 1]?.role === "assistant"
-      ? messages[messages.length - 1]
-      : null;
-  const qaChoices = lastAssistantForQa ? parseQaOptions(lastAssistantForQa.content) : [];
-  const sendingSnapshotRef = useRef(sending);
-  const qaTurnEpochRef = useRef(0);
-  const qaHandledEpochRef = useRef(0);
-  const qaRevealTimerRef = useRef<number | null>(null);
-  const qaConversationRef = useRef(effectiveConversationId);
-  const [qaHoldEpoch, setQaHoldEpoch] = useState(0);
-  const [qaArriveEpoch, setQaArriveEpoch] = useState(0);
-  const qaPrefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const qaConversationChanged = qaConversationRef.current !== effectiveConversationId;
-  if (qaConversationChanged) {
-    qaConversationRef.current = effectiveConversationId;
-    qaHandledEpochRef.current = qaTurnEpochRef.current;
-  }
-  if (
-    !qaConversationChanged &&
-    sendingSnapshotRef.current &&
-    !sending &&
-    activeChatMode === "qa" &&
-    !qaPrefersReducedMotion
-  ) {
-    qaTurnEpochRef.current += 1;
-  }
-  sendingSnapshotRef.current = sending;
-  const qaTurnEpoch = qaTurnEpochRef.current;
-  const qaShouldHold =
-    qaChoiceRevealPlan({
-      justFinishedTurn: qaTurnEpoch > 0 && qaHandledEpochRef.current !== qaTurnEpoch,
-      modeIsQa: activeChatMode === "qa" && !sending && !qaConversationChanged,
-      prefersReducedMotion: qaPrefersReducedMotion,
-    }) === "hold";
-  if (qaShouldHold && qaHoldEpoch !== qaTurnEpoch) {
-    setQaHoldEpoch(qaTurnEpoch);
-    setQaArriveEpoch(0);
-  } else if (!qaShouldHold && (sending || qaConversationChanged || activeChatMode !== "qa")) {
-    if (qaHoldEpoch !== 0) setQaHoldEpoch(0);
-    if (qaArriveEpoch !== 0) setQaArriveEpoch(0);
-  }
-
-  useEffect(() => {
-    const epoch = qaTurnEpochRef.current;
-    const clearTimer = () => {
-      if (qaRevealTimerRef.current != null) {
-        window.clearTimeout(qaRevealTimerRef.current);
-        qaRevealTimerRef.current = null;
-      }
-    };
-    if (qaHoldEpoch === 0 || qaHoldEpoch !== epoch || qaArriveEpoch === epoch) {
-      clearTimer();
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      if (qaRevealTimerRef.current === timer) qaRevealTimerRef.current = null;
-      qaHandledEpochRef.current = epoch;
-      setQaHoldEpoch(0);
-      setQaArriveEpoch(epoch);
-    }, QA_CHOICE_REVEAL_DELAY_MS);
-    qaRevealTimerRef.current = timer;
-    return clearTimer;
-  }, [qaHoldEpoch, qaArriveEpoch]);
-
-  const qaChoicesHeld = qaHoldEpoch !== 0 && qaHoldEpoch === qaTurnEpoch;
-  const qaChoicesReady = qaChoices.length >= 2 && !qaChoicesHeld;
-  const modePlaceholder = useCyclingModePlaceholder(activeChatMode, conversationId);
-  const composerPlaceholder =
-    qaChoices.length >= 2 ? "Or answer in your own words…" : modePlaceholder;
+  const composerPlaceholder = chatPlaceholder();
 
   useEffect(() => {
     if (conversationDictationReplyAction) {
@@ -1223,22 +1110,6 @@ export function ChatView({
     focusComposerNonce,
     inputRef: composer.inputRef,
     placeholder: composerPlaceholder,
-    qaChoices: qaChoicesReady ? qaChoices : undefined,
-    qaChoicesArrive: qaChoicesReady && qaArriveEpoch !== 0 && qaArriveEpoch === qaTurnEpoch,
-    onQaChoiceSelect: handleOptionSelect,
-    codingScope,
-    selfScopeAvailable,
-    onPickProjectFolder: async () => {
-      const next = await window.harness.coding.pickProjectFolder();
-      if (next) await applyCodingScope(next);
-    },
-    onUseSelfScope: async () => {
-      const next = await window.harness.coding.getSelfScope();
-      await applyCodingScope(next);
-    },
-    onClearCodingScope: async () => {
-      await applyCodingScope(null);
-    },
     terminalOpen,
     onToggleTerminal: effectiveConversationId ? toggleTerminal : undefined,
   };
@@ -1313,7 +1184,6 @@ export function ChatView({
         sessionKind={conversationSessionKind}
         hasAssistantReply={conversationHasAssistantReply}
         createdAt={conversationCreatedAt}
-        chatMode={activeChatMode}
         messageCount={messages.length}
         recordings={titleModal.recordings}
         recordingsLoading={titleModal.recordingsLoading}

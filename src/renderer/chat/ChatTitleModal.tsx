@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { Play, Square } from "../ui/icons";
-import { getChatMode } from "../../shared/chatModes";
 import type { ConversationSessionKind } from "../../shared/conversationSession";
 import { formatMediumTimestamp } from "../../shared/formatMediumTimestamp";
 import type { RecordingLink } from "../../shared/types";
@@ -17,7 +16,6 @@ interface ChatTitleModalProps {
   sessionKind?: ConversationSessionKind | null;
   hasAssistantReply?: boolean;
   createdAt?: number | null;
-  chatMode?: string | null;
   messageCount?: number;
   recordings?: RecordingLink[];
   recordingsLoading?: boolean;
@@ -93,7 +91,6 @@ export function ChatTitleModal({
   sessionKind = null,
   hasAssistantReply = false,
   createdAt = null,
-  chatMode = null,
   messageCount,
   recordings = [],
   recordingsLoading = false,
@@ -102,7 +99,6 @@ export function ChatTitleModal({
   const dictationDetails = isDictationDetails(sessionKind, hasAssistantReply);
   const modalTitle = dictationDetails ? "Dictation" : "Details";
   const typeLabel = sessionKind === "dictation" ? "Dictation" : "Conversation";
-  const modeLabel = getChatMode(chatMode).label;
   // Only show for known dictations, or after a recording is confirmed — never while
   // a speculative load would mount then unmount the section (layout flicker).
   const showRecordingSection = sessionKind === "dictation" || recordings.length > 0;
@@ -213,12 +209,6 @@ export function ChatTitleModal({
             <span className="app-modal-meta__label">Type</span>
             <span className="app-modal-meta__value">{typeLabel}</span>
           </div>
-          {!dictationDetails ? (
-            <div className="app-modal-meta__row">
-              <span className="app-modal-meta__label">Mode</span>
-              <span className="app-modal-meta__value">{modeLabel}</span>
-            </div>
-          ) : null}
           {messageCount != null ? (
             <div className="app-modal-meta__row">
               <span className="app-modal-meta__label">Messages</span>

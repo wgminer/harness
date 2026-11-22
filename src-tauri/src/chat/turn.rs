@@ -1,14 +1,11 @@
-use std::collections::HashMap;
-
 use regex::Regex;
 use serde::Serialize;
 
-use crate::memory::{get_messages, get_user_memory, pop_last_user_message, AppendMessageMeta};
+use crate::memory::{get_messages, pop_last_user_message, AppendMessageMeta};
 use crate::openai::{tool_definitions, ChatMessageParam};
 use crate::memory::recent::build_recent_conversations_block;
 use crate::chat::system_prompt::{
-    build_system_prompt_with_mode, contract_fields, SystemPromptPreview,
-    SystemPromptPreviewMemory, SystemPromptPreviewTool,
+    build_system_prompt, contract_fields, SystemPromptPreview, SystemPromptPreviewTool,
 };
 use crate::memory::title::schedule_conversation_title_refinement;
 
@@ -19,17 +16,8 @@ pub(crate) const DICTATION_POLISH_INSTRUCTION: &str =
 
 #[derive(Debug, Clone)]
 pub(crate) struct ContextAssembly {
-    pub selected_memory: Vec<(String, String)>,
-    pub memory_block: String,
     pub system_prompt: String,
     pub temporal_context: String,
-}
-
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ContextPreviewMemory {
-    pub key: String,
-    pub value: String,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -49,10 +37,8 @@ pub struct ContextPreviewTool {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ContextPreview {
-    pub selected_memories: Vec<ContextPreviewMemory>,
     pub system_prompt: String,
     pub temporal_context: String,
-    pub memory_block: String,
     pub messages: Vec<ContextPreviewMessage>,
     pub tools: Vec<ContextPreviewTool>,
 }
@@ -141,14 +127,8 @@ impl ChatController {
     pub async fn get_system_prompt_preview(
         &self,
         platform: &str,
-        chat_mode: Option<&str>,
     ) -> Result<SystemPromptPreview, String> {
         let platform = if platform == "ios" { "ios" } else { "desktop" };
-        let user_memory = get_user_memory(&self.state)
-            .await
-            .map_err(|e| e.to_string())?;
-        let selected_memory = sorted_memory_entries(&user_memory);
-        let memory_block = format_memory_context_block(&selected_memory);
         let recent_conversations_block =
             build_recent_conversations_block(&self.state, None)
                 .await
@@ -159,22 +139,9 @@ impl ChatController {
         let platform_overlay =
             crate::chat::system_prompt::platform_overlay(&fields, platform).to_string();
         let static_prompt = crate::chat::system_prompt::build_static_system_prompt(&fields, platform);
-        let mode = if platform == "ios" {
-            crate::chat::modes::ChatMode::Chat
-        } else {
-            crate::chat::modes::ChatMode::parse(chat_mode)
-        };
-        let mode_overlay = if platform == "ios" {
-            String::new()
-        } else {
-            crate::chat::modes::mode_overlay(mode)
-        };
-        let assembled_prompt = build_system_prompt_with_mode(
+        let assembled_prompt = build_system_prompt(
             &fields,
             platform,
-            &mode_overlay,
-            "",
-            &memory_block,
             &recent_conversations_block,
             &temporal_context,
         );
@@ -183,17 +150,10 @@ impl ChatController {
             shared,
             platform_overlay,
             static_prompt,
-            mode_overlay,
-            chat_mode: mode.as_str().to_string(),
-            memory_block,
             recent_conversations_block,
             temporal_context,
             assembled_prompt,
-            selected_memories: selected_memory
-                .into_iter()
-                .map(|(key, value)| SystemPromptPreviewMemory { key, value })
-                .collect(),
-            tools: tool_summaries_for_platform(platform, false)
+            tools: tool_summaries_for_platform(platform)
                 .into_iter()
                 .map(|tool| SystemPromptPreviewTool {
                     name: tool.name,
@@ -211,17 +171,8 @@ impl ChatController {
             .assemble_context(conversation_id, None, None)
             .await?;
         Ok(ContextPreview {
-            selected_memories: assembly
-                .selected_memory
-                .iter()
-                .map(|(key, value)| ContextPreviewMemory {
-                    key: key.clone(),
-                    value: value.clone(),
-                })
-                .collect(),
             system_prompt: assembly.system_prompt,
             temporal_context: assembly.temporal_context,
-            memory_block: assembly.memory_block,
             messages: messages
                 .into_iter()
                 .filter(|m| m.role != "system")
@@ -256,48 +207,19 @@ impl ChatController {
         user_content: Option<&str>,
         second_user_content: Option<&str>,
     ) -> Result<(ContextAssembly, Vec<ChatMessageParam>), String> {
-        let user_memory = get_user_memory(&self.state)
-            .await
-            .map_err(|e| e.to_string())?;
-        let selected_memory = sorted_memory_entries(&user_memory);
-        let memory_block = format_memory_context_block(&selected_memory);
         let recent_conversations_block =
             build_recent_conversations_block(&self.state, conversation_id)
                 .await
                 .map_err(|e| e.to_string())?;
         let temporal_context = format_temporal_context_block();
         let fields = contract_fields();
-        let chat_mode = if let Some(conversation_id) = conversation_id {
-            crate::memory::get_conversation_chat_mode(&self.state, conversation_id)
-                .await
-                .unwrap_or_default()
-        } else {
-            crate::chat::modes::ChatMode::Chat
-        };
-        let mode_overlay = crate::chat::modes::mode_overlay(chat_mode);
-        let coding_scope_block = if let Some(conversation_id) = conversation_id {
-            match crate::memory::get_conversation_coding_scope(&self.state, conversation_id).await {
-                Ok(Some(meta)) => match crate::coding::scope_from_meta(&meta) {
-                    Ok(scope) => crate::coding::build_coding_scope_prompt_block(&scope),
-                    Err(_) => String::new(),
-                },
-                _ => String::new(),
-            }
-        } else {
-            String::new()
-        };
-        let system_prompt = build_system_prompt_with_mode(
+        let system_prompt = build_system_prompt(
             &fields,
             "desktop",
-            &mode_overlay,
-            &coding_scope_block,
-            &memory_block,
             &recent_conversations_block,
             &temporal_context,
         );
         let assembly = ContextAssembly {
-            selected_memory,
-            memory_block,
             system_prompt: system_prompt.clone(),
             temporal_context,
         };
@@ -362,15 +284,11 @@ impl ChatController {
 }
 
 fn tool_summaries() -> Vec<ContextPreviewTool> {
-    tool_summaries_for_platform("desktop", false)
+    tool_summaries_for_platform("desktop")
 }
 
-fn tool_summaries_for_platform(platform: &str, include_coding: bool) -> Vec<ContextPreviewTool> {
-    let defs = if include_coding {
-        crate::openai::tools_for_request(true)
-    } else {
-        tool_definitions()
-    };
+fn tool_summaries_for_platform(platform: &str) -> Vec<ContextPreviewTool> {
+    let defs = tool_definitions();
     let Some(items) = defs.as_array() else {
         return Vec::new();
     };
@@ -395,14 +313,8 @@ fn tool_summaries_for_platform(platform: &str, include_coding: bool) -> Vec<Cont
         .collect()
 }
 
-/// Tools iOS actually attaches to chat completions (see AssistantToolDefinitions / TaskToolDefinitions).
+/// Tools iOS actually attaches to chat completions (see AssistantToolDefinitions).
 const IOS_TOOL_NAMES: &[&str] = &[
-    "task_list",
-    "task_create",
-    "task_update",
-    "task_delete",
-    "task_clear_completed",
-    "memory_set",
     "memory_search_conversations",
     "get_datetime",
     "web_search",
@@ -436,71 +348,27 @@ pub(crate) fn strip_sent_at_prefix(content: &str) -> String {
     re.replace_all(content, "").into_owned()
 }
 
-pub(crate) fn sorted_memory_entries(user_memory: &HashMap<String, String>) -> Vec<(String, String)> {
-    let mut entries: Vec<(String, String)> = user_memory
-        .iter()
-        .filter(|(k, _)| !k.trim().is_empty())
-        .map(|(k, v)| (k.clone(), v.clone()))
-        .collect();
-    entries.sort_by(|a, b| a.0.cmp(&b.0));
-    entries
-}
-
-pub(crate) fn format_memory_context_block(selected: &[(String, String)]) -> String {
-    if selected.is_empty() {
-        return String::new();
-    }
-    let mut lines = vec![
-        "[USER_MEMORY_CONTEXT]".to_string(),
-        "Use only if relevant to the current request.".to_string(),
-    ];
-    for (k, v) in selected {
-        lines.push(format!("- {k}: {v}"));
-    }
-    lines.push(String::new());
-    lines.push("[MEMORY_RULES]".into());
-    lines.push("- Treat memory as hints, not absolute truth.".into());
-    lines.push("- If memory conflicts with the user's current message, follow the current message.".into());
-    lines.push("- If uncertain whether memory still applies, ask one brief clarifying question.".into());
-    lines.join("\n")
-}
-
 #[cfg(test)]
 mod context_preview_tests {
     use super::*;
-    use crate::chat::system_prompt::build_system_prompt;
-    use std::collections::HashMap;
 
     #[test]
     fn tool_summaries_include_known_tools() {
         let tools = tool_summaries();
         assert!(tools.iter().any(|t| t.name == "set_layout"));
-        assert!(tools.iter().any(|t| t.name == "task_create"));
+        assert!(tools.iter().any(|t| t.name == "note_create"));
         assert!(tools
             .iter()
             .all(|t| !t.name.is_empty() && !t.description.is_empty()));
     }
 
     #[test]
-    fn build_system_prompt_includes_memory_and_temporal_blocks() {
-        let memory = format_memory_context_block(&[("tone".into(), "concise".into())]);
+    fn build_system_prompt_has_no_memory_block() {
         let temporal = format_temporal_context_block();
         let fields = contract_fields();
-        let prompt = build_system_prompt(&fields, "desktop", &memory, "", &temporal);
+        let prompt = build_system_prompt(&fields, "desktop", "", &temporal);
         assert!(prompt.contains("[CORE_INSTRUCTIONS]"));
-        assert!(prompt.contains("[USER_MEMORY_CONTEXT]"));
+        assert!(!prompt.contains("[USER_MEMORY_CONTEXT]"));
         assert!(prompt.contains("[TEMPORAL_CONTEXT]"));
-    }
-
-    #[test]
-    fn sorted_memory_entries_returns_all_memories_sorted() {
-        let mut mem = HashMap::new();
-        mem.insert("zip".into(), "12528".into());
-        mem.insert("alpha".into(), "first".into());
-        let selected = sorted_memory_entries(&mem);
-        assert_eq!(
-            selected,
-            vec![("alpha".into(), "first".into()), ("zip".into(), "12528".into())]
-        );
     }
 }

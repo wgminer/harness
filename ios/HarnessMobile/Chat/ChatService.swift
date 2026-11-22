@@ -20,20 +20,11 @@ final class ChatService: ObservableObject {
     private var userStoppedStream = false
 
     private let store: ConversationStore
-    private let tasksStore: TasksStore
-    let gatedToolCoordinator: GatedToolCoordinator
-    private var taskToolExecutor: TaskToolExecutor?
     private var client: OpenAIClient?
     private var titleRefinementTasks: [String: Task<Void, Never>] = [:]
 
-    init(store: ConversationStore, tasksStore: TasksStore) {
+    init(store: ConversationStore) {
         self.store = store
-        self.tasksStore = tasksStore
-        self.gatedToolCoordinator = GatedToolCoordinator()
-        self.taskToolExecutor = TaskToolExecutor(
-            tasksStore: tasksStore,
-            gatedToolCoordinator: gatedToolCoordinator
-        )
     }
 
     func refreshClient() {
@@ -64,7 +55,7 @@ final class ChatService: ObservableObject {
         }
     }
 
-    /// Loads history / memory / recent-chat context off the main actor so Send
+    /// Loads history and recent-chat context off the main actor so Send
     /// does not freeze the UI while reading dozens of message JSON files.
     func buildMessages(conversationId: String) async throws -> [ChatCompletionMessage] {
         let dir = store.localDataDir
@@ -81,9 +72,6 @@ final class ChatService: ObservableObject {
             localDataDir: localDataDir,
             conversationId: conversationId
         )
-        let memory = try ConversationStore.loadUserMemory(in: localDataDir)
-        let selected = MemorySelector.sortedEntries(memory: memory)
-        let memoryBlock = MemorySelector.formatBlock(selected: selected)
         let recentConversationsBlock = try RecentConversations.buildBlock(
             localDataDir: localDataDir,
             excludeConversationId: conversationId
@@ -91,7 +79,6 @@ final class ChatService: ObservableObject {
         let systemPromptSettings = SystemPromptSettings.defaults
         let includeWebSearch = AssistantToolDefinitions.hasTavilyApiKey(in: localDataDir)
         let system = systemPromptSettings.assembledSystemPrompt(
-            memoryBlock: memoryBlock,
             recentConversationsBlock: recentConversationsBlock,
             temporalContext: ChatTemporalContext.temporalContextBlock(),
             platform: .ios,
@@ -140,7 +127,6 @@ final class ChatService: ObservableObject {
         onToolCall: @escaping (ToolCallRecord) -> Void
     ) async throws {
         guard let client else { throw OpenAIError.missingAPIKey }
-        guard let taskToolExecutor else { throw OpenAIError.missingAPIKey }
         let trimmed = userContent.trimmingCharacters(in: .whitespacesAndNewlines)
         var resolvedAttachments = attachments
         if resolvedAttachments == nil, let imageJPEG {
@@ -216,20 +202,8 @@ final class ChatService: ObservableObject {
             guard let self else {
                 return #"{"error":"Chat unavailable"}"#
             }
-            if TaskToolDefinitions.gatedToolNames.contains(name) {
-                onToolCall(ToolCallRecord(toolName: name, payload: [
-                    "pending": true,
-                    "tool": name,
-                    "args": args,
-                ]))
-            }
             let toolResult: String
-            if TaskToolDefinitions.toolNames.contains(name) {
-                guard let taskToolExecutor = self.taskToolExecutor else {
-                    return #"{"error":"Chat unavailable"}"#
-                }
-                toolResult = try await taskToolExecutor.execute(name: name, args: args)
-            } else if ChatToolDefinitions.toolNames.contains(name) {
+            if ChatToolDefinitions.toolNames.contains(name) {
                 toolResult = try await AssistantTools.execute(
                     name: name,
                     args: args,
@@ -245,10 +219,6 @@ final class ChatService: ObservableObject {
             }
             return toolResult
         }
-    }
-
-    func resolveGatedTool(_ action: GatedToolAction) {
-        gatedToolCoordinator.resolve(action)
     }
 
     private func parseJSONObject(_ raw: String) -> [String: Any]? {
@@ -342,7 +312,6 @@ final class ChatService: ObservableObject {
     func stop() {
         userStoppedStream = true
         client?.cancel()
-        gatedToolCoordinator.cancelPending()
         endStreaming()
     }
 }

@@ -14,11 +14,10 @@ enum PreviewSupport {
         isSyncing: Bool = false,
         hasLocalEdits: Bool = false,
         syncNotConfigured: Bool = false,
-        needsAPIKey: Bool = false,
-        withTasks: Bool = false
+        needsAPIKey: Bool = false
     ) -> AppModel {
         let app = AppModel(localDataSubpath: "preview-\(UUID().uuidString)")
-        try? seedSampleData(app: app, withTasks: withTasks)
+        try? seedSampleData(app: app)
         if let syncStatus {
             app.syncStatus = syncStatus
         }
@@ -51,7 +50,7 @@ enum PreviewSupport {
         return app
     }
 
-    private static func seedSampleData(app: AppModel, withTasks: Bool = false) throws {
+    private static func seedSampleData(app: AppModel) throws {
         try LocalDataLayout.ensureDirectories(at: app.localDataDir)
         let now = Int64(Date().timeIntervalSince1970 * 1000)
         let yesterday = now - 86_400_000
@@ -137,18 +136,8 @@ enum PreviewSupport {
         try app.store.saveMessages(conversationId: sampleConversationId, messages: threadMessages)
         try app.store.saveMessages(conversationId: secondConversationId, messages: [])
         try seedClippingsNote(app: app)
-        if withTasks {
-            try seedTasks(app: app)
-        }
         app.store.clearLocalEditsFlag()
         try app.store.reload()
-        try app.tasksStore.reload()
-    }
-
-    private static func seedTasks(app: AppModel) throws {
-        _ = try app.tasksStore.create(title: "Review mobile tasks UI", tags: ["ios"])
-        _ = try app.tasksStore.create(title: "Ship parity with desktop", tags: ["sync"])
-        app.store.clearLocalEditsFlag()
     }
 
     private static func seedClippingsNote(app: AppModel) throws {

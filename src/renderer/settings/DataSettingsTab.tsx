@@ -2,11 +2,7 @@ import { useEffect } from "react";
 import { ExternalLink } from "../ui/icons";
 import { appDataFolderButtonLabel } from "../../shared/dataStorageLayout";
 import { ClaudeImportModal } from "./ClaudeImportModal";
-import {
-  MemoryImportSection,
-  MemorySettingsSections,
-  useMemorySettings,
-} from "./MemorySettingsTab";
+import { SystemPromptPreviewPanel } from "./SystemPromptPreviewPanel";
 import { SettingsDisclosure, SettingsPane, SettingsPanelBlock, SettingsRow } from "./SettingsPanel";
 import { SettingsTabPanel } from "./SettingsTabPanel";
 import { SyncPane, type SyncPaneProps } from "./SyncPane";
@@ -27,7 +23,6 @@ export function DataSettingsTab({
   ...syncProps
 }: DataSettingsTabProps) {
   const data = useDataSettings({ onImportComplete, onSyncComplete });
-  const memory = useMemorySettings();
 
   useEffect(() => {
     onRegisterRefresh?.(data.refreshDataStatus);
@@ -40,7 +35,11 @@ export function DataSettingsTab({
       <SettingsTabPanel id="data">
         <SyncPane data={data} {...syncProps} />
 
-        <MemorySettingsSections memory={memory} />
+        <SettingsPane title="System prompt">
+          <SettingsDisclosure label="Preview" description="What chat sees before your first message.">
+            <SystemPromptPreviewPanel />
+          </SettingsDisclosure>
+        </SettingsPane>
 
         <SettingsPane title="Import">
           <SettingsRow label="ChatGPT" description="Conversations from a ChatGPT data export.">
@@ -122,16 +121,10 @@ export function DataSettingsTab({
               )}
             </SettingsPanelBlock>
           ) : null}
-          <SettingsDisclosure
-            label="Memories from another assistant"
-            description="Copy a prompt, run it there, paste the result back. Uses your OpenAI key."
-          >
-            <MemoryImportSection memory={memory} />
-          </SettingsDisclosure>
         </SettingsPane>
 
         <SettingsPane title="Storage">
-          <SettingsRow label="App data" description="Conversations, notes, memory and settings. Sync backs all of it up.">
+          <SettingsRow label="App data" description="Conversations, notes, and settings. Sync backs all of it up.">
             <button type="button" className="btn btn-sm" onClick={() => window.harness.memory.openAppDataFolder()}>
               {appDataFolderButtonLabel(platform)} <ExternalLink size={14} aria-hidden />
             </button>

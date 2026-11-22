@@ -149,29 +149,11 @@ export const DEMO_SCENES: DemoScene[] = [
     },
   },
   {
-    id: "grill",
-    kind: "still",
-    viewport: WINDOW,
-    session: { view: "chat", conversationId: "conv_demo_qa" },
-    run: async (d) => {
-      await d.waitFor('[data-testid="qa-choice-1"]');
-    },
-  },
-  {
     id: "notes",
     kind: "still",
     viewport: WINDOW,
     session: { view: "notes", notesOpenNoteId: "note_demo_week" },
     run: openLibrary,
-  },
-  {
-    id: "tasks",
-    kind: "still",
-    viewport: WINDOW,
-    session: { view: "tasks" },
-    run: async (d) => {
-      await d.waitFor({ text: "Call the dentist about Thursday" });
-    },
   },
 ];
 

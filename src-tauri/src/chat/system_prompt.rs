@@ -48,23 +48,11 @@ pub struct SystemPromptPreview {
     pub shared: String,
     pub platform_overlay: String,
     pub static_prompt: String,
-    /// Desktop chat-mode overlay (`qa`); empty for chat / iOS.
-    pub mode_overlay: String,
-    pub chat_mode: String,
-    pub memory_block: String,
     pub recent_conversations_block: String,
     pub temporal_context: String,
     pub assembled_prompt: String,
-    pub selected_memories: Vec<SystemPromptPreviewMemory>,
     /// Tool schemas attached to the chat request (not part of the system prompt text).
     pub tools: Vec<SystemPromptPreviewTool>,
-}
-
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SystemPromptPreviewMemory {
-    pub key: String,
-    pub value: String,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -102,43 +90,10 @@ pub fn build_static_system_prompt(fields: &SystemPromptFields, platform: &str) -
 pub fn build_system_prompt(
     fields: &SystemPromptFields,
     platform: &str,
-    memory_block: &str,
-    recent_conversations_block: &str,
-    temporal_context: &str,
-) -> String {
-    build_system_prompt_with_mode(
-        fields,
-        platform,
-        "",
-        "",
-        memory_block,
-        recent_conversations_block,
-        temporal_context,
-    )
-}
-
-pub fn build_system_prompt_with_mode(
-    fields: &SystemPromptFields,
-    platform: &str,
-    mode_overlay: &str,
-    coding_scope_block: &str,
-    memory_block: &str,
     recent_conversations_block: &str,
     temporal_context: &str,
 ) -> String {
     let mut out = build_static_system_prompt(fields, platform);
-    if !mode_overlay.trim().is_empty() {
-        out.push_str("\n\n");
-        out.push_str(mode_overlay.trim());
-    }
-    if !coding_scope_block.trim().is_empty() {
-        out.push_str("\n\n");
-        out.push_str(coding_scope_block.trim());
-    }
-    if !memory_block.is_empty() {
-        out.push_str("\n\n");
-        out.push_str(memory_block);
-    }
     if !recent_conversations_block.is_empty() {
         out.push_str("\n\n");
         out.push_str(recent_conversations_block);
@@ -186,43 +141,18 @@ mod tests {
     }
 
     #[test]
-    fn build_system_prompt_appends_memory_and_temporal() {
+    fn build_system_prompt_appends_recent_and_temporal() {
         let fields = contract_fields();
         let prompt = build_system_prompt(
             &fields,
             "desktop",
-            "[USER_MEMORY_CONTEXT]\nmemory",
             "[RECENT_CONVERSATIONS]\nrecent",
             "[TEMPORAL_CONTEXT]\nnow",
         );
         assert!(prompt.contains(default_shared()));
         assert!(prompt.contains(default_desktop()));
-        assert!(prompt.contains("[USER_MEMORY_CONTEXT]"));
         assert!(prompt.contains("[RECENT_CONVERSATIONS]"));
         assert!(prompt.contains("[TEMPORAL_CONTEXT]"));
+        assert!(!prompt.contains("[USER_MEMORY_CONTEXT]"));
     }
-
-    #[test]
-    fn build_system_prompt_with_mode_inserts_overlay_before_memory() {
-        let fields = SystemPromptFields {
-            shared: "SHARED".into(),
-            desktop: "DESKTOP".into(),
-            ios: "IOS".into(),
-        };
-        let prompt = build_system_prompt_with_mode(
-            &fields,
-            "desktop",
-            "[CHAT_MODE: qa]\noverlay",
-            "",
-            "[USER_MEMORY_CONTEXT]\nmemory",
-            "",
-            "[TEMPORAL_CONTEXT]\nnow",
-        );
-        let mode_at = prompt.find("[CHAT_MODE: qa]").unwrap();
-        let memory_at = prompt.find("[USER_MEMORY_CONTEXT]").unwrap();
-        assert!(mode_at < memory_at);
-        assert!(prompt.contains("SHARED"));
-        assert!(prompt.contains("DESKTOP"));
-    }
-
 }

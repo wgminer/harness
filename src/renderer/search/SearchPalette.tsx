@@ -1,7 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Image as ImageIcon, MessageCircle, Mic, Search, StickyNote } from "../ui/icons";
 import type { SearchResult } from "../../shared/types";
-import { getChatMode } from "../../shared/chatModes";
 import { searchTitleOnly, tokenizeQuery } from "../../shared/conversationSearch";
 import {
   conversationDisplayTitle,
@@ -128,9 +127,9 @@ function plural(n: number, word: string): string {
   return `${n.toLocaleString()} ${word}${n === 1 ? "" : "s"}`;
 }
 
-function conversationItem(r: SearchResult, row: ConversationListRow | undefined): PaletteItem {
+function conversationItem(r: SearchResult): PaletteItem {
   const group = r.kind === "dictation" ? "dictation" : "chat";
-  const meta = [group === "dictation" ? "Dictation" : getChatMode(row?.chatMode).label];
+  const meta = [group === "dictation" ? "Dictation" : "Chat"];
   if (r.titleMatched) meta.push("Title match");
   const snippet = oneLine(r.snippet);
   return {
@@ -152,7 +151,7 @@ function conversationRowItem(row: ConversationListRow): PaletteItem {
     id: row.id,
     title: conversationDisplayTitle(row.title, row.createdAt),
     at: row.createdAt,
-    meta: [group === "dictation" ? "Dictation" : getChatMode(row.chatMode).label],
+    meta: [group === "dictation" ? "Dictation" : "Chat"],
   };
 }
 
@@ -267,9 +266,8 @@ export function SearchPalette({
       note: [],
       image: [],
     };
-    const rowsById = new Map(conversations.map((c) => [c.id, c]));
     for (const r of conversationResults) {
-      const item = conversationItem(r, rowsById.get(r.id));
+      const item = conversationItem(r);
       byGroup[item.group].push(item);
     }
     const notesById = new Map(notes.map((n) => [n.id, n]));

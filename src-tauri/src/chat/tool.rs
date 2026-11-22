@@ -3,13 +3,9 @@ use tokio::sync::oneshot;
 use uuid::Uuid;
 
 use crate::chat::assistant_tools::{execute_assistant_tool, is_assistant_tool_name};
-use crate::coding::{
-    coding_gated_preview, coding_tool_is_gated, coding_tool_name_is, execute_coding_tool,
-    scope_from_meta,
-};
 use crate::customization::{execute_customization_tool, is_customization_tool_name};
 use crate::gmail::{execute_gmail_tool, gated_preview as gmail_gated_preview, is_gated_gmail_tool, is_gmail_tool_name};
-use crate::memory::{get_conversation_coding_scope, ToolCallRecord};
+use crate::memory::ToolCallRecord;
 use crate::openai::{ChatMessageParam, ToolCallParam};
 
 use super::gated_checkpoint::{
@@ -74,7 +70,6 @@ impl ChatController {
         if let Some(pending) = pending {
             let result = run_gated_action(
                 &self.state,
-                &pending.conversation_id,
                 &pending.tool,
                 pending.args,
                 action,
@@ -109,33 +104,10 @@ impl ChatController {
         conversation_id: &str,
         snapshot: Option<GatedTurnSnapshot>,
     ) -> Result<String, String> {
-        let gated_task = matches!(name, "task_delete" | "task_clear_completed" | "task_update");
         let skip_tool_panel_update = should_skip_note_stream_tool_panel(name, &args);
 
         let result = if is_customization_tool_name(name) {
             execute_customization_tool(name, &args)
-        } else if coding_tool_name_is(name) {
-            let scope = load_scope_for_conversation(&self.state, conversation_id).await?;
-            if coding_tool_is_gated(name, &args) {
-                let pending_id = Uuid::new_v4().to_string();
-                let mut pending_payload = coding_gated_preview(&scope, name, &args);
-                if let Some(obj) = pending_payload.as_object_mut() {
-                    obj.insert("pendingId".into(), json!(pending_id));
-                    obj.insert("pending".into(), json!(true));
-                    obj.insert("tool".into(), json!(name));
-                }
-                self.await_gated_approval(
-                    conversation_id,
-                    name,
-                    args,
-                    pending_payload,
-                    &pending_id,
-                    snapshot,
-                )
-                .await
-            } else {
-                execute_coding_tool(&scope, name, args).await
-            }
         } else if is_gmail_tool_name(name) {
             if is_gated_gmail_tool(name) {
                 let pending_id = Uuid::new_v4().to_string();
@@ -158,34 +130,14 @@ impl ChatController {
                 execute_gmail_tool(name, &args).await
             }
         } else if is_assistant_tool_name(name) {
-            if gated_task {
-                let pending_id = Uuid::new_v4().to_string();
-                let pending_payload = json!({
-                    "pending": true,
-                    "tool": name,
-                    "args": args,
-                    "pendingId": pending_id
-                });
-                self.await_gated_approval(
-                    conversation_id,
-                    name,
-                    args,
-                    pending_payload,
-                    &pending_id,
-                    snapshot,
-                )
+            execute_assistant_tool(&self.state, name, args, Some(conversation_id))
                 .await
-            } else {
-                execute_assistant_tool(&self.state, name, args, Some(conversation_id))
-                    .await
-                    .map_err(|e| e.to_string())?
-            }
+                .map_err(|e| e.to_string())?
         } else {
             json!({ "error": format!("Unknown tool: {name}") }).to_string()
         };
 
-        if (is_assistant_tool_name(name) || coding_tool_name_is(name) || is_gmail_tool_name(name))
-            && !skip_tool_panel_update
+        if (is_assistant_tool_name(name) || is_gmail_tool_name(name)) && !skip_tool_panel_update
         {
             let mut payload = tool_record_payload(name, &result)
                 .unwrap_or_else(|| serde_json::from_str::<Value>(&result).unwrap_or_else(|_| json!(result)));
@@ -263,18 +215,12 @@ impl ChatController {
 
 async fn run_gated_action(
     state: &crate::state::AppState,
-    conversation_id: &str,
     tool: &str,
     args: Value,
     action: &str,
 ) -> String {
     if action == "proceed" {
-        if coding_tool_name_is(tool) {
-            match load_scope_for_conversation(state, conversation_id).await {
-                Ok(scope) => execute_coding_tool(&scope, tool, args).await,
-                Err(e) => json!({ "error": e }).to_string(),
-            }
-        } else if is_gmail_tool_name(tool) {
+        if is_gmail_tool_name(tool) {
             execute_gmail_tool(tool, &args).await
         } else {
             execute_assistant_tool(state, tool, args, None)
@@ -289,20 +235,12 @@ async fn run_gated_action(
 /// Payload kept on the conversation's tool-call record, or `None` for tools that are
 /// not recorded. Gmail bodies stay out of saved (and synced) conversations.
 pub(crate) fn tool_record_payload(name: &str, result: &str) -> Option<Value> {
-    let recorded =
-        is_assistant_tool_name(name) || coding_tool_name_is(name) || is_gmail_tool_name(name);
-    if !recorded {
+    if !is_assistant_tool_name(name) && !is_gmail_tool_name(name) {
         return None;
     }
     let mut payload = serde_json::from_str::<Value>(result).unwrap_or_else(|_| json!(result));
     if is_gmail_tool_name(name) {
         crate::gmail::strip_bodies_for_record(&mut payload);
-    }
-    if name == "set_chat_mode" {
-        // The mode instructions are for the model only; the record just needs the mode.
-        if let Some(obj) = payload.as_object_mut() {
-            obj.remove("instructions");
-        }
     }
     Some(payload)
 }
@@ -320,20 +258,6 @@ fn with_pending_id(result: &str, pending_id: &str) -> String {
         "pending": false
     })
     .to_string()
-}
-
-async fn load_scope_for_conversation(
-    state: &crate::state::AppState,
-    conversation_id: &str,
-) -> Result<crate::coding::scope::CodingScope, String> {
-    let meta = get_conversation_coding_scope(state, conversation_id)
-        .await
-        .map_err(|e| e.to_string())?
-        .ok_or_else(|| {
-            "No coding scope set for this conversation. Choose a project folder or Harness UI first."
-                .to_string()
-        })?;
-    scope_from_meta(&meta)
 }
 
 fn should_skip_note_stream_tool_panel(name: &str, args: &Value) -> bool {

@@ -10,13 +10,13 @@ describe("normalizeUiSession", () => {
   it("keeps known views and trims ids", () => {
     expect(
       normalizeUiSession({
-        view: "tasks",
+        view: "notes",
         conversationId: "  abc  ",
         notesOpenNoteId: "note-1",
         setupNoticeDismissed: true,
       })
     ).toEqual({
-      view: "tasks",
+      view: "notes",
       conversationId: "abc",
       notesOpenNoteId: "note-1",
       imagesOpenImageId: null,

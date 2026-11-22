@@ -33,6 +33,6 @@ describe("assembleBrowserSystemPrompt", () => {
     const assembled = assembleBrowserSystemPrompt({ store, platform: "desktop" });
     expect(assembled.staticPrompt).toContain(assembled.platformOverlay);
     expect(assembled.systemPrompt).toContain("[TEMPORAL_CONTEXT]");
-    expect(assembled.chatMode).toBe("chat");
+    expect(assembled.systemPrompt).not.toContain("[USER_MEMORY_CONTEXT]");
   });
 });

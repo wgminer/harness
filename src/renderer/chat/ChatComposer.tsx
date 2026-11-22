@@ -5,31 +5,24 @@ import {
   useRef,
   useState,
   type MutableRefObject,
-  type ReactNode,
 } from "react";
 import {
   Loader2,
-  X,
   FileAudio,
   ArrowUp,
   Plus,
-  FolderCode,
   FileText,
   NotebookText,
-  FolderOpen,
   Paperclip,
-  AppWindow,
   SquareTerminal,
 } from "../ui/icons";
-import type { CodingScopeMeta } from "../../shared/desktopAPI";
 import type { VoiceState } from "./chatHelpers";
-import { QaChoicePanel } from "./QaChoicePanel";
 import {
   fileFromAudioPath,
   isAudioAttachFile,
   isAudioAttachPath,
 } from "../recording/audioAttach";
-import { Menu, MenuCheckItem, MenuItem, MenuSeparator } from "../ui/Menu";
+import { Menu, MenuItem, MenuSeparator } from "../ui/Menu";
 import { AttachmentCard } from "./AttachmentCard";
 import { attachRejectedMessage, fileExtensionLabel, readTextAttachment } from "./fileAttach";
 import { useTypedPlaceholder } from "./useTypedPlaceholder";
@@ -43,21 +36,8 @@ import {
   type PastedTextBlock,
 } from "./pastedText";
 
-function codingScopeLabel(scope: CodingScopeMeta): string {
-  if (scope.kind === "self") return "Harness UI";
-  const parts = scope.root.replace(/\\/g, "/").split("/").filter(Boolean);
-  return parts[parts.length - 1] || scope.root;
-}
-
 /** Dropped text files read through the backend share the composer's text attach cap. */
 const MAX_DROP_TEXT_CHARS = 512 * 1024;
-
-/** Parent folder of a project root, home-relative, e.g. "~/Projects". */
-function codingScopeParent(root: string): string {
-  const parts = root.replace(/\\/g, "/").replace(/\/+$/, "").split("/");
-  parts.pop();
-  return parts.join("/").replace(/^\/(Users|home)\/[^/]+/, "~") || "/";
-}
 
 interface ChatComposerProps {
   input: string;
@@ -89,22 +69,9 @@ interface ChatComposerProps {
   focusComposerNonce?: number;
   inputRef?: MutableRefObject<HTMLTextAreaElement | null>;
   placeholder?: string;
-  modeControl?: ReactNode;
-  /** Q&A stacked choices shown above the textarea when present. */
-  qaChoices?: string[];
-  /** Animate the chooser open. Used after a turn, not when opening a thread. */
-  qaChoicesArrive?: boolean;
-  onQaChoiceSelect?: (label: string) => void;
-  codingScope?: CodingScopeMeta | null;
-  selfScopeAvailable?: boolean;
-  onPickProjectFolder?: () => Promise<void> | void;
-  onUseSelfScope?: () => Promise<void> | void;
-  onClearCodingScope?: () => Promise<void> | void;
   terminalOpen?: boolean;
   /** Show or hide this conversation's terminal; absent before the conversation exists. */
   onToggleTerminal?: () => void;
-  /** Shift+Tab in the composer cycles chat modes. */
-  onCycleMode?: () => void;
   /**
    * `inline` keeps the textarea and compact controls on one row until the draft
    * outgrows a single line, then grows into the stacked layout. `stacked` always
@@ -147,18 +114,8 @@ export function ChatComposer({
   focusComposerNonce,
   inputRef: externalInputRef,
   placeholder = "Write a message…",
-  modeControl,
-  qaChoices,
-  qaChoicesArrive,
-  onQaChoiceSelect,
-  codingScope = null,
-  selfScopeAvailable = false,
-  onPickProjectFolder,
-  onUseSelfScope,
-  onClearCodingScope,
   terminalOpen = false,
   onToggleTerminal,
-  onCycleMode,
   layout = "inline",
 }: ChatComposerProps) {
   const inputRef = useRef<HTMLTextAreaElement | null>(null) as MutableRefObject<HTMLTextAreaElement | null>;
@@ -170,7 +127,6 @@ export function ChatComposer({
   const attachDisabledRef = useRef(false);
   const [dropTargetActive, setDropTargetActive] = useState(false);
   const [plusOpen, setPlusOpen] = useState(false);
-  const [plusBusy, setPlusBusy] = useState(false);
   const typedPlaceholder = useTypedPlaceholder(placeholder);
   const [expanded, setExpanded] = useState(false);
   const expandedAtLengthRef = useRef(0);
@@ -334,19 +290,6 @@ export function ChatComposer({
     };
   }, [clearDropTarget, attachPaths]);
 
-  const runPlusAction = async (fn: () => Promise<void> | void) => {
-    if (plusBusy || attachDisabled) return;
-    setPlusBusy(true);
-    try {
-      await fn();
-      setPlusOpen(false);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setPlusBusy(false);
-    }
-  };
-
   return (
     <>
       {voiceError && (
@@ -358,12 +301,6 @@ export function ChatComposer({
       <div
         ref={innerRef}
         className={`chat-composer-inner${inline ? " chat-composer-inner--inline" : ""}${dropTargetActive ? " chat-composer-inner--drop-target" : ""}`}
-        onKeyDown={(e) => {
-          if (e.key === "Tab" && e.shiftKey && onCycleMode && !e.altKey && !e.metaKey && !e.ctrlKey) {
-            e.preventDefault();
-            if (!sending) onCycleMode();
-          }
-        }}
         onDragEnter={(e) => {
           if (attachDisabled) return;
           if (![...e.dataTransfer.types].includes("Files")) return;
@@ -405,27 +342,6 @@ export function ChatComposer({
             void attachFiles(picked);
           }}
         />
-        {codingScope ? (
-          <div className="chat-scope-row">
-            <div className="chat-scope-pill" title={codingScope.root} data-testid="chat-coding-scope">
-              <FolderCode size={12} strokeWidth={1.75} aria-hidden />
-              <span className="chat-scope-pill__label">{codingScopeLabel(codingScope)}</span>
-              {codingScope.kind === "project" ? (
-                <span className="chat-scope-pill__path">{codingScopeParent(codingScope.root)}</span>
-              ) : null}
-              <button
-                type="button"
-                className="chat-scope-pill__dismiss"
-                onClick={() => void onClearCodingScope?.()}
-                disabled={sending}
-                aria-label="Clear workspace"
-                title="Clear workspace"
-              >
-                <X size={12} strokeWidth={1.75} />
-              </button>
-            </div>
-          </div>
-        ) : null}
         {(attachedAudioName || pastedBlocks.length > 0) && (
           <div className="chat-attachment-strip">
             {attachedAudioName ? (
@@ -481,14 +397,6 @@ export function ChatComposer({
             })}
           </div>
         )}
-        {qaChoices && qaChoices.length >= 2 && onQaChoiceSelect ? (
-          <QaChoicePanel
-            options={qaChoices}
-            onSelect={onQaChoiceSelect}
-            disabled={sending}
-            arrive={qaChoicesArrive}
-          />
-        ) : null}
         <div className="chat-composer-row">
           <div className={`chat-input-wrap${voiceState === "recording" ? " chat-input-wrap--recording" : ""}`}>
             <textarea
@@ -525,11 +433,11 @@ export function ChatComposer({
               <button
                 ref={plusRef}
                 type="button"
-                className={`btn btn-icon chat-pane-btn chat-pane-btn--icon voice-btn${codingScope ? " coding-scope-plus--active" : ""}`}
+                className="btn btn-icon chat-pane-btn chat-pane-btn--icon voice-btn"
                 onClick={() => setPlusOpen((v) => !v)}
-                disabled={attachDisabled || plusBusy}
-                title="Add files or set a project folder"
-                aria-label="Add files or set a project folder"
+                disabled={attachDisabled}
+                title="Add files"
+                aria-label="Add files"
                 aria-haspopup="menu"
                 aria-expanded={plusOpen}
               >
@@ -542,7 +450,7 @@ export function ChatComposer({
               anchorRef={plusRef}
               placement="bottom-end"
               gap={8}
-              label="Add files or set a project folder"
+              label="Add files"
             >
               <MenuItem
                 icon={<Paperclip size={14} strokeWidth={1.75} />}
@@ -550,35 +458,6 @@ export function ChatComposer({
               >
                 Add files…
               </MenuItem>
-              <MenuSeparator />
-              <MenuItem
-                icon={<FolderOpen size={14} strokeWidth={1.75} />}
-                trailing={codingScope?.kind === "project" ? codingScopeLabel(codingScope) : undefined}
-                keepOpen
-                onSelect={() => void runPlusAction(async () => onPickProjectFolder?.())}
-              >
-                Project folder…
-              </MenuItem>
-              {selfScopeAvailable ? (
-                <MenuCheckItem
-                  icon={<AppWindow size={14} strokeWidth={1.75} />}
-                  kind="checkbox"
-                  checked={codingScope?.kind === "self"}
-                  onSelect={() => void runPlusAction(async () => onUseSelfScope?.())}
-                  onClose={() => {}}
-                >
-                  Harness UI
-                </MenuCheckItem>
-              ) : null}
-              {codingScope ? (
-                <MenuItem
-                  icon={<X size={14} strokeWidth={1.75} />}
-                  keepOpen
-                  onSelect={() => void runPlusAction(async () => onClearCodingScope?.())}
-                >
-                  Clear workspace
-                </MenuItem>
-              ) : null}
               {onToggleTerminal ? (
                 <>
                   <MenuSeparator />
@@ -603,7 +482,6 @@ export function ChatComposer({
               showWave={false}
               buttonClassName="chat-pane-btn chat-pane-btn--icon"
             />
-            {modeControl}
             {sending ? (
               <button
                 type="button"

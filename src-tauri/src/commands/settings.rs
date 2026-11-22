@@ -44,8 +44,7 @@ pub async fn settings_set(
 pub async fn settings_get_system_prompt_preview(
     chat: State<'_, ChatController>,
     platform: String,
-    chat_mode: Option<String>,
 ) -> Result<crate::chat::system_prompt::SystemPromptPreview, String> {
-    chat.get_system_prompt_preview(&platform, chat_mode.as_deref())
+    chat.get_system_prompt_preview(&platform)
         .await
 }

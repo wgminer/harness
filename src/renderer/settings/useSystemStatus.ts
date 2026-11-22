@@ -19,7 +19,6 @@ export interface UsageStats {
   recordings: number | null;
   audioMs: number | null;
   notes: number | null;
-  openTasks: number | null;
   images: number | null;
 }
 
@@ -30,7 +29,6 @@ export interface SystemStatus {
   accessibilityTrusted: boolean | null;
   engine: TranscriptionEngineStatus["state"] | null;
   sync: SyncStatus | null;
-  memoryCount: number | null;
   usage: UsageStats;
 }
 
@@ -41,7 +39,6 @@ const EMPTY_USAGE: UsageStats = {
   recordings: null,
   audioMs: null,
   notes: null,
-  openTasks: null,
   images: null,
 };
 
@@ -52,7 +49,6 @@ const EMPTY_STATUS: SystemStatus = {
   accessibilityTrusted: null,
   engine: null,
   sync: null,
-  memoryCount: null,
   usage: EMPTY_USAGE,
 };
 
@@ -106,7 +102,6 @@ export function useSystemStatus({ engine, isMac }: { engine: TranscriptionEngine
       patch({ sync: data.sync });
       patchUsage({ conversations: data.conversationsCount });
     });
-    settle(api.memory.getUserMemory(), (memory) => patch({ memoryCount: Object.keys(memory).length }));
     settle(api.memory.listConversations(), (list) => {
       const since = Date.now() - WEEK_MS;
       patchUsage({ conversationsThisWeek: list.filter((c) => c.createdAt >= since).length });
@@ -114,11 +109,6 @@ export function useSystemStatus({ engine, isMac }: { engine: TranscriptionEngine
     settle(api.recording.wordsDictated(), (wordsDictated) => patchUsage({ wordsDictated }));
     settle(api.recording.archiveStats(), (s) => patchUsage({ recordings: s.fileCount, audioMs: s.durationMs }));
     settle(api.notes.list(), (notes) => patchUsage({ notes: notes.length }));
-    settle(api.tasks.list(), (payload) =>
-      patchUsage({
-        openTasks: payload.tasks.filter((t) => t.status === "pending" || t.status === "in_progress").length,
-      }),
-    );
     settle(api.images.list(), (images) => patchUsage({ images: images.length }));
 
     const unsubSync = api.sync.onChanged(() => {

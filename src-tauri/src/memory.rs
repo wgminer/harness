@@ -1,6 +1,4 @@
 pub mod chat_import;
-pub mod distill;
-pub mod llm_context_import;
 pub mod recent;
 pub mod search;
 pub mod title;
@@ -23,11 +21,9 @@ use crate::storage::{
     file_exists, read_json_array_file, read_json_object_file, write_json_pretty, JsonWriteStyle,
 };
 
-pub const TASKS_FILE: &str = "tasks.json";
 pub const CLIPPINGS_FILE: &str = "clippings.json";
 
 const CONVERSATIONS_FILE: &str = "conversations.json";
-const USER_MEMORY_FILE: &str = "user_memory.json";
 
 pub use crate::memory::search::{MemorySearchHit, SearchResult, SearchResultKind};
 
@@ -67,12 +63,12 @@ pub struct ConversationMeta {
     pub has_assistant_reply: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub has_messages: Option<bool>,
-    /// Desktop cognitive mode (`chat` | `decide` | `write` | `refine`). Omitted = chat.
+    /// Mode from the retired Grill feature; kept so old files round-trip unchanged.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub chat_mode: Option<String>,
-    /// Optional coding agent scope (`project` folder or Harness self).
+    /// Scope from the retired coding agent; kept so old files round-trip unchanged.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub coding_scope: Option<crate::coding::scope::CodingScopeMeta>,
+    pub coding_scope: Option<serde_json::Value>,
     /// Dictation reply-strip action (`run` | Summarize | Distill | Breakdown | Clarify).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub dictation_reply_action: Option<String>,
@@ -140,10 +136,6 @@ pub struct ConversationSummary {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub has_messages: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub chat_mode: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub coding_scope: Option<crate::coding::scope::CodingScopeMeta>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub dictation_reply_action: Option<String>,
 }
 
@@ -181,10 +173,6 @@ fn conversations_path(memory_dir: &Path) -> PathBuf {
 pub fn get_messages_path_in(memory_dir: &Path, conversation_id: &str) -> PathBuf {
     let safe = sanitize_conversation_id(conversation_id);
     messages_file_in(memory_dir, &safe)
-}
-
-fn user_memory_path(memory_dir: &Path) -> PathBuf {
-    memory_dir.join(USER_MEMORY_FILE)
 }
 
 pub fn format_voice_dictation_title() -> String {
@@ -237,46 +225,6 @@ pub async fn pop_last_user_message(
     let content = messages.pop().unwrap().content;
     save_messages_in(state, &memory_dir, conversation_id, &messages).await?;
     Ok(Some(content))
-}
-
-pub async fn get_user_memory_in(
-    _state: &AppState,
-    memory_dir: &Path,
-) -> Result<HashMap<String, String>, std::io::Error> {
-    let path = user_memory_path(memory_dir);
-    if !file_exists(&path).await {
-        return Ok(HashMap::new());
-    }
-    let parsed = read_json_object_file(&path).await;
-    let mut out = HashMap::new();
-    if let Some(obj) = parsed.value.as_object() {
-        for (key, value) in obj {
-            if let Some(text) = value.as_str() {
-                out.insert(key.clone(), text.to_string());
-            }
-        }
-    }
-    Ok(out)
-}
-
-pub async fn set_user_memory_in(
-    state: &AppState,
-    memory_dir: &Path,
-    key: &str,
-    value: &str,
-) -> Result<(), std::io::Error> {
-    let mut mem = get_user_memory_in(state, memory_dir).await?;
-    mem.insert(key.to_string(), value.to_string());
-    let path = user_memory_path(memory_dir);
-    let json_value = serde_json::to_value(&mem).unwrap_or_else(|_| json!({}));
-    write_json_pretty(
-        &state.write_chains,
-        &path,
-        &json_value,
-        JsonWriteStyle::Canonical,
-        "{}",
-    )
-    .await
 }
 
 async fn load_conversations_map(
@@ -341,21 +289,8 @@ async fn save_messages_in(
 }
 
 pub async fn create_conversation(state: &AppState) -> Result<String, std::io::Error> {
-    create_conversation_with_mode(state, None).await
-}
-
-pub async fn create_conversation_with_mode(
-    state: &AppState,
-    chat_mode: Option<&str>,
-) -> Result<String, std::io::Error> {
     let memory_dir = get_memory_dir();
     let id = generate_id("conv");
-    let mode = crate::chat::modes::ChatMode::parse(chat_mode);
-    let chat_mode_field = if mode == crate::chat::modes::ChatMode::Chat {
-        None
-    } else {
-        Some(mode.as_str().to_string())
-    };
     let mut conv = load_conversations_map(state, &memory_dir).await;
     conv.insert(
         id.clone(),
@@ -370,7 +305,7 @@ pub async fn create_conversation_with_mode(
             session_kind: Some(ConversationSessionKind::Chat),
             has_assistant_reply: None,
             has_messages: None,
-            chat_mode: chat_mode_field,
+            chat_mode: None,
             coding_scope: None,
             dictation_reply_action: None,
         },
@@ -378,68 +313,6 @@ pub async fn create_conversation_with_mode(
     save_conversations_map(state, &memory_dir, &conv).await?;
     save_messages_in(state, &memory_dir, &id, &[]).await?;
     Ok(id)
-}
-
-pub async fn set_conversation_chat_mode(
-    state: &AppState,
-    conversation_id: &str,
-    chat_mode: &str,
-) -> Result<(), std::io::Error> {
-    let mode = crate::chat::modes::ChatMode::parse(Some(chat_mode));
-    let value = if mode == crate::chat::modes::ChatMode::Chat {
-        // Store None for default chat — clear by writing None via patch sentinel.
-        None
-    } else {
-        Some(mode.as_str().to_string())
-    };
-    patch_conversation_meta(
-        state,
-        conversation_id,
-        ConversationMetaPatch {
-            chat_mode: Some(ChatModePatch::Set(value)),
-            ..Default::default()
-        },
-    )
-    .await
-}
-
-pub async fn get_conversation_chat_mode(
-    state: &AppState,
-    conversation_id: &str,
-) -> Result<crate::chat::modes::ChatMode, std::io::Error> {
-    let memory_dir = get_memory_dir();
-    let conv = load_conversations_map(state, &memory_dir).await;
-    Ok(crate::chat::modes::ChatMode::parse(
-        conv.get(conversation_id)
-            .and_then(|m| m.chat_mode.as_deref()),
-    ))
-}
-
-pub async fn set_conversation_coding_scope(
-    state: &AppState,
-    conversation_id: &str,
-    coding_scope: Option<crate::coding::scope::CodingScopeMeta>,
-) -> Result<(), std::io::Error> {
-    patch_conversation_meta(
-        state,
-        conversation_id,
-        ConversationMetaPatch {
-            coding_scope: Some(CodingScopePatch::Set(coding_scope)),
-            ..Default::default()
-        },
-    )
-    .await
-}
-
-pub async fn get_conversation_coding_scope(
-    state: &AppState,
-    conversation_id: &str,
-) -> Result<Option<crate::coding::scope::CodingScopeMeta>, std::io::Error> {
-    let memory_dir = get_memory_dir();
-    let conv = load_conversations_map(state, &memory_dir).await;
-    Ok(conv
-        .get(conversation_id)
-        .and_then(|m| m.coding_scope.clone()))
 }
 
 /// One message inside a ChatGPT / Claude import batch.
@@ -579,8 +452,6 @@ pub async fn get_conversation(
         session_kind: c.session_kind,
         has_assistant_reply: c.has_assistant_reply,
         has_messages: c.has_messages,
-        chat_mode: c.chat_mode.clone(),
-        coding_scope: c.coding_scope.clone(),
         dictation_reply_action: c.dictation_reply_action.clone(),
     }))
 }
@@ -597,8 +468,6 @@ pub async fn list_conversations(state: &AppState) -> Result<Vec<ConversationSumm
             session_kind: c.session_kind,
             has_assistant_reply: c.has_assistant_reply,
             has_messages: c.has_messages,
-            chat_mode: c.chat_mode,
-            coding_scope: c.coding_scope,
             dictation_reply_action: c.dictation_reply_action,
         })
         .collect();
@@ -685,47 +554,6 @@ pub async fn delete_conversation(state: &AppState, conversation_id: &str) -> Res
         tokio::fs::remove_file(messages_path).await?;
     }
     crate::recording::dictation_index::unlink(conversation_id);
-    Ok(())
-}
-
-pub async fn get_user_memory(state: &AppState) -> Result<HashMap<String, String>, std::io::Error> {
-    get_user_memory_in(state, &get_memory_dir()).await
-}
-
-pub async fn set_user_memory(
-    state: &AppState,
-    key: &str,
-    value: &str,
-) -> Result<(), std::io::Error> {
-    set_user_memory_in(state, &get_memory_dir(), key, value).await
-}
-
-pub async fn delete_user_memory_key(state: &AppState, key: &str) -> Result<(), std::io::Error> {
-    let trimmed = key.trim();
-    if trimmed.is_empty() {
-        return Ok(());
-    }
-    let memory_dir = get_memory_dir();
-    let mut mem = get_user_memory(state).await?;
-    if mem.remove(trimmed).is_none() {
-        return Ok(());
-    }
-    let path = user_memory_path(&memory_dir);
-    if mem.is_empty() {
-        if file_exists(&path).await {
-            tokio::fs::remove_file(path).await?;
-        }
-    } else {
-        let json_value = serde_json::to_value(&mem).unwrap_or_else(|_| json!({}));
-        write_json_pretty(
-            &state.write_chains,
-            &path,
-            &json_value,
-            JsonWriteStyle::Canonical,
-            "{}",
-        )
-        .await?;
-    }
     Ok(())
 }
 
@@ -967,17 +795,7 @@ struct ConversationMetaPatch {
     session_kind: Option<ConversationSessionKind>,
     has_assistant_reply: Option<bool>,
     has_messages: Option<bool>,
-    chat_mode: Option<ChatModePatch>,
-    coding_scope: Option<CodingScopePatch>,
     dictation_reply_action: Option<String>,
-}
-
-enum ChatModePatch {
-    Set(Option<String>),
-}
-
-enum CodingScopePatch {
-    Set(Option<crate::coding::scope::CodingScopeMeta>),
 }
 
 async fn patch_conversation_meta(
@@ -1004,12 +822,6 @@ async fn patch_conversation_meta(
     }
     if let Some(has_messages) = patch.has_messages {
         meta.has_messages = Some(has_messages);
-    }
-    if let Some(ChatModePatch::Set(chat_mode)) = patch.chat_mode {
-        meta.chat_mode = chat_mode;
-    }
-    if let Some(CodingScopePatch::Set(coding_scope)) = patch.coding_scope {
-        meta.coding_scope = coding_scope;
     }
     if let Some(dictation_reply_action) = patch.dictation_reply_action {
         meta.dictation_reply_action = Some(dictation_reply_action);

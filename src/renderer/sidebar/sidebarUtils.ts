@@ -8,7 +8,6 @@ export type Conversation = ConversationListRow;
 export type View =
   | "chat"
   | "settings"
-  | "tasks"
   | "notes"
   | "images"
   | "dev-chat"

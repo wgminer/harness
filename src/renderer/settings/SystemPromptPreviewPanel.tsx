@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { ChevronRight } from "../ui/icons";
 import type { SystemPromptPreview } from "../../shared/types";
-import { CHAT_MODES, DEFAULT_CHAT_MODE, type ChatModeId } from "../../shared/chatModes";
 import { SettingsHint } from "./SettingsHint";
 
 type PreviewPlatform = "desktop" | "ios";
 
-type LayerKind = "shared" | "platform" | "mode" | "memory" | "recent" | "temporal";
+type LayerKind = "shared" | "platform" | "recent" | "temporal";
 
 interface PromptLayer {
   id: LayerKind;
@@ -106,7 +105,6 @@ function PromptLayerCard({
 /** Layered system prompt preview; the body of the Data tab's disclosure. */
 export function SystemPromptPreviewPanel() {
   const [platform, setPlatform] = useState<PreviewPlatform>("desktop");
-  const [previewMode, setPreviewMode] = useState<ChatModeId>(DEFAULT_CHAT_MODE);
   const [preview, setPreview] = useState<SystemPromptPreview | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -117,15 +115,12 @@ export function SystemPromptPreviewPanel() {
   const toolsPanelId = useId();
   const toolsHeadingId = useId();
 
-  const loadPreview = useCallback(async (nextPlatform: PreviewPlatform, nextMode: ChatModeId) => {
+  const loadPreview = useCallback(async (nextPlatform: PreviewPlatform) => {
     if (!window.harness?.settings?.getSystemPromptPreview) return;
     setLoading(true);
     setError(null);
     try {
-      const result = await window.harness.settings.getSystemPromptPreview(
-        nextPlatform,
-        nextPlatform === "desktop" ? nextMode : undefined,
-      );
+      const result = await window.harness.settings.getSystemPromptPreview(nextPlatform);
       setPreview(result);
     } catch (e) {
       setPreview(null);
@@ -136,8 +131,8 @@ export function SystemPromptPreviewPanel() {
   }, []);
 
   useEffect(() => {
-    void loadPreview(platform, previewMode);
-  }, [loadPreview, platform, previewMode]);
+    void loadPreview(platform);
+  }, [loadPreview, platform]);
 
   const layers = useMemo((): PromptLayer[] => {
     if (!preview) return [];
@@ -154,23 +149,6 @@ export function SystemPromptPreviewPanel() {
         title: `${platformLabel} overlay`,
         body: preview.platformOverlay,
         optional: false,
-      },
-      {
-        id: "mode",
-        title: "Chat mode",
-        body: preview.modeOverlay ?? "",
-        optional: true,
-        meta: preview.chatMode && preview.chatMode !== "chat" ? preview.chatMode : undefined,
-      },
-      {
-        id: "memory",
-        title: "Memory",
-        body: preview.memoryBlock,
-        optional: true,
-        meta:
-          preview.selectedMemories.length > 0
-            ? `${preview.selectedMemories.length} ${preview.selectedMemories.length === 1 ? "memory" : "memories"}`
-            : undefined,
       },
       {
         id: "recent",
@@ -229,32 +207,6 @@ export function SystemPromptPreviewPanel() {
           </div>
         </div>
 
-        {platform === "desktop" ? (
-          <div className="settings-prompt-preview-controls__group settings-prompt-preview-controls__group--mode">
-            <span className="settings-prompt-preview-controls__label" id="settings-prompt-mode-label">
-              Mode
-            </span>
-            <div
-              className="settings-system-prompt-toggle"
-              role="tablist"
-              aria-labelledby="settings-prompt-mode-label"
-            >
-              {CHAT_MODES.map((mode) => (
-                <button
-                  key={mode.id}
-                  type="button"
-                  role="tab"
-                  className={`settings-system-prompt-toggle__btn${previewMode === mode.id ? " settings-system-prompt-toggle__btn--active" : ""}`}
-                  aria-selected={previewMode === mode.id}
-                  data-testid={`settings-system-prompt-mode-${mode.id}`}
-                  onClick={() => setPreviewMode(mode.id)}
-                >
-                  {mode.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        ) : null}
       </div>
 
       {loading && <SettingsHint flush>Loading preview…</SettingsHint>}

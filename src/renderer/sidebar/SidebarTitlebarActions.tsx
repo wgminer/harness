@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  CheckLine,
   Circle,
   Image as ImageIcon,
   Plus,
   Settings2 as SettingsIcon,
   StickyNote,
-  type GridIconComponent,
 } from "../ui/icons";
 import { SETTINGS_PAGE_TITLE } from "../../shared/settingsPage";
 import { sidebarSyncStatusTooltip } from "../../shared/sync";
@@ -15,17 +13,13 @@ import { Menu, MenuItem } from "../ui/Menu";
 import type { View } from "./sidebarUtils";
 
 interface SidebarTitlebarActionsProps {
-  view: View;
-  onViewChange: (v: View) => void;
   onNewChat: () => void;
   onNewNote: () => void;
   onNewImage: () => void;
 }
 
-/** New menu plus Tasks, drawn in the titlebar above the sidebar. */
+/** New menu, drawn in the titlebar above the sidebar. */
 export function SidebarTitlebarActions({
-  view,
-  onViewChange,
   onNewChat,
   onNewNote,
   onNewImage,
@@ -39,20 +33,6 @@ export function SidebarTitlebarActions({
     { label: "New note", Icon: StickyNote, shortcut: `⇧${modKey}N`, testId: "sidebar-new-note", run: onNewNote },
     { label: "New image", Icon: ImageIcon, shortcut: `⇧${modKey}I`, testId: "sidebar-new-image", run: onNewImage },
   ];
-
-  const renderNavButton = (target: View, label: string, Icon: GridIconComponent, testId: string) => (
-    <button
-      type="button"
-      className={`app-titlebar__action${view === target ? " app-titlebar__action--active" : ""}`}
-      onClick={() => onViewChange(target)}
-      aria-label={label}
-      aria-pressed={view === target}
-      title={label}
-      data-testid={testId}
-    >
-      <Icon size={16} strokeWidth={1.75} aria-hidden />
-    </button>
-  );
 
   return (
     <div className="app-titlebar__sidebar-actions" data-tauri-drag-region={false}>
@@ -85,7 +65,6 @@ export function SidebarTitlebarActions({
           ))}
         </Menu>
       </div>
-      {renderNavButton("tasks", "Tasks", CheckLine, "library-tasks")}
     </div>
   );
 }

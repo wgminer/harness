@@ -19,7 +19,7 @@ export type GlobalHotkeyActions = {
     recordingPath?: string | null,
     needsAccessibility?: boolean,
   ) => void;
-  setView: (view: "chat" | "notes" | "tasks") => void;
+  setView: (view: "chat" | "notes") => void;
   setConversationId: (id: string | null) => void;
   setFocusComposerNonce: (updater: (n: number) => number) => void;
   setPendingHotkeyText: (text: string | null) => void;
@@ -50,7 +50,6 @@ export function wireGlobalHotkeyActions(next: GlobalHotkeyActions | null): void 
       isLandingCurrent,
       showLanding,
       deliverPending: (landing, text) => {
-        if (landing.surface === "tasks") return false;
         deliverToLanding(landing, text);
         return true;
       },
@@ -87,7 +86,6 @@ function isLandingCurrent(landing: TakeLanding): boolean {
   if (landing.surface === "note") {
     return actions?.getView() === "notes" && actions.getActiveNoteId() === landing.noteId;
   }
-  if (landing.surface === "tasks") return actions?.getView() === "tasks";
   return actions?.getView() === "chat" && actions.getConversationId() === landing.conversationId;
 }
 
@@ -96,10 +94,6 @@ function showLanding(landing: TakeLanding): void {
   if (landing.surface === "note") {
     actions?.setView("notes");
     actions?.setActiveNoteId(landing.noteId);
-    return;
-  }
-  if (landing.surface === "tasks") {
-    actions?.setView("tasks");
     return;
   }
   actions?.setView("chat");

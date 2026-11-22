@@ -14,8 +14,7 @@ const MAX_RECORDING_MS = 5 * 60 * 1000;
 /** Where a take's transcript lands; pinned when the take starts. */
 export type TakeLanding =
   | { surface: "note"; noteId: string }
-  | { surface: "chat"; conversationId: string | null }
-  | { surface: "tasks" };
+  | { surface: "chat"; conversationId: string | null };
 
 export type DictationTake = {
   /** `mic`: in-app capture in the renderer. `fn`: native capture from the global Fn hotkey. */
@@ -51,8 +50,7 @@ export type TakeHost = {
 
 export function landingKey(landing: TakeLanding): string {
   if (landing.surface === "note") return `note:${landing.noteId}`;
-  if (landing.surface === "chat") return `chat:${landing.conversationId ?? ""}`;
-  return landing.surface;
+  return `chat:${landing.conversationId ?? ""}`;
 }
 
 let take: DictationTake | null = null;

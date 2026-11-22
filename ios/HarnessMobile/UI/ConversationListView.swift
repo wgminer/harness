@@ -69,15 +69,6 @@ struct ConversationListView: View {
         .navigationTitle("Harness")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                NavigationLink {
-                    TasksListView(app: app)
-                } label: {
-                    Image(systemName: "checklist")
-                        .foregroundStyle(HarnessPalette.textMuted)
-                }
-                .accessibilityLabel("Tasks")
-            }
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     showComposeSheet = true
@@ -292,7 +283,7 @@ private struct ConversationRow: View {
 
 #Preview("With conversations") {
     PreviewNavigationRoot {
-        ConversationListView(app: PreviewSupport.populatedApp(withTasks: true)) { _ in }
+        ConversationListView(app: PreviewSupport.populatedApp()) { _ in }
     }
 }
 

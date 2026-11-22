@@ -29,16 +29,12 @@ struct SystemPromptSettings: Equatable {
     }
 
     func assembledSystemPrompt(
-        memoryBlock: String,
         recentConversationsBlock: String,
         temporalContext: String,
         platform: Platform = .ios,
         includeWebSearch: Bool = false
     ) -> String {
         var system = staticPrompt(for: platform, includeWebSearch: includeWebSearch)
-        if !memoryBlock.isEmpty {
-            system += "\n\n" + memoryBlock
-        }
         if !recentConversationsBlock.isEmpty {
             system += "\n\n" + recentConversationsBlock
         }

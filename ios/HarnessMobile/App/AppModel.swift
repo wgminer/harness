@@ -96,7 +96,6 @@ final class AppModel: ObservableObject {
 
     let localDataDir: URL
     let store: ConversationStore
-    let tasksStore: TasksStore
     let syncEngine: SyncEngine
     let chatService: ChatService
     let dictationService: DictationService
@@ -112,9 +111,8 @@ final class AppModel: ObservableObject {
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         localDataDir = docs.appendingPathComponent(localDataSubpath, isDirectory: true)
         store = ConversationStore(localDataDir: localDataDir)
-        tasksStore = TasksStore(localDataDir: localDataDir)
         syncEngine = SyncEngine(localDataDir: localDataDir)
-        chatService = ChatService(store: store, tasksStore: tasksStore)
+        chatService = ChatService(store: store)
         dictationService = DictationService(localDataDir: localDataDir)
         recordingSession = RecordingSessionManager()
         syncEngine.store = store
@@ -144,7 +142,6 @@ final class AppModel: ObservableObject {
             self?.scheduleSyncAfterLocalChange()
         }
         store.onContentChanged = onLocalContentChanged
-        tasksStore.onContentChanged = onLocalContentChanged
     }
 
     func scheduleSyncAfterLocalChange() {
@@ -345,7 +342,6 @@ final class AppModel: ObservableObject {
                 try ConversationStore.bootstrapSidebar(localDataDir: dir, pruningEmpty: true)
             }.value
             store.applyBootstrapConversations(sidebar.conversations)
-            try tasksStore.reload()
         } catch {
             syncStatus = SyncStatusSnapshot(
                 kind: .error,
@@ -452,8 +448,7 @@ final class AppModel: ObservableObject {
             applyOutcome(outcome)
             if outcome.localDataChanged {
                 try await store.reloadAsync()
-                try tasksStore.reload()
-                if let after = try? await store.snapshotConversationsAsync() {
+                    if let after = try? await store.snapshotConversationsAsync() {
                     store.recentlyPulled.mark(
                         SyncChangeSummary.changedConversationIds(before: beforePull, after: after)
                     )
@@ -465,7 +460,6 @@ final class AppModel: ObservableObject {
         } catch {
             applyError(error)
             try? await store.reloadAsync()
-            try? tasksStore.reload()
             await store.refreshPendingSyncState()
             chatService.refreshClient()
         }

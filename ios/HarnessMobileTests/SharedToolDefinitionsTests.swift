@@ -11,7 +11,7 @@ final class SharedToolDefinitionsTests: XCTestCase {
 
     func testContainsAllIosSupportedToolNames() {
         let names = toolNames(from: SharedToolDefinitions.all)
-        let expected = TaskToolDefinitions.toolNames.union(ChatToolDefinitions.toolNames)
+        let expected = ChatToolDefinitions.toolNames
         for name in expected {
             XCTAssertTrue(names.contains(name), "shared tools.json is missing iOS-used tool: \(name)")
         }
@@ -19,7 +19,7 @@ final class SharedToolDefinitionsTests: XCTestCase {
 
     func testContainsDesktopOnlyToolNames() {
         let names = toolNames(from: SharedToolDefinitions.all)
-        for name in ["set_layout", "set_chat_mode",
+        for name in ["set_layout",
                      "note_list", "note_create", "note_read", "note_save", "note_delete"] {
             XCTAssertTrue(names.contains(name), "shared tools.json is missing desktop-only tool: \(name)")
         }
@@ -33,9 +33,11 @@ final class SharedToolDefinitionsTests: XCTestCase {
         XCTAssertEqual(toolNames(from: filtered), ["get_datetime", "web_search"])
     }
 
-    func testTaskToolDefinitionsMatchesSharedSchema() {
-        let names = toolNames(from: TaskToolDefinitions.openAITools)
-        XCTAssertEqual(names, TaskToolDefinitions.toolNames)
+    func testRetiredToolsAreGone() {
+        let names = toolNames(from: SharedToolDefinitions.all)
+        for name in ["set_chat_mode", "memory_set", "task_list", "task_create", "task_update", "task_delete", "task_clear_completed"] {
+            XCTAssertFalse(names.contains(name), "retired tool should be removed: \(name)")
+        }
     }
 
     private func toolNames(from tools: [[String: Any]]) -> Set<String> {

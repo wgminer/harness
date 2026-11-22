@@ -9,8 +9,6 @@ enum AssistantTools {
         excludeConversationId: String? = nil
     ) async throws -> String {
         switch name {
-        case "memory_set":
-            return try encodeMemoryTool(try store.setUserMemory(args: args))
         case "memory_search_conversations":
             return try encodeSearchResult(
                 args: args,
@@ -25,17 +23,6 @@ enum AssistantTools {
         default:
             return encodeJSON(["error": "Unknown assistant tool: \(name)"])
         }
-    }
-
-    private static func encodeMemoryTool(_ payload: MemoryToolPayload) -> String {
-        var object: [String: Any] = [
-            "lastAction": payload.lastAction,
-            "memory": payload.memory,
-        ]
-        if let key = payload.key {
-            object["key"] = key
-        }
-        return encodeJSON(object)
     }
 
     private static func encodeSearchResult(
@@ -67,12 +54,6 @@ enum AssistantTools {
     private static func encodeJSON(_ object: [String: Any]) -> String {
         ToolResultJSON.encode(object)
     }
-}
-
-struct MemoryToolPayload {
-    let lastAction: String
-    let memory: [String: String]
-    let key: String?
 }
 
 enum DateTimeTool {
@@ -216,11 +197,11 @@ enum WebSearchTool {
 
 enum AssistantToolDefinitions {
     static var trackedToolNames: Set<String> {
-        TaskToolDefinitions.toolNames.union(ChatToolDefinitions.toolNames)
+        ChatToolDefinitions.toolNames
     }
 
     static func openAITools(in localDataDir: URL) -> [[String: Any]] {
-        var tools = TaskToolDefinitions.openAITools + ChatToolDefinitions.baseOpenAITools
+        var tools = ChatToolDefinitions.baseOpenAITools
         if hasTavilyApiKey(in: localDataDir) {
             tools += ChatToolDefinitions.webSearchOpenAITool
         }

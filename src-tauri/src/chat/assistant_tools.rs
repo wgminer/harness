@@ -1,4 +1,3 @@
-use std::collections::HashMap;
 use std::time::Duration;
 
 use chrono::{DateTime, Utc};
@@ -11,21 +10,9 @@ use crate::credentials::resolve_tavily_api_key;
 use crate::state::AppState;
 use crate::memory::MemorySearchHit;
 use crate::notes;
-use crate::tasks::{
-    clear_completed_tasks, create_task, delete_task, list_tasks, update_task, TasksPayload,
-};
 
 const TAVILY_SEARCH_URL: &str = "https://api.tavily.com/search";
 const SETTINGS_SECTION_GENERAL: &str = "System → General";
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct MemoryToolPayload {
-    last_action: String,
-    memory: HashMap<String, String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    key: Option<String>,
-}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -73,13 +60,7 @@ const LOOKUP_IMAGE_MAX_CHARS: usize = 120;
 pub fn is_assistant_tool_name(name: &str) -> bool {
     matches!(
         name,
-        "task_list"
-            | "task_create"
-            | "task_update"
-            | "task_delete"
-            | "task_clear_completed"
-            | "memory_set"
-            | "memory_search_conversations"
+        "memory_search_conversations"
             | "get_datetime"
             | "web_search"
             | "note_list"
@@ -87,69 +68,7 @@ pub fn is_assistant_tool_name(name: &str) -> bool {
             | "note_read"
             | "note_save"
             | "note_delete"
-            | "set_chat_mode"
     )
-}
-
-const CHAT_MODE_RESTORED_INSTRUCTIONS: &str = "Grill mode is off. Disregard the [CHAT_MODE: qa] block for the rest of this turn and reply normally.";
-
-/// Tool result for a mode switch. The system prompt was assembled before the switch, so the
-/// result carries the new mode's instructions for the remainder of the turn.
-fn chat_mode_switch_payload(mode: crate::chat::modes::ChatMode) -> Value {
-    let overlay = crate::chat::modes::mode_overlay(mode);
-    let instructions = if overlay.is_empty() {
-        CHAT_MODE_RESTORED_INSTRUCTIONS.to_string()
-    } else {
-        overlay
-    };
-    json!({ "mode": mode.as_str(), "instructions": instructions })
-}
-
-async fn set_chat_mode(state: &AppState, args: &Value, conversation_id: Option<&str>) -> Value {
-    let Some(conversation_id) = conversation_id else {
-        return json!({ "error": "set_chat_mode needs an active conversation" });
-    };
-    let raw = args.get("mode").and_then(|v| v.as_str()).unwrap_or("").trim();
-    if !matches!(raw, "chat" | "qa") {
-        return json!({ "error": "set_chat_mode requires 'mode' to be \"chat\" or \"qa\"" });
-    }
-    let mode = crate::chat::modes::ChatMode::parse(Some(raw));
-    match crate::memory::set_conversation_chat_mode(state, conversation_id, mode.as_str()).await {
-        Ok(()) => chat_mode_switch_payload(mode),
-        Err(err) => json!({ "error": err.to_string() }),
-    }
-}
-
-async fn set_memory(state: &AppState, args: &Value) -> Result<MemoryToolPayload, std::io::Error> {
-    let key = args
-        .get("key")
-        .and_then(|v| v.as_str())
-        .unwrap_or("")
-        .trim()
-        .to_string();
-    let value = args
-        .get("value")
-        .and_then(|v| v.as_str())
-        .unwrap_or("")
-        .trim()
-        .to_string();
-
-    if key.is_empty() {
-        let current = crate::memory::get_user_memory(state).await?;
-        return Ok(MemoryToolPayload {
-            last_action: "set_memory".into(),
-            memory: current,
-            key: Some(key),
-        });
-    }
-
-    crate::memory::set_user_memory(state, &key, &value).await?;
-    let memory = crate::memory::get_user_memory(state).await?;
-    Ok(MemoryToolPayload {
-        last_action: "set_memory".into(),
-        memory,
-        key: Some(key),
-    })
 }
 
 async fn search_memory_conversations(
@@ -552,12 +471,6 @@ pub async fn execute_assistant_tool(
     exclude_conversation_id: Option<&str>,
 ) -> Result<String, std::io::Error> {
     let payload: Value = match name {
-        "task_list" => serde_json::to_value(list_tasks(state).await?)?.into(),
-        "task_create" => serde_json::to_value(create_task(state, args).await?)?.into(),
-        "task_update" => serde_json::to_value(update_task(state, args).await?)?.into(),
-        "task_delete" => serde_json::to_value(delete_task(state, args).await?)?.into(),
-        "task_clear_completed" => serde_json::to_value(clear_completed_tasks(state).await?)?.into(),
-        "memory_set" => serde_json::to_value(set_memory(state, &args).await?)?.into(),
         "memory_search_conversations" => serde_json::to_value(
             search_memory_conversations(state, &args, exclude_conversation_id).await?,
         )?
@@ -567,28 +480,14 @@ pub async fn execute_assistant_tool(
         "note_list" | "note_create" | "note_read" | "note_save" | "note_delete" => {
             execute_note_tool(state, name, &args, exclude_conversation_id).await
         }
-        "set_chat_mode" => set_chat_mode(state, &args, exclude_conversation_id).await,
         _ => json!({ "error": format!("Unknown assistant tool: {name}") }),
     };
     Ok(serde_json::to_string(&payload).unwrap_or_else(|_| "{}".into()))
 }
 
-pub type TasksPayloadExport = TasksPayload;
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn chat_mode_switch_payload_carries_instructions_for_the_turn() {
-        let qa = chat_mode_switch_payload(crate::chat::modes::ChatMode::Qa);
-        assert_eq!(qa["mode"], "qa");
-        assert!(qa["instructions"].as_str().unwrap().contains("[CHAT_MODE: qa]"));
-
-        let chat = chat_mode_switch_payload(crate::chat::modes::ChatMode::Chat);
-        assert_eq!(chat["mode"], "chat");
-        assert_eq!(chat["instructions"], CHAT_MODE_RESTORED_INSTRUCTIONS);
-    }
 
     #[test]
     fn pick_tavily_image_prefers_top_level_object() {

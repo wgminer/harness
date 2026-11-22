@@ -93,11 +93,11 @@ describe("dictationTake", () => {
 
   it("holds the transcript for a surface with no pending path until it mounts", async () => {
     wireTakeHost(makeHost({ deliverPending: vi.fn(() => false) }));
-    await startMicTake({ surface: "tasks" });
+    await startMicTake({ surface: "note", noteId: "n1" });
     await stopTake();
 
     const deliver = vi.fn();
-    registerTakeHandler("tasks", { deliver, onError: vi.fn() });
+    registerTakeHandler("note:n1", { deliver, onError: vi.fn() });
     expect(deliver).toHaveBeenCalledWith("hello", expect.objectContaining({ recordingPath: "/tmp/rec_1.wav" }));
   });
 
@@ -131,7 +131,7 @@ describe("dictationTake", () => {
 
   it("does not start a second take while one is active", async () => {
     await startMicTake(CHAT_A);
-    await startMicTake({ surface: "tasks" });
+    await startMicTake({ surface: "note", noteId: "n1" });
     expect(recorder.start).toHaveBeenCalledTimes(1);
     expect(getTake()?.landing).toEqual(CHAT_A);
   });

@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
 import type { MutableRefObject, ReactNode, RefObject } from "react";
-import type { CodingScopeMeta } from "../../shared/desktopAPI";
 import { ChatComposer } from "./ChatComposer";
 import type { PastedTextBlock } from "./pastedText";
 import { ChatMessageList } from "./ChatMessageList";
@@ -61,16 +60,6 @@ interface ChatSurfaceProps {
   composerTestId: string;
   inputRef: MutableRefObject<HTMLTextAreaElement | null>;
   placeholder?: string;
-  modeControl?: ReactNode;
-  onCycleMode?: () => void;
-  qaChoices?: string[];
-  qaChoicesArrive?: boolean;
-  onQaChoiceSelect?: (label: string) => void;
-  codingScope?: CodingScopeMeta | null;
-  selfScopeAvailable?: boolean;
-  onPickProjectFolder?: () => Promise<void> | void;
-  onUseSelfScope?: () => Promise<void> | void;
-  onClearCodingScope?: () => Promise<void> | void;
   terminalOpen?: boolean;
   onToggleTerminal?: () => void;
   /** Hide the dock while dictation reply actions (Run / vocab) own the continue path. */
@@ -124,16 +113,6 @@ export function ChatSurface({
   composerTestId,
   inputRef,
   placeholder,
-  modeControl,
-  onCycleMode,
-  qaChoices,
-  qaChoicesArrive,
-  onQaChoiceSelect,
-  codingScope = null,
-  selfScopeAvailable = false,
-  onPickProjectFolder,
-  onUseSelfScope,
-  onClearCodingScope,
   terminalOpen = false,
   onToggleTerminal,
   hideComposer = false,
@@ -259,16 +238,6 @@ export function ChatSurface({
             focusComposerNonce={focusComposerNonce}
             inputRef={inputRef}
             placeholder={placeholder}
-            modeControl={modeControl}
-            onCycleMode={onCycleMode}
-            qaChoices={qaChoices}
-            qaChoicesArrive={qaChoicesArrive}
-            onQaChoiceSelect={onQaChoiceSelect}
-            codingScope={codingScope}
-            selfScopeAvailable={selfScopeAvailable}
-            onPickProjectFolder={onPickProjectFolder}
-            onUseSelfScope={onUseSelfScope}
-            onClearCodingScope={onClearCodingScope}
             terminalOpen={terminalOpen}
             onToggleTerminal={onToggleTerminal}
           />

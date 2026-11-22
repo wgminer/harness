@@ -6,7 +6,6 @@ struct MessageRowView: View, Equatable {
     let message: MessageRecord
     var localDataDir: URL?
     var isStreaming = false
-    var onToolConfirm: ((ToolCallRecord, GatedToolAction) -> Void)?
     var onOpenThread: ((String) -> Void)?
     @State private var isExpanded = false
     @State private var attachmentImages: [UIImage] = []
@@ -25,7 +24,6 @@ struct MessageRowView: View, Equatable {
                     content: ChatDisplayText.forDisplay(ChatTemporalContext.stripSentAtPrefix(message.content)),
                     isStreaming: isStreaming,
                     toolCalls: message.toolCalls ?? [],
-                    onToolConfirm: onToolConfirm,
                     onOpenThread: onOpenThread
                 )
             case .user:
@@ -39,7 +37,6 @@ struct MessageRowView: View, Equatable {
                     content: message.content,
                     isStreaming: isStreaming,
                     toolCalls: message.toolCalls ?? [],
-                    onToolConfirm: onToolConfirm,
                     onOpenThread: onOpenThread
                 )
             }
@@ -108,7 +105,6 @@ struct AssistantMessageView: View {
     let content: String
     var isStreaming = false
     var toolCalls: [ToolCallRecord]
-    var onToolConfirm: ((ToolCallRecord, GatedToolAction) -> Void)?
     var onOpenThread: ((String) -> Void)?
 
     var body: some View {
@@ -117,7 +113,6 @@ struct AssistantMessageView: View {
                 ToolCallsCardView(
                     toolCalls: toolCalls,
                     isStreaming: isStreaming,
-                    onToolConfirm: { call, action in onToolConfirm?(call, action) },
                     onOpenThread: onOpenThread
                 )
                 .transition(.opacity.combined(with: .offset(y: 8)))
@@ -292,14 +287,13 @@ struct UserMessageCard: View {
             MessageRowView(
                 message: MessageRecord(
                     role: "assistant",
-                    content: "Added that to your task list.",
+                    content: "It is 3:10 PM in Tokyo.",
                     timestamp: nil,
                     model: OpenAIModel.chat,
                     toolCalls: [
-                        ToolCallRecord(toolName: "task_create", payload: ["lastAction": "create"]),
+                        ToolCallRecord(toolName: "get_datetime", payload: ["timezone": "Asia/Tokyo"]),
                     ]
-                ),
-                onToolConfirm: { _, _ in }
+                )
             )
             MessageRowView(
                 message: MessageRecord(

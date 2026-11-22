@@ -1,6 +1,5 @@
 pub mod canonical_json;
 pub mod chat;
-pub mod coding;
 pub mod commands;
 pub mod credentials;
 pub mod customization;
@@ -20,7 +19,6 @@ pub mod state;
 pub mod storage;
 pub mod sync;
 pub mod system;
-pub mod tasks;
 pub mod terminal;
 pub mod ui_session;
 pub mod updater;
@@ -127,20 +125,15 @@ pub fn run() {
             commands::gmail::gmail_connect,
             commands::gmail::gmail_disconnect,
             commands::memory::memory_create_conversation,
-            commands::memory::memory_set_conversation_chat_mode,
             commands::memory::memory_get_conversation,
             commands::memory::memory_list_conversations,
             commands::memory::memory_delete_conversation,
             commands::memory::memory_get_messages,
             commands::memory::memory_append_message,
-            commands::memory::memory_get_user_memory,
-            commands::memory::memory_set_user_memory,
-            commands::memory::memory_delete_user_memory_key,
             commands::memory::memory_search_conversations,
             commands::memory::memory_import_from_chat_gpt_folder,
             commands::memory::memory_preview_claude_import,
             commands::memory::memory_confirm_claude_import,
-            commands::memory::memory_import_llm_context,
             commands::memory::memory_open_app_data_folder,
             commands::memory::memory_get_data_status,
             commands::memory::memory_cleanup_legacy_memory,
@@ -148,12 +141,6 @@ pub fn run() {
             commands::memory::memory_mark_voice_dictation_session,
             commands::memory::memory_link_dictation_recording,
             commands::memory::memory_get_conversation_recordings,
-            commands::tasks::tasks_list,
-            commands::tasks::tasks_create,
-            commands::tasks::tasks_update,
-            commands::tasks::tasks_delete,
-            commands::tasks::tasks_clear_completed,
-            commands::tasks::tasks_breakdown,
             commands::chat::chat_send,
             commands::chat::chat_polish_last_user,
             commands::chat::chat_generate_reply,
@@ -166,11 +153,6 @@ pub fn run() {
             commands::ui::ui_session_set,
             commands::ui::customization_get_layout_options,
             commands::ui::customization_set_layout,
-            commands::coding::coding_get_scope,
-            commands::coding::coding_pick_project_folder,
-            commands::coding::coding_get_self_scope,
-            commands::coding::coding_set_scope,
-            commands::coding::coding_self_scope_available,
             commands::terminal::terminal_open,
             commands::terminal::terminal_write,
             commands::terminal::terminal_resize,

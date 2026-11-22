@@ -19,7 +19,6 @@ import type {
 } from "./writing";
 import type { GeneratedImage, ImageCreateInput, ImageGenerateInput } from "./images";
 import type { SyncResult, SyncStatus } from "./sync";
-import type { TaskStatus } from "./taskStatus";
 import type { TranscriptionEngineId, TranscriptionEngineStatus } from "./transcriptionEngines";
 
 /** A name or term that recurs in recent dictations, with how often it appeared. */
@@ -37,35 +36,6 @@ import type { ChatProviderId } from "./chatProviders";
 import type { UiSession } from "./uiSession";
 import type { UpdateStatus } from "./updateStatus";
 
-export interface TaskItem {
-  id: string;
-  title: string;
-  status: TaskStatus;
-  tags: string[];
-  createdAt?: number;
-  updatedAt?: number;
-  /** Subtask parent id (one level deep). Missing or unknown parent => top level. */
-  parentId?: string;
-  /** Eisenhower "important" axis. Urgency is derived from `dueDate`, never stored. */
-  important?: boolean;
-  /** Local calendar day, `YYYY-MM-DD`. */
-  dueDate?: string;
-  estimateMinutes?: number;
-  metadata?: Record<string, unknown>;
-}
-
-/** Matrix fields on a task update: null clears `dueDate` / `estimateMinutes`. */
-export interface TaskMatrixPatch {
-  important?: boolean;
-  dueDate?: string | null;
-  estimateMinutes?: number | null;
-}
-
-export interface CodingScopeMeta {
-  kind: "project" | "self";
-  root: string;
-}
-
 /** What a terminal panel needs to catch up with a running session. */
 export interface TerminalSnapshot {
   /** Base64 of the raw output kept so far. */
@@ -80,13 +50,6 @@ export interface TerminalDataChunk {
   offset: number;
   /** Base64 of the raw output bytes. */
   data: string;
-}
-
-export interface TasksPayload {
-  tasks: TaskItem[];
-  lastAction?: string;
-  affectedIds?: string[];
-  error?: string;
 }
 
 export type RecordingChime = "start" | "stop" | "done" | "cancel" | "error";
@@ -174,10 +137,7 @@ export interface HarnessAPI {
   settings: {
     get: () => Promise<Settings>;
     set: (partial: Partial<Settings>) => Promise<void>;
-    getSystemPromptPreview: (
-      platform: "desktop" | "ios",
-      chatMode?: string,
-    ) => Promise<SystemPromptPreview>;
+    getSystemPromptPreview: (platform: "desktop" | "ios") => Promise<SystemPromptPreview>;
   };
   credentials: {
     getStatus: () => Promise<{
@@ -226,7 +186,7 @@ export interface HarnessAPI {
     disconnect: () => Promise<GmailStatus>;
   };
   memory: {
-    createConversation: (chatMode?: string) => Promise<string>;
+    createConversation: () => Promise<string>;
     getConversation: (id: string) => Promise<unknown>;
     listConversations: () => Promise<
       {
@@ -236,13 +196,10 @@ export interface HarnessAPI {
         sessionKind?: "dictation" | "chat";
         hasAssistantReply?: boolean;
         hasMessages?: boolean;
-        chatMode?: "chat" | "qa";
-        codingScope?: CodingScopeMeta | null;
         dictationReplyAction?: string;
       }[]
     >;
     deleteConversation: (id: string) => Promise<void>;
-    setConversationChatMode: (conversationId: string, chatMode: string) => Promise<void>;
     getMessages: (id: string) => Promise<
       {
         role: string;
@@ -254,9 +211,6 @@ export interface HarnessAPI {
       }[]
     >;
     appendMessage: (conversationId: string, role: string, content: string, meta?: AppendMessageMeta) => Promise<void>;
-    getUserMemory: () => Promise<Record<string, string>>;
-    setUserMemory: (key: string, value: string) => Promise<void>;
-    deleteUserMemoryKey: (key: string) => Promise<void>;
     searchConversations: (query: string, composeFirstOnly?: boolean) => Promise<SearchResult[]>;
     importFromChatGPTFolder: () => Promise<{ imported: number; errors: string[] }>;
     /** Pick a Claude export folder and return a reviewable preview (no writes). */
@@ -278,14 +232,6 @@ export interface HarnessAPI {
       folderPath: string,
       claudeIds?: string[],
     ) => Promise<{ imported: number; updated: number; errors: string[] }>;
-    /** Distill user memories from a pasted export produced by another assistant. */
-    importLlmContext: (exportText: string) => Promise<
-      | {
-          ok: true;
-          result: { added: number; updated: number; truncated: boolean; importSource: string | null };
-        }
-      | { ok: false; error: string }
-    >;
     openAppDataFolder: () => Promise<void>;
     getDataStatus: () => Promise<{
       localDataDir: string;
@@ -307,16 +253,7 @@ export interface HarnessAPI {
     linkDictationRecording: (conversationId: string, path: string) => Promise<void>;
     getConversationRecordings: (conversationId: string) => Promise<{ recordings: RecordingLink[] }>;
   };
-  coding: {
-    getScope: (conversationId: string) => Promise<CodingScopeMeta | null>;
-    /** Folder picker only — does not persist. */
-    pickProjectFolder: () => Promise<CodingScopeMeta | null>;
-    /** Resolve Harness UI self-scope meta — does not persist. */
-    getSelfScope: () => Promise<CodingScopeMeta>;
-    setScope: (conversationId: string, scope: CodingScopeMeta | null) => Promise<void>;
-    selfScopeAvailable: () => Promise<boolean>;
-  };
-  /** One shell per conversation, started in its coding scope root. Desktop-local. */
+  /** One shell per conversation, started in the home folder. Desktop-local. */
   terminal: {
     /** Attach to the conversation's terminal, starting its shell on first use. */
     open: (conversationId: string, cols: number, rows: number) => Promise<TerminalSnapshot>;
@@ -326,24 +263,6 @@ export interface HarnessAPI {
     close: (conversationId: string) => Promise<void>;
     onData: (cb: (chunk: TerminalDataChunk) => void) => () => void;
     onExit: (cb: (conversationId: string) => void) => () => void;
-  };
-  tasks: {
-    list: () => Promise<TasksPayload>;
-    create: (title: string, tags?: string[], status?: TaskStatus, parentId?: string) => Promise<TasksPayload>;
-    update: (payload: TaskMatrixPatch & {
-      id: string;
-      title?: string;
-      status?: TaskStatus;
-      /** A task id nests it; null moves it back to the top level. */
-      parentId?: string | null;
-      tags?: string[];
-      add_tags?: string[];
-      remove_tags?: string[];
-    }) => Promise<TasksPayload>;
-    delete: (id: string) => Promise<TasksPayload>;
-    clearCompleted: () => Promise<TasksPayload>;
-    /** Ask the model for subtasks and save them under `id`. */
-    breakdown: (id: string) => Promise<TasksPayload>;
   };
   chat: {
     send: (conversationId: string, content: string) => Promise<void>;

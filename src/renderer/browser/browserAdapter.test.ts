@@ -19,12 +19,11 @@ describe("createBrowserAdapter", () => {
     });
     const api = createBrowserAdapter();
     expect(await api.env.isHarnessWeb()).toBe(true);
-    const id = await api.memory.createConversation("write");
+    const id = await api.memory.createConversation();
     await api.memory.appendMessage(id, "user", "Hello from the browser shell");
     const list = await api.memory.listConversations();
     expect(list).toHaveLength(1);
     expect(list[0].id).toBe(id);
-    expect(list[0].chatMode).toBe("qa");
     expect(list[0].hasMessages).toBe(true);
     const messages = await api.memory.getMessages(id);
     expect(messages[0]?.content).toBe("Hello from the browser shell");

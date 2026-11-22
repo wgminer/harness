@@ -48,10 +48,7 @@ describe("iOS parity with desktop", () => {
   });
 
   it("only offers tools that exist in tools.json and are named in the iOS prompt", () => {
-    const iosTools = [
-      ...swiftStringSet(read("ios/HarnessMobile/Chat/TaskToolExecutor.swift"), "toolNames"),
-      ...swiftStringSet(read("ios/HarnessMobile/Chat/ChatToolDefinitions.swift"), "baseToolNames"),
-    ];
+    const iosTools = swiftStringSet(read("ios/HarnessMobile/Chat/ChatToolDefinitions.swift"), "baseToolNames");
     expect(iosTools.length).toBeGreaterThan(0);
     const contractNames = new Set(tools.map((t) => t.function.name));
     for (const name of iosTools) {

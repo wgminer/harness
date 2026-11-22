@@ -1,6 +1,6 @@
 # Harness Roadmap
 
-**Now:** desktop **0.10.7**. Two big bets are active: a coding agent good enough for daily use, and memory that builds itself. Everything else is chores or Frozen.
+**Now:** desktop **0.10.7**. One big bet is active: voice writing. Everything else is chores or Frozen.
 
 When considering work, ask: *does it serve one of the outcomes below, or does it belong in Frozen?*
 
@@ -13,8 +13,8 @@ What the project is for. Steer ideas here first.
 | | Outcome | Success looks like | Posture | Gaps |
 |---|---|---|---|---|
 | **O1** | Showcase-grade UI | Opening the app shows craft: readable density, designed surfaces, motion and hierarchy that hold up under real use. | Building | CSS consolidation; empty/loading/error states; tray mark. |
-| **O2** | Replace paid AI subscriptions | You reach for Harness first for chat, memory, notes, and tasks. Data stays local, sync is optional. | Building | Memory is stale and unselected; coding still happens in Claude Code. |
-| **O3** | Mobile companion | Voice and text capture on the go, quick Q&A, sync with desktop via R2. Not desktop parity. | Building | Long messages; seeing desktop coding turns. |
+| **O2** | Replace paid AI subscriptions | You reach for Harness first for dictation, writing, notes, and chat. Data stays local, sync is optional. | Building | Clarify is new and not yet in daily use. |
+| **O3** | Mobile companion | Voice and text capture on the go, quick Q&A, sync with desktop via R2. Not desktop parity. | Building | Long messages. |
 | **O4** | Learning lab | Each change teaches something reusable: IPC, tool schemas, parity tests, provider adapters. | Hardening | More shared contracts; god-file splits. |
 | **O5** | Low-friction development | One-command release, obvious Dev vs installed, a second Mac bootstrapped from docs. | Hardening | Cross-machine bootstrap is still tribal. |
 
@@ -22,17 +22,13 @@ What the project is for. Steer ideas here first.
 
 ## Big bets
 
-### Coding agent v2 `[O2][O4]`
+### Voice writing `[O1][O2][O3]`
 
-Make Harness good enough to replace Claude Code for daily coding, with a Pi-minimal agent (read / edit / write / bash) so most gains come from better models. Concurrent turns land first, so long turns don't block the rest of the app. Then the slices, in order: tool-call history and no silent round cap, a turn timeline, steering mid-turn, web search and fetch, per-turn undo, iOS views, attachments, permissions and workspace folders, loop guard, compaction.
+Harness is a voice tool first: dictate, tidy the transcript, and clarify it into finished writing in Will's style, without the trip to Claude.
 
-Slices and design: [docs/projects/coding-agent-v2.md](docs/projects/coding-agent-v2.md).
+Plan and slices: [docs/projects/voice-writing.md](docs/projects/voice-writing.md).
 
-### Sleep memory `[O2][O3][O4]`
-
-Once a day, distill the day's dictations and chats into day digests, people and project cards, and open threads, then inject only what matches the current turn. This replaces the save-a-fact model: in prod nothing has been saved since May, and all 127 keys are injected on every turn. Next slices: finish hygiene, then split standing instructions from facts.
-
-Design, prod findings, and slices: [docs/projects/sleep-memory.md](docs/projects/sleep-memory.md).
+Removed on 2026-11-22 to keep that focus: tasks, memory injection (`memory_set` and the injected key list), Grill mode, and the coding agent. Their data files stay on disk. The old designs are in [coding-agent-v2.md](docs/projects/coding-agent-v2.md) and [sleep-memory.md](docs/projects/sleep-memory.md).
 
 ---
 
@@ -65,7 +61,6 @@ Nothing here starts until the bets and chores are calm. The order means nothing.
 | Encrypted cross-device key sync | O2, O4 |
 | Richer LLM-assisted notes | O2, O4 |
 | Viewport-aware UI scaling | O1 |
-| Task links (importance and due dates shipped) | O2 |
 | Model params in Settings | O4 |
 | Telegram (or similar) bridge | O3 |
 | Plugin / tool registry | O4 |

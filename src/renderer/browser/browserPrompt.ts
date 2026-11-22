@@ -1,7 +1,5 @@
 import toolsContract from "../../../resources/contracts/tools.json";
-import { chatModeOverlay, getChatMode } from "../../shared/chatModes";
 import { conversationDisplayTitle } from "../../shared/conversationSession";
-import { formatMemoryContextBlock, sortedMemoryEntries } from "../../shared/memoryInjection";
 import {
   applyTotalBodyBudget,
   cleanDialogueBody,
@@ -83,24 +81,14 @@ export function assembleBrowserSystemPrompt(input: {
   store: BrowserStore;
   conversationId?: string | null;
   platform?: "desktop" | "ios";
-  chatMode?: string;
 }): {
   systemPrompt: string;
-  memoryBlock: string;
   recentConversationsBlock: string;
   temporalContext: string;
-  selectedMemories: Array<[string, string]>;
-  modeOverlay: string;
-  chatMode: string;
   staticPrompt: string;
   platformOverlay: string;
 } {
   const platform = input.platform === "ios" ? "ios" : "desktop";
-  const conversation = input.conversationId ? input.store.conversation(input.conversationId) : undefined;
-  const chatMode = platform === "ios" ? "chat" : getChatMode(input.chatMode ?? conversation?.chatMode).id;
-  const modeOverlay = platform === "ios" ? "" : chatModeOverlay(chatMode) ?? "";
-  const selectedMemories = sortedMemoryEntries(input.store.userMemory());
-  const memoryBlock = formatMemoryContextBlock(selectedMemories);
   const recentConversationsBlock = buildRecentConversationsBlock(
     input.store.conversations(),
     input.conversationId,
@@ -109,18 +97,12 @@ export function assembleBrowserSystemPrompt(input: {
   const staticPrompt = assembleStaticSystemPrompt(DEFAULT_SYSTEM_PROMPT, platform);
   const platformOverlay = platform === "ios" ? DEFAULT_SYSTEM_PROMPT.ios : DEFAULT_SYSTEM_PROMPT.desktop;
   const parts = [staticPrompt];
-  if (modeOverlay.trim()) parts.push(modeOverlay.trim());
-  if (memoryBlock) parts.push(memoryBlock);
   if (recentConversationsBlock) parts.push(recentConversationsBlock);
   parts.push(temporalContext);
   return {
     systemPrompt: parts.join("\n\n"),
-    memoryBlock,
     recentConversationsBlock,
     temporalContext,
-    selectedMemories,
-    modeOverlay,
-    chatMode,
     staticPrompt,
     platformOverlay,
   };
@@ -156,21 +138,16 @@ export function buildChatRequestMessages(
 export function browserSystemPromptPreview(
   store: BrowserStore,
   platform: "desktop" | "ios",
-  chatMode?: string,
 ): SystemPromptPreview {
-  const assembled = assembleBrowserSystemPrompt({ store, platform, chatMode });
+  const assembled = assembleBrowserSystemPrompt({ store, platform });
   return {
     platform,
     shared: DEFAULT_SYSTEM_PROMPT.shared,
     platformOverlay: assembled.platformOverlay,
     staticPrompt: assembled.staticPrompt,
-    modeOverlay: assembled.modeOverlay,
-    chatMode: assembled.chatMode,
-    memoryBlock: assembled.memoryBlock,
     recentConversationsBlock: assembled.recentConversationsBlock,
     temporalContext: assembled.temporalContext,
     assembledPrompt: assembled.systemPrompt,
-    selectedMemories: assembled.selectedMemories.map(([key, value]) => ({ key, value })),
     tools: systemPromptPreviewTools(),
   };
 }
@@ -187,10 +164,8 @@ export function browserContextPreview(
         messages: [{ role: "system", content: assembleBrowserSystemPrompt({ store }).systemPrompt }],
       };
   return {
-    selectedMemories: assembly.selectedMemories.map(([key, value]) => ({ key, value })),
     systemPrompt: assembly.systemPrompt,
     temporalContext: assembly.temporalContext,
-    memoryBlock: assembly.memoryBlock,
     messages: messages
       .filter((m) => m.role !== "system")
       .map((m): ContextPreviewMessage => ({ role: m.role, content: m.content })),

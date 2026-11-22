@@ -14,12 +14,6 @@ export { ConnectionsSettingsTab } from "./ConnectionsSettingsTab";
 export { SyncPane, SETTINGS_SYNC_SECTION_ID } from "./SyncPane";
 export { StatusTab } from "./StatusTab";
 export { GeneralSettingsTab } from "./GeneralSettingsTab";
-export {
-  MemorySettingsSections,
-  MemoryImportSection,
-  useMemorySettings,
-  type MemorySettingsController,
-} from "./MemorySettingsTab";
 export { VoiceSettingsTab, type VoiceSettingsTabProps } from "./VoiceSettingsTab";
 export { NotesTemplatesTab, type NotesTemplatesTabProps } from "./NotesTemplatesTab";
 export {

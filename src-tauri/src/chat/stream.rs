@@ -7,7 +7,6 @@ use tokio::sync::Mutex;
 use tokio_util::sync::CancellationToken;
 
 use crate::memory::title::schedule_conversation_title_refinement;
-use crate::credentials::resolve_openai_api_key;
 use crate::llm::{ChatClient, ModelTier, Provider};
 use crate::env_util::is_harness_e2e;
 use crate::memory::{append_message, AppendMessageMeta, ToolCallRecord};
@@ -247,23 +246,6 @@ impl ChatController {
         let action_result = if action == "proceed" {
             if crate::gmail::is_gmail_tool_name(&checkpoint.tool) {
                 crate::gmail::execute_gmail_tool(&checkpoint.tool, &checkpoint.args).await
-            } else if crate::coding::coding_tool_name_is(&checkpoint.tool) {
-                match crate::memory::get_conversation_coding_scope(&self.state, &conversation_id)
-                    .await
-                    .map_err(|e| e.to_string())?
-                    .ok_or_else(|| "No coding scope set for this conversation.".to_string())
-                    .and_then(|meta| crate::coding::scope_from_meta(&meta))
-                {
-                    Ok(scope) => {
-                        crate::coding::execute_coding_tool(
-                            &scope,
-                            &checkpoint.tool,
-                            checkpoint.args.clone(),
-                        )
-                        .await
-                    }
-                    Err(e) => json!({ "error": e }).to_string(),
-                }
             } else {
                 crate::chat::assistant_tools::execute_assistant_tool(
                     &self.state,
@@ -346,12 +328,7 @@ impl ChatController {
             }
         }
 
-        let include_coding = crate::memory::get_conversation_coding_scope(&self.state, &conversation_id)
-            .await
-            .ok()
-            .flatten()
-            .is_some();
-        let tools = crate::openai::tools_for_request(include_coding);
+        let tools = crate::openai::tools_for_request();
         let client = ChatClient::new(&provider).map_err(|e| e.to_string())?;
         let conversation_id_owned = conversation_id.clone();
         let controller = self.clone();
@@ -425,24 +402,7 @@ impl ChatController {
             return self.stream_e2e_reply(conversation_id).await;
         }
 
-        // Conversations with a coding scope run through Pi, which owns the loop and tools.
-        let coding_scope = crate::memory::get_conversation_coding_scope(&self.state, conversation_id)
-            .await
-            .ok()
-            .flatten()
-            .and_then(|meta| crate::coding::scope_from_meta(&meta).ok());
-        // Pi runs on OpenAI whatever provider is picked.
-        let provider = match coding_scope {
-            Some(_) => None,
-            None => Some(Provider::active().await?),
-        };
-        let api_key = match provider {
-            Some(_) => String::new(),
-            None => resolve_openai_api_key().await.trim().to_string(),
-        };
-        if provider.is_none() && api_key.is_empty() {
-            return Err("OpenAI API key required.".into());
-        }
+        let provider = Provider::active().await?;
 
         let cancel = CancellationToken::new();
         {
@@ -460,53 +420,16 @@ impl ChatController {
         *self.note_stream.lock().unwrap() = None;
         self.active_stream_reasoning.lock().unwrap().clear();
 
-        let model_label = Self::chat_model_label(provider.as_ref());
-
-        if let Some(scope) = coding_scope {
-            let prompt = trailing_user_prompt(&messages);
-            let mut tool_records = Vec::<ToolCallRecord>::new();
-            let stream_result = crate::coding::pi::run_turn(
-                crate::coding::pi::PiTurn {
-                    root: &scope.root,
-                    conversation_id,
-                    prompt: &prompt,
-                    api_key: &api_key,
-                    model: &model_label,
-                },
-                |chunk| self.emit_ui_text_chunk(conversation_id, chunk),
-                |chunk| self.emit_reasoning_chunk(conversation_id, chunk),
-                |name, payload| {
-                    self.emit_tool_panel_update(conversation_id, &name, payload.clone());
-                    tool_records.push(ToolCallRecord {
-                        tool_name: name,
-                        payload: Some(payload),
-                    });
-                },
-                &cancel,
-            )
-            .await;
-            return self
-                .finalize_assistant_stream(conversation_id, &model_label, stream_result, tool_records)
-                .await;
-        }
+        let model_label = Self::chat_model_label(Some(&provider));
 
         let tool_calls_this_turn = Arc::new(Mutex::new(Vec::<ToolCallRecord>::new()));
 
-        // Only coding turns (handled above) run without a provider.
-        let Some(provider) = provider else {
-            return Err("OpenAI API key required.".into());
-        };
         let client = ChatClient::new(&provider).map_err(|e| e.to_string())?;
         let conversation_id_owned = conversation_id.to_string();
         let controller = self.clone();
         let tool_calls_cb = tool_calls_this_turn.clone();
 
-        let include_coding = crate::memory::get_conversation_coding_scope(&self.state, conversation_id)
-            .await
-            .ok()
-            .flatten()
-            .is_some();
-        let tools = crate::openai::tools_for_request(include_coding);
+        let tools = crate::openai::tools_for_request();
 
         let stream_result = client
             .send_message_with_tools(
@@ -847,19 +770,6 @@ pub(crate) fn activate_note_stream_from_payload(
     controller.emit_note_stream_open(conversation_id, note_id, &title, &summary);
 }
 
-/// The newest user message(s), without the model-only timestamp prefix. Pi
-/// keeps its own history, so it is sent only what the user just wrote.
-fn trailing_user_prompt(messages: &[ChatMessageParam]) -> String {
-    let mut parts: Vec<String> = messages
-        .iter()
-        .rev()
-        .take_while(|m| m.role == "user")
-        .filter_map(|m| m.content.as_deref())
-        .map(super::turn::strip_sent_at_prefix)
-        .collect();
-    parts.reverse();
-    parts.join("\n\n")
-}
 
 fn split_into_word_chunks(content: &str) -> Vec<String> {
     let parts: Vec<&str> = content.split_whitespace().collect();

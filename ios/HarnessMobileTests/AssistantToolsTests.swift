@@ -43,30 +43,6 @@ final class AssistantToolsTests: XCTestCase {
         XCTAssertEqual(object["error"] as? String, "Invalid timezone: Not/A/Timezone")
     }
 
-    func testMemorySetPersists() async throws {
-        let store = ConversationStore(localDataDir: tempDir)
-        let setRaw = try await AssistantTools.execute(
-            name: "memory_set",
-            args: ["key": "favorite_color", "value": "blue"],
-            store: store
-        )
-        let setObject = try decodeJSONObject(setRaw)
-        XCTAssertEqual(setObject["lastAction"] as? String, "set_memory")
-        XCTAssertEqual((setObject["memory"] as? [String: String])?["favorite_color"], "blue")
-        XCTAssertEqual(try store.loadUserMemory()["favorite_color"], "blue")
-    }
-
-    func testMemorySetWithEmptyKeyDoesNotWrite() async throws {
-        let store = ConversationStore(localDataDir: tempDir)
-        _ = try await AssistantTools.execute(
-            name: "memory_set",
-            args: ["key": " ", "value": "ignored"],
-            store: store
-        )
-        let memoryPath = LocalDataLayout.fileURL(in: tempDir, relativePath: LocalDataLayout.userMemoryFile)
-        XCTAssertFalse(FileManager.default.fileExists(atPath: memoryPath.path))
-    }
-
     func testWebSearchWithoutApiKeyReturnsErrorPayload() async throws {
         let store = ConversationStore(localDataDir: tempDir)
         let raw = try await AssistantTools.execute(
@@ -84,7 +60,7 @@ final class AssistantToolsTests: XCTestCase {
         let tools = AssistantToolDefinitions.openAITools(in: tempDir)
         let names = toolNames(from: tools)
         XCTAssertTrue(names.contains("get_datetime"))
-        XCTAssertTrue(names.contains("memory_set"))
+        XCTAssertTrue(names.contains("memory_search_conversations"))
         XCTAssertFalse(names.contains("web_search"))
     }
 

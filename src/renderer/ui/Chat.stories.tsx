@@ -1,24 +1,19 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
-  ArrowUp,
   Check,
   Copy,
   FileAudio,
   FileText,
   SquarePen,
-  X,
 } from "./icons";
 import { useState } from "react";
 import { AttachmentCard } from "../chat/AttachmentCard";
 import { ChatComposer } from "../chat/ChatComposer";
-import { ChatModePicker } from "../chat/ChatModePicker";
 import { DictationControls } from "../recording/DictationControls";
-import type { ChatModeId } from "../../shared/chatModes";
 import { StreamingAssistantContent } from "../chat/StreamingAssistantContent";
 import { MessageContent, Section } from "./storyHelpers";
 
 function ComposerIdle() {
-  const [mode, setMode] = useState<ChatModeId>("chat");
   const [input, setInput] = useState("");
   const [attachedAudioName, setAttachedAudioName] = useState<string | null>(null);
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
@@ -48,7 +43,6 @@ function ComposerIdle() {
       }}
       onAttachmentError={setAttachmentError}
       placeholder="Message…"
-      modeControl={<ChatModePicker value={mode} onChange={setMode} />}
     />
   );
 }

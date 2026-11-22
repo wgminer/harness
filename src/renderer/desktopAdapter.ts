@@ -1,7 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { GlossarySuggestion, HarnessAPI, TaskMatrixPatch, WritingStyleStatus } from "../shared/desktopAPI";
+import type { GlossarySuggestion, HarnessAPI, WritingStyleStatus } from "../shared/desktopAPI";
 import type {
-  CodingScopeMeta,
   ExternalButtonStatus,
   GlobalRecordingStatus,
   DictationTiming,
@@ -66,11 +65,8 @@ export function createHarnessAdapter(): HarnessAPI {
     settings: {
       get: () => invoke(cmd("settings:get")),
       set: (partial: unknown) => invoke(cmd("settings:set"), { partial }),
-      getSystemPromptPreview: (platform: "desktop" | "ios", chatMode?: string) =>
-        invoke<SystemPromptPreview>(cmd("settings:getSystemPromptPreview"), {
-          platform,
-          chatMode: chatMode ?? null,
-        }),
+      getSystemPromptPreview: (platform: "desktop" | "ios") =>
+        invoke<SystemPromptPreview>(cmd("settings:getSystemPromptPreview"), { platform }),
     },
     credentials: {
       getStatus: () => invoke(cmd("credentials:getStatus")),
@@ -105,17 +101,12 @@ export function createHarnessAdapter(): HarnessAPI {
       disconnect: () => invoke(cmd("gmail:disconnect")),
     },
     memory: {
-      createConversation: (chatMode?: string) =>
-        invoke<string>(cmd("memory:createConversation"), {
-          chatMode: chatMode ?? null,
-        }),
+      createConversation: () => invoke<string>(cmd("memory:createConversation")),
       getConversation: (id: string) =>
         invoke(cmd("memory:getConversation"), { id }),
       listConversations: () => invoke(cmd("memory:listConversations")),
       deleteConversation: (conversationId: string) =>
         invoke(cmd("memory:deleteConversation"), { conversationId }),
-      setConversationChatMode: (conversationId: string, chatMode: string) =>
-        invoke(cmd("memory:setConversationChatMode"), { conversationId, chatMode }),
       getMessages: (conversationId: string) =>
         invoke(cmd("memory:getMessages"), { conversationId }),
       appendMessage: (
@@ -130,11 +121,6 @@ export function createHarnessAdapter(): HarnessAPI {
           content,
           meta,
         }),
-      getUserMemory: () => invoke(cmd("memory:getUserMemory")),
-      setUserMemory: (key: string, value: string) =>
-        invoke(cmd("memory:setUserMemory"), { key, value }),
-      deleteUserMemoryKey: (key: string) =>
-        invoke(cmd("memory:deleteUserMemoryKey"), { key }),
       searchConversations: (query: string, composeFirstOnly?: boolean) =>
         invoke(cmd("memory:searchConversations"), { query, composeFirstOnly }),
       importFromChatGPTFolder: () =>
@@ -142,8 +128,6 @@ export function createHarnessAdapter(): HarnessAPI {
       previewClaudeImport: () => invoke(cmd("memory:previewClaudeImport")),
       confirmClaudeImport: (folderPath: string, claudeIds?: string[]) =>
         invoke(cmd("memory:confirmClaudeImport"), { folderPath, claudeIds }),
-      importLlmContext: (exportText: string) =>
-        invoke(cmd("memory:importLlmContext"), { exportText }),
       openAppDataFolder: () => invoke(cmd("memory:openAppDataFolder")),
       getDataStatus: () => invoke(cmd("memory:getDataStatus")),
       cleanupLegacyMemory: () => invoke(cmd("memory:cleanupLegacyMemory")),
@@ -157,23 +141,6 @@ export function createHarnessAdapter(): HarnessAPI {
         invoke<{ recordings: RecordingLink[] }>(cmd("memory:getConversationRecordings"), {
           conversationId,
         }),
-    },
-    tasks: {
-      list: () => invoke(cmd("tasks:list")),
-      create: (title: string, tags?: string[], status?: string, parentId?: string) =>
-        invoke(cmd("tasks:create"), { title, tags, status, parentId }),
-      update: (payload: TaskMatrixPatch & {
-        id: string;
-        title?: string;
-        status?: string;
-        parentId?: string | null;
-        tags?: string[];
-        add_tags?: string[];
-        remove_tags?: string[];
-      }) => invoke(cmd("tasks:update"), { payload }),
-      delete: (id: string) => invoke(cmd("tasks:delete"), { id }),
-      clearCompleted: () => invoke(cmd("tasks:clearCompleted")),
-      breakdown: (id: string) => invoke(cmd("tasks:breakdown"), { id }),
     },
     chat: {
       send: (conversationId: string, userContent: string) =>
@@ -263,15 +230,6 @@ export function createHarnessAdapter(): HarnessAPI {
         invoke(cmd("customization:setLayout"), { options }),
       onUpdated: (cb) =>
         subscribe<{ type: string }>("customization:updated", (p) => cb(p)),
-    },
-    coding: {
-      getScope: (conversationId: string) =>
-        invoke(cmd("coding:getScope"), { conversationId }),
-      pickProjectFolder: () => invoke(cmd("coding:pickProjectFolder")),
-      getSelfScope: () => invoke(cmd("coding:getSelfScope")),
-      setScope: (conversationId: string, scope: CodingScopeMeta | null) =>
-        invoke(cmd("coding:setScope"), { conversationId, scope }),
-      selfScopeAvailable: () => invoke(cmd("coding:selfScopeAvailable")),
     },
     terminal: {
       open: (conversationId: string, cols: number, rows: number) =>

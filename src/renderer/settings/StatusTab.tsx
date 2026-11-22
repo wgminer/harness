@@ -170,16 +170,7 @@ function statusTiles(
       ? tile("gmail", "Gmail", "connections", READY, "", "ok")
       : tile("gmail", "Gmail", "connections", OFF, "", "idle");
 
-  const memory = tile(
-    "memory",
-    "Memory",
-    "data",
-    status.memoryCount == null ? LOADING : READY,
-    status.memoryCount == null ? "" : `${count(status.memoryCount)} saved`,
-    "ok",
-  );
-
-  return [chat, dictation, transcription, syncTile, search, images, gmailTile, memory];
+  return [chat, dictation, transcription, syncTile, search, images, gmailTile];
 }
 
 function TileBody({ tile }: { tile: Tile }) {
@@ -226,7 +217,6 @@ export function StatusTab({ engine, globalFnHotkey, isMac, onOpenTab }: StatusTa
     { label: "Audio recorded", value: usage.audioMs == null ? LOADING : formatAudioDuration(usage.audioMs) },
     { label: "Recordings", value: count(usage.recordings) },
     { label: "Notes", value: count(usage.notes) },
-    { label: "Open tasks", value: count(usage.openTasks) },
     { label: "Images", value: count(usage.images) },
   ];
 

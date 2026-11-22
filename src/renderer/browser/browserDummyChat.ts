@@ -93,30 +93,8 @@ const DUMMY_BODIES: Record<DummyReplyKind, string> = {
   ].join("\n"),
 };
 
-const DUMMY_QA_CHOICES = [
-  "::::options",
-  ':::option{title="Ship it this week"}',
-  ":::",
-  ':::option{title="Wait for one more pass"}',
-  ":::",
-  ':::option{title="Cut scope instead"}',
-  ":::",
-  "::::",
-].join("\n");
-
-export function dummyAssistantReply(userContent: string, chatMode?: string): string {
+export function dummyAssistantReply(userContent: string): string {
   const echo = dummyEcho(userContent);
-  if (chatMode === "qa") {
-    return [
-      "Dummy Grill turn from the browser shell.",
-      "",
-      echo,
-      "",
-      "What's the real constraint on the next step?",
-      "",
-      DUMMY_QA_CHOICES,
-    ].join("\n");
-  }
   const kind = dummyReplyKind(userContent);
   return DUMMY_BODIES[kind].replace("{echo}", echo);
 }

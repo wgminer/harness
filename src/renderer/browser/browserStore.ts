@@ -1,14 +1,9 @@
 import { DEFAULT_LAYOUT, DEFAULT_SETTINGS, type LayoutOptions, type Settings } from "../../shared/types";
 import { mergeGlossary, migrateCleanupPrompt } from "../../shared/transcriptCleanup";
 import { DEFAULT_UI_SESSION, normalizeUiSession, type UiSession } from "../../shared/uiSession";
-import { normalizeChatMode } from "../../shared/chatModes";
-import type { ChatModeId } from "../../shared/chatModes";
 import type { ChatMessage, MessageAttachment } from "../../shared/types";
 import type { Note, NoteSummary } from "../../shared/writing";
 import { titleFromMarkdownContent, UNTITLED_NOTE_TITLE } from "../../shared/writing";
-import type { TaskItem, TaskMatrixPatch } from "../../shared/desktopAPI";
-import { isTaskStatus, type TaskStatus } from "../../shared/taskStatus";
-import { addTags, normalizeTags, removeTags } from "../../shared/tags";
 
 export const BROWSER_STORAGE_KEY = "harness.web.v1";
 
@@ -33,7 +28,6 @@ export type BrowserConversation = {
   sessionKind: "dictation" | "chat";
   hasAssistantReply: boolean;
   hasMessages: boolean;
-  chatMode?: ChatModeId;
   dictationReplyAction?: string;
   messages: ChatMessage[];
 };
@@ -44,9 +38,7 @@ export type BrowserState = {
   uiSession: UiSession;
   layout: LayoutOptions;
   conversations: BrowserConversation[];
-  userMemory: Record<string, string>;
   notes: Note[];
-  tasks: TaskItem[];
 };
 
 const EMPTY_SECRETS: BrowserSecrets = {
@@ -139,10 +131,6 @@ function normalizeConversation(raw: unknown): BrowserConversation | null {
   if (typeof data.id !== "string" || !data.id) return null;
   const createdAt = typeof data.createdAt === "number" ? data.createdAt : Date.now();
   const messages = Array.isArray(data.messages) ? (data.messages as ChatMessage[]) : [];
-  const chatMode = (() => {
-    const normalized = normalizeChatMode(data.chatMode);
-    return normalized === "chat" ? undefined : normalized;
-  })();
   return {
     id: data.id,
     title: typeof data.title === "string" ? data.title : null,
@@ -150,7 +138,6 @@ function normalizeConversation(raw: unknown): BrowserConversation | null {
     sessionKind: data.sessionKind === "dictation" ? "dictation" : "chat",
     hasAssistantReply: data.hasAssistantReply === true || messages.some((m) => m.role === "assistant"),
     hasMessages: data.hasMessages === true || messages.length > 0,
-    chatMode,
     dictationReplyAction:
       typeof data.dictationReplyAction === "string" ? data.dictationReplyAction : undefined,
     messages,
@@ -168,9 +155,7 @@ export function createBrowserStore(storage: KeyValueStore = defaultStorage()) {
         uiSession: { ...DEFAULT_UI_SESSION },
         layout: { ...DEFAULT_LAYOUT },
         conversations: [],
-        userMemory: {},
         notes: [],
-        tasks: [],
       };
     }
     try {
@@ -191,10 +176,7 @@ export function createBrowserStore(storage: KeyValueStore = defaultStorage()) {
         conversations: Array.isArray(parsed.conversations)
           ? parsed.conversations.map(normalizeConversation).filter((c): c is BrowserConversation => c != null)
           : [],
-        userMemory:
-          parsed.userMemory && typeof parsed.userMemory === "object" ? { ...parsed.userMemory } : {},
         notes: Array.isArray(parsed.notes) ? parsed.notes : [],
-        tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
       };
     } catch {
       return {
@@ -203,9 +185,7 @@ export function createBrowserStore(storage: KeyValueStore = defaultStorage()) {
         uiSession: { ...DEFAULT_UI_SESSION },
         layout: { ...DEFAULT_LAYOUT },
         conversations: [],
-        userMemory: {},
         notes: [],
-        tasks: [],
       };
     }
   };
@@ -266,10 +246,8 @@ export function createBrowserStore(storage: KeyValueStore = defaultStorage()) {
     conversation(id: string): BrowserConversation | undefined {
       return state.conversations.find((c) => c.id === id);
     },
-    createConversation(chatMode?: string): string {
+    createConversation(): string {
       const id = generateBrowserId("conv");
-      const normalized = normalizeChatMode(chatMode);
-      const mode = normalized !== "chat" ? normalized : undefined;
       const row: BrowserConversation = {
         id,
         title: null,
@@ -277,7 +255,6 @@ export function createBrowserStore(storage: KeyValueStore = defaultStorage()) {
         sessionKind: "chat",
         hasAssistantReply: false,
         hasMessages: false,
-        chatMode: mode,
         messages: [],
       };
       state = { ...state, conversations: [row, ...state.conversations] };
@@ -286,16 +263,6 @@ export function createBrowserStore(storage: KeyValueStore = defaultStorage()) {
     },
     deleteConversation(id: string): void {
       state = { ...state, conversations: state.conversations.filter((c) => c.id !== id) };
-      persist();
-    },
-    setConversationChatMode(id: string, chatMode: string): void {
-      const mode = normalizeChatMode(chatMode);
-      state = {
-        ...state,
-        conversations: state.conversations.map((c) =>
-          c.id === id ? { ...c, chatMode: mode === "chat" ? undefined : mode } : c,
-        ),
-      };
       persist();
     },
     setConversationTitle(id: string, title: string): void {
@@ -363,22 +330,6 @@ export function createBrowserStore(storage: KeyValueStore = defaultStorage()) {
       persist();
       return content;
     },
-    userMemory(): Record<string, string> {
-      return state.userMemory;
-    },
-    setUserMemory(key: string, value: string): void {
-      const next = { ...state.userMemory };
-      if (!key.trim()) return;
-      next[key] = value;
-      state = { ...state, userMemory: next };
-      persist();
-    },
-    deleteUserMemoryKey(key: string): void {
-      const next = { ...state.userMemory };
-      delete next[key];
-      state = { ...state, userMemory: next };
-      persist();
-    },
     notes(): Note[] {
       return state.notes;
     },
@@ -433,74 +384,6 @@ export function createBrowserStore(storage: KeyValueStore = defaultStorage()) {
         createdAt,
         wordCount,
       }));
-    },
-    tasks(): TaskItem[] {
-      return state.tasks;
-    },
-    setTasks(tasks: TaskItem[]): TaskItem[] {
-      state = { ...state, tasks };
-      persist();
-      return state.tasks;
-    },
-    createTask(title: string, tags?: string[], status?: TaskStatus, parentId?: string): TaskItem[] {
-      const now = Date.now();
-      const task: TaskItem = {
-        id: generateBrowserId("task"),
-        title: title.trim() || "Untitled",
-        status: isTaskStatus(status) ? status : "pending",
-        tags: normalizeTags(tags),
-        createdAt: now,
-        updatedAt: now,
-        ...(parentId ? { parentId } : {}),
-      };
-      return this.setTasks([task, ...state.tasks]);
-    },
-    updateTask(payload: TaskMatrixPatch & {
-      id: string;
-      title?: string;
-      status?: TaskStatus;
-      parentId?: string | null;
-      tags?: string[];
-      add_tags?: string[];
-      remove_tags?: string[];
-    }): TaskItem[] {
-      const tasks = state.tasks.map((task) => {
-        if (task.id !== payload.id) return task;
-        let tags = payload.tags != null ? normalizeTags(payload.tags) : task.tags;
-        if (payload.add_tags) tags = addTags(tags, payload.add_tags);
-        if (payload.remove_tags) tags = removeTags(tags, payload.remove_tags);
-        const next = { ...task };
-        if (payload.parentId !== undefined) {
-          if (payload.parentId) next.parentId = payload.parentId;
-          else delete next.parentId;
-        }
-        if (payload.important !== undefined) {
-          if (payload.important) next.important = true;
-          else delete next.important;
-        }
-        if (payload.dueDate !== undefined) {
-          if (payload.dueDate) next.dueDate = payload.dueDate;
-          else delete next.dueDate;
-        }
-        if (payload.estimateMinutes !== undefined) {
-          if (payload.estimateMinutes) next.estimateMinutes = payload.estimateMinutes;
-          else delete next.estimateMinutes;
-        }
-        return {
-          ...next,
-          title: payload.title != null ? payload.title : task.title,
-          status: payload.status ?? task.status,
-          tags,
-          updatedAt: Date.now(),
-        };
-      });
-      return this.setTasks(tasks);
-    },
-    deleteTask(id: string): TaskItem[] {
-      return this.setTasks(state.tasks.filter((t) => t.id !== id && t.parentId !== id));
-    },
-    clearCompletedTasks(): TaskItem[] {
-      return this.setTasks(state.tasks.filter((t) => t.status !== "completed" && t.status !== "cancelled"));
     },
     replace(next: BrowserState): void {
       state = next;

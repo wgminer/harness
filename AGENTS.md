@@ -31,13 +31,12 @@ Use product terms from the glossary. Highlights:
 - A **surface** is a UI screen / focused area, not a client platform.
 - **Chat UI** and **dictation screen** are distinct — don’t conflate voice chrome with the conversation thread.
 - Core objects: **conversation**, **message**, **note**, **task**, **memory**, **image**.
-- Desktop **chat modes**: Chat / Q&A (not “Agent mode”).
 
 ## Single source of truth
 
 **Do not hand-copy cross-language contracts.** Shared values live under [`resources/contracts/`](resources/contracts/); wire TS / Rust / Swift to the same file.
 
-- **Today:** `tools.json`, `codingTools.json`, `systemPrompt.json`, `chatModes.json`, `chatStreamBatch.json`, `conversationSearch.json`, `dictationSuggestedPrompts.json`, `gmailTools.json`, `homeHeaderQuotes.json` (desktop only), `imageMarkerPrompt.json`, `recentConversations.json`, `selfModifyScopes.json`, `timeOfDayColors.json`, `toolLabels.json`, `transcriptCleanup.json`, `transcriptionEngines.json`, `chatProviders.json` (both desktop only).
+- **Today:** `tools.json`, `systemPrompt.json`, `chatModes.json`, `chatStreamBatch.json`, `conversationSearch.json`, `dictationSuggestedPrompts.json`, `gmailTools.json`, `homeHeaderQuotes.json` (desktop only), `imageMarkerPrompt.json`, `recentConversations.json`, `timeOfDayColors.json`, `toolLabels.json`, `transcriptCleanup.json`, `transcriptionEngines.json`, `chatProviders.json` (both desktop only).
 - **iOS:** the checked-in `ios/HarnessMobile.xcodeproj` lists each contract file under `SharedContracts`; register new ones there (CI regenerates via xcodegen, local Xcode does not).
 - **Planned:** model names, sync scopes, gated tool names, and other shared value contracts.
 
