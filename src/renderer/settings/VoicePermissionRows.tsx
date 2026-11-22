@@ -61,7 +61,7 @@ export function VoicePermissionRows({
           </button>
         )}
       </SettingsRow>
-      <SettingsRow label="Accessibility" description="Lets Harness hear Fn while you're in other apps.">
+      <SettingsRow label="Accessibility" description="Lets Fn start dictation while you're in other apps.">
         {accessibilityOk ? (
           <SettingsPill tone="ok">Allowed</SettingsPill>
         ) : (

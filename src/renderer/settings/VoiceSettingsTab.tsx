@@ -165,7 +165,7 @@ export function VoiceSettingsTab({
           steps={[
             {
               targetId: SECTION.trigger,
-              label: fnActive ? "You hold Fn" : "You press record",
+              label: fnActive ? "You press Fn" : "You press record",
               value: !buttonOn
                 ? fnActive
                   ? "Anywhere on your Mac"
@@ -204,8 +204,8 @@ export function VoiceSettingsTab({
               <SettingsSwitchRow
                 id="globalFnHotkeyToggle"
                 testId="settings-global-fn-hotkey"
-                label="Hold Fn to dictate"
-                description="Works in any app. Release to stop."
+                label="Press Fn to dictate"
+                description="Works in any app. Press it again to stop."
                 checked={globalFnHotkey}
                 onChange={(e) => setGlobalFnHotkey(e.target.checked)}
               />

@@ -79,7 +79,7 @@ export function ExternalButtonRows({
         id="externalButtonToggle"
         testId="settings-external-button"
         label="Connect a Home Assistant Voice"
-        description="Its centre button starts and stops dictation, so you don't have to hold Fn."
+        description="Its centre button starts and stops dictation, the same as Fn."
         checked={status.enabled}
         disabled={busy}
         onChange={(e) => void save({ enabled: e.target.checked, host })}
