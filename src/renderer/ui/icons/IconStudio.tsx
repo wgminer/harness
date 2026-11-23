@@ -1,9 +1,8 @@
 import { useCallback, useState } from "react";
-import { createPortal } from "react-dom";
 import { GridIcon } from "./GridIcon";
 import { GRID_ICON_NAMES, type GridIconName } from "./gridIconGlyphs";
 import { DEFAULT_GRID_ICON_STYLE, GRID_ICON_RANGES, type GridIconCaps, type GridIconStyle } from "./gridIconStyle";
-import { ICON_STUDIO_ENABLED, updateIconStudio, useIconStudio } from "./iconStudioStore";
+import { updateIconStudio, useIconStudio } from "./iconStudioStore";
 import "./iconStudio.css";
 
 const PREVIEW_SIZES = [16, 20, 24, 32];
@@ -25,9 +24,9 @@ function GridGuides() {
   );
 }
 
-/** Dev jig: check glyphs on their grid and nudge Blueprint. A tag on the middle of the right edge. */
+/** Check glyphs on their grid and nudge Blueprint. Lives in its own Settings tab. */
 export function IconStudio() {
-  const { style, open } = useIconStudio();
+  const { style } = useIconStudio();
   const [selected, setSelected] = useState<GridIconName>("mic");
   const [copied, setCopied] = useState(false);
 
@@ -46,27 +45,8 @@ export function IconStudio() {
     }
   }, [style]);
 
-  if (!ICON_STUDIO_ENABLED) return null;
-
-  if (!open) {
-    return createPortal(
-      <button type="button" className="icon-studio-tab" onClick={() => updateIconStudio({ open: true })}>
-        <GridIcon name="sparkles" size={14} />
-        Icons
-      </button>,
-      document.body,
-    );
-  }
-
-  return createPortal(
-    <aside className="icon-studio" aria-label="Icon studio">
-      <header className="icon-studio__header">
-        <h2 className="icon-studio__title">Blueprint icons</h2>
-        <button type="button" className="icon-studio__link" onClick={() => updateIconStudio({ open: false })}>
-          Hide
-        </button>
-      </header>
-
+  return (
+    <div className="icon-studio">
       <div className="icon-studio__stage">
         <div className="icon-studio__preview">
           <GridGuides />
@@ -142,7 +122,6 @@ export function IconStudio() {
           {copied ? "Copied" : "Copy style"}
         </button>
       </footer>
-    </aside>,
-    document.body,
+    </div>
   );
 }

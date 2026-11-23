@@ -5,6 +5,7 @@ import { CliInstallRow } from "./CliInstallRow";
 import { ConnectionsSettingsTab } from "./ConnectionsSettingsTab";
 import { DataSettingsTab } from "./DataSettingsTab";
 import { GeneralSettingsTab } from "./GeneralSettingsTab";
+import { IconsSettingsTab } from "./IconsSettingsTab";
 import { NotesTemplatesTab } from "./NotesTemplatesTab";
 import { SettingsPane, SettingsSwitchRow } from "./SettingsPanel";
 import { SettingsSaveToast } from "./SettingsSaveToast";
@@ -292,6 +293,8 @@ export function SettingsView({
               onShowSyncQr={() => setSyncQrOpen(true)}
             />
           )}
+
+          {activeTab === "icons" && <IconsSettingsTab />}
 
           <SyncQrModal
             open={syncQrOpen && secretsLoaded}

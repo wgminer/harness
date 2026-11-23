@@ -7,7 +7,7 @@ import {
 } from "../../shared/headerQuote";
 
 /**
- * Epigraph above the compose-screen composer. Mounts only on empty compose and
+ * Quote under the compose-screen composer. Mounts only on empty compose and
  * draws once per visit from the shuffle bag. Clicking it opens the note in place.
  */
 export function ComposeHeaderQuote() {

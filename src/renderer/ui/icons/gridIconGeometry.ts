@@ -93,14 +93,21 @@ export function buildGridIcon(name: GridIconName, style: GridIconStyle): BuiltIc
   return { paths, dots, strokeWidth: style.weight };
 }
 
+/** All dots as one filled path of circles, so overlapping dots paint once. */
+export function dotsPathData(dots: IconDot[]): string {
+  return dots
+    .map(({ cx, cy, r }) => `M${fmt(cx - r)} ${fmt(cy)}a${fmt(r)} ${fmt(r)} 0 1 0 ${fmt(r * 2)} 0a${fmt(r)} ${fmt(r)} 0 1 0 ${fmt(-r * 2)} 0Z`)
+    .join("");
+}
+
 /** Standalone SVG markup, for exports outside React. */
 export function gridIconSvg(name: GridIconName, style: GridIconStyle, opts: { size?: number; color?: string } = {}): string {
   const { size = 24, color = "currentColor" } = opts;
   const icon = buildGridIcon(name, style);
   const join = style.caps === "round" ? "round" : "miter";
   const parts = [
-    ...icon.paths.map((d) => `<path d="${d}"/>`),
-    ...icon.dots.map((d) => `<circle cx="${fmt(d.cx)}" cy="${fmt(d.cy)}" r="${fmt(d.r)}" fill="${color}" stroke="none"/>`),
+    icon.paths.length ? `<path d="${icon.paths.join("")}"/>` : "",
+    icon.dots.length ? `<path d="${dotsPathData(icon.dots)}" fill="${color}" stroke="none"/>` : "",
   ];
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 16 16" fill="none" stroke="${color}" stroke-width="${icon.strokeWidth}" stroke-linecap="${style.caps}" stroke-linejoin="${join}">${parts.join("")}</svg>`;
 }

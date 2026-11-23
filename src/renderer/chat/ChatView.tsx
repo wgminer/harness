@@ -1124,7 +1124,6 @@ export function ChatView({
           <ComposeCornerMeta />
           <div className="new-chat-center">
             <div className="new-chat-center-stack">
-              <ComposeHeaderQuote />
               <div
                 ref={composerRef}
                 className="new-chat-composer"
@@ -1135,6 +1134,7 @@ export function ChatView({
               >
                 <ChatComposer {...composerProps} layout="stacked" />
               </div>
+              <ComposeHeaderQuote />
             </div>
           </div>
         </div>

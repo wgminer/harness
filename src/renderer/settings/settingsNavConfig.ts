@@ -1,6 +1,6 @@
 import { SETTINGS_NOTES_TAB_LABEL } from "../../shared/settingsPage";
 
-export type SettingsTabId = "status" | "general" | "notes" | "voice" | "connections" | "data";
+export type SettingsTabId = "status" | "general" | "notes" | "voice" | "connections" | "data" | "icons";
 
 export const SETTINGS_NAV: Array<{
   id: SettingsTabId;
@@ -98,6 +98,11 @@ export const SETTINGS_NAV: Array<{
       "finder",
       "system prompt",
     ],
+  },
+  {
+    id: "icons",
+    label: "Icons",
+    keywords: ["icons", "glyphs", "weight", "corners", "stroke"],
   },
 ];
 

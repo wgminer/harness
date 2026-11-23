@@ -1,5 +1,5 @@
 import { useMemo, type ComponentType, type SVGProps } from "react";
-import { buildGridIcon } from "./gridIconGeometry";
+import { buildGridIcon, dotsPathData } from "./gridIconGeometry";
 import type { GridIconName } from "./gridIconGlyphs";
 import type { GridIconStyle } from "./gridIconStyle";
 import { useIconStudio } from "./iconStudioStore";
@@ -41,12 +41,9 @@ export function GridIcon({
       strokeLinecap={resolved.caps}
       strokeLinejoin={resolved.caps === "round" ? "round" : "miter"}
     >
-      {icon.paths.map((d, i) => (
-        <path key={`p${i}`} d={d} />
-      ))}
-      {icon.dots.map((dot, i) => (
-        <circle key={`d${i}`} cx={dot.cx} cy={dot.cy} r={dot.r} stroke="none" fill="currentColor" />
-      ))}
+      {/* One stroked path, so crossings paint once and translucent colors don't darken at the joints. */}
+      {icon.paths.length ? <path d={icon.paths.join("")} /> : null}
+      {icon.dots.length ? <path d={dotsPathData(icon.dots)} stroke="none" fill="currentColor" /> : null}
     </svg>
   );
 }

@@ -1,53 +1,13 @@
-/* Icon studio: dev-only tuning panel for the grid icons. Sits on the middle of the right edge,
-   just below the composer rim jig's tag so the two never stack. */
+/* Icon studio: the Settings icons tab for checking grid glyphs and nudging the style. */
 
-.icon-studio,
-.icon-studio-tab {
-  position: fixed;
-  z-index: 51;
-  font-family: var(--font-family);
+.icon-studio {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 420px;
   font-size: var(--font-size-caption);
   line-height: var(--line-height-caption);
   color: var(--fg);
-}
-
-.icon-studio-tab {
-  top: calc(50% + var(--space-10));
-  right: 0;
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  margin: 0;
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--border-edge);
-  border-right: none;
-  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
-  background: color-mix(in srgb, var(--bg-elevated) 92%, transparent);
-  color: var(--fg-muted);
-  cursor: var(--cursor-pointer);
-}
-
-.icon-studio-tab:hover {
-  color: var(--fg);
-}
-
-.icon-studio {
-  top: 50%;
-  right: var(--space-2);
-  transform: translateY(-50%);
-  width: 340px;
-  max-height: calc(100vh - var(--space-12) * 2);
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  border: 1px solid var(--border-edge);
-  border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--bg-elevated) 95%, transparent);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  box-shadow: 0 var(--space-2) var(--space-6) var(--shadow-drop);
 }
 
 .icon-studio button {
@@ -57,18 +17,10 @@
   cursor: var(--cursor-pointer);
 }
 
-.icon-studio__header,
 .icon-studio__footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
-}
-
-.icon-studio__title {
-  margin: 0;
-  font-size: inherit;
-  font-weight: 600;
-  color: var(--fg);
 }
 
 .icon-studio__name {
