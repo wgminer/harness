@@ -93,11 +93,6 @@ function FormsGallery() {
           </div>
         </SettingsFrame>
       </Section>
-
-      <Section title="Tasks modal inputs" stack>
-        <input className="tasks-modal-title-input" defaultValue="Ship Storybook catalog" />
-        <textarea className="tasks-textarea" rows={3} defaultValue="Task notes…" />
-      </Section>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 /* List view: rely on .workspace-scroll for vertical scrolling so content
    can size to its natural height + bottom padding. Layout rhythm lives in
-   .workspace-content / .workspace-stack (shared with Tasks). */
+   .workspace-content / .workspace-stack (shared with Search). */
 
 /* Detail view: turn the scroll container into a flex column with hidden
    overflow so the editor (.notes-surface__detail) can fill the viewport. */

@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
-  CheckLine,
   ChevronDown,
   Image as ImageIcon,
   MessageCircle,
@@ -27,9 +26,6 @@ function ShellGallery() {
             </button>
             <button type="button" className="app-titlebar__action" aria-label="Search">
               <Search size={16} strokeWidth={1.75} aria-hidden />
-            </button>
-            <button type="button" className="app-titlebar__action app-titlebar__action--active" aria-label="Tasks">
-              <CheckLine size={16} strokeWidth={1.75} aria-hidden />
             </button>
           </div>
           <div className="app-titlebar__trailing-actions">
@@ -58,7 +54,7 @@ function ShellGallery() {
               <div className="workspace-stack">
                 <div className="workspace-section-label">Recent</div>
                 <p style={{ margin: 0, color: "var(--fg-muted)", fontSize: "var(--font-size-caption)" }}>
-                  Page shell used by notes, tasks, and search.
+                  Page shell used by notes and search.
                 </p>
               </div>
             </div>

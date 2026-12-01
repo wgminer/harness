@@ -47,7 +47,7 @@ function ModalDangerDemo() {
       <Modal
         open={open}
         onClose={() => setOpen(false)}
-        title="Delete Task"
+        title="Delete Note"
         footerClassName="app-modal-footer--spread"
         footer={
           <>

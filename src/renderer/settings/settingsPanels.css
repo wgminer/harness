@@ -899,16 +899,6 @@
   background: repeating-linear-gradient(90deg, var(--border-light) 0 6px, transparent 6px 10px);
 }
 
-.settings-memory-preview-row {
-  display: grid;
-  grid-template-columns: minmax(7rem, 11rem) minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-3);
-  padding: 6px var(--space-2) 6px var(--space-4);
-  font-size: var(--font-size-caption);
-  line-height: 20px;
-}
-
 .settings-pipeline__live {
   display: inline-block;
   width: 7px;

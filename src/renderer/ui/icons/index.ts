@@ -17,7 +17,6 @@ export const ArrowUp = gridIcon("arrowUp");
 export const ArrowUpToLine = gridIcon("toTop");
 export const Briefcase = gridIcon("briefcase");
 export const Check = gridIcon("check");
-export const CheckLine = gridIcon("tasks");
 export const ChevronDown = gridIcon("chevronDown");
 export const ChevronLeft = gridIcon("chevronLeft");
 export const ChevronRight = gridIcon("chevronRight");

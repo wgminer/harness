@@ -249,7 +249,7 @@
   --sidebar-width: calc(var(--grid) * 70);
   --content-width: calc(var(--grid) * 150);
   --shell-pad-inline: var(--space-4);
-  /* Centered page column (Chat, dictation, Tasks, Settings): one gutter, one outer width.
+  /* Centered page column (Chat, dictation, Settings): one gutter, one outer width.
      --page-width is the border-box max-width, so the text column is --content-width. */
   --page-pad-inline: calc(var(--shell-pad-inline) * 2);
   --page-width: calc(var(--content-width) + var(--page-pad-inline) * 2);
@@ -995,7 +995,7 @@ hr {
   border-radius: var(--radius-pill);
 }
 
-/* One set of take controls, used by the pill, chat and tasks composers, and the note toolbar. */
+/* One set of take controls, used by the pill, the chat composer, and the note toolbar. */
 .dictation-controls__wave {
   width: calc(var(--grid) * 24);
   height: var(--space-5);

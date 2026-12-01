@@ -1,33 +1,17 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
-  CheckLine,
   Circle,
   Image as ImageIcon,
   Loader2,
   Search,
 } from "./icons";
-import { useState } from "react";
-import { WorkspaceListSearch } from "./WorkspaceListSearch";
 import { Skeleton } from "./Skeleton";
 import { Section } from "./storyHelpers";
 import { SidebarKindGlyph } from "../sidebar/SidebarKindGlyph";
 
 function ListsGallery() {
-  const [query, setQuery] = useState("");
-
   return (
     <div>
-      <Section title="Workspace list search" stack>
-        <div style={{ maxWidth: 360 }}>
-          <WorkspaceListSearch
-            value={query}
-            onChange={setQuery}
-            placeholder="Search notes…"
-            aria-label="Search notes"
-          />
-        </div>
-      </Section>
-
       <Section title="Sidebar conversation rows" stack>
         <div className="sidebar" style={{ width: 280, background: "var(--bg)" }}>
           <div className="sidebar-list">
@@ -81,36 +65,6 @@ function ListsGallery() {
               <span className="search-result-snippet">Image · yesterday</span>
             </span>
           </button>
-        </div>
-      </Section>
-
-      <Section title="Tasks rows" stack>
-        <div style={{ maxWidth: 520 }}>
-          <div className="tasks-row-item">
-            <div className="tasks-row">
-              <button type="button" className="tasks-row-check" aria-label="Complete">
-                <Circle size={18} />
-              </button>
-              <div className="tasks-row-body">
-                <div className="tasks-row-title">Write release notes</div>
-                <div className="tasks-row-subtext">Due Friday</div>
-                <div className="tasks-row-tags">
-                  <span className="tasks-tag">docs</span>
-                  <span className="tasks-tag">release</span>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div className="tasks-row-item">
-            <div className="tasks-row">
-              <button type="button" className="tasks-row-check" aria-label="Completed">
-                <CheckLine size={18} />
-              </button>
-              <div className="tasks-row-body">
-                <div className="tasks-row-title tasks-row-title--done">Ship Storybook</div>
-              </div>
-            </div>
-          </div>
         </div>
       </Section>
 

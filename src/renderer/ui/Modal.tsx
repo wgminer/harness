@@ -14,7 +14,7 @@ export interface ModalProps {
   closeDisabled?: boolean;
   /** Hide the header close control (e.g. while an entrance animation runs). */
   hideClose?: boolean;
-  /** Scrollable body with max-height (e.g. task editor). */
+  /** Scrollable body with max-height (e.g. a long form). */
   variant?: "default" | "scrollable";
   /** Panel max-width: default 440px, lg ~720px. */
   size?: "default" | "lg";

@@ -4,7 +4,7 @@
   "private": false,
   "license": "MIT",
   "author": "Will Miner",
-  "description": "Personal all-in-one desktop app for LLMs (chat, memory, tasks, tools)",
+  "description": "Personal voice-first writing app: dictation, notes, and chat",
   "repository": {
     "type": "git",
     "url": "https://github.com/wgminer/harness.git"

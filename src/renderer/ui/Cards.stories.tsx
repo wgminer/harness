@@ -157,21 +157,6 @@ function CardsGallery() {
         </SettingsFrame>
       </Section>
 
-      <Section title="Memory rows" stack>
-        <SettingsFrame>
-          <div className="settings-memory-list">
-            <div className="settings-memory-row">
-              <div className="settings-memory-row__key">preferred_name</div>
-              <div className="settings-memory-row__value">Will</div>
-            </div>
-            <div className="settings-memory-row">
-              <div className="settings-memory-row__key">timezone</div>
-              <div className="settings-memory-row__value">America/New_York</div>
-            </div>
-          </div>
-        </SettingsFrame>
-      </Section>
-
       <Section title="Template cards" stack>
         <SettingsFrame>
           <div className="settings-template-grid">
