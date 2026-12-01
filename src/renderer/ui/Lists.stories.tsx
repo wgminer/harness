@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
-  Circle,
   Image as ImageIcon,
   Loader2,
   Search,
