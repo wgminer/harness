@@ -1,8 +1,8 @@
 # Harness Mobile (iOS)
 
-Native SwiftUI capture companion for Harness desktop: open it and it starts recording. It syncs through the **same Cloudflare R2 bucket** as the Mac app and calls **OpenAI** with your API key. Chat supports **task tools** (create, update, list, delete, clear completed) with confirmation for destructive actions, **chat history search** (`memory_search_conversations`) so the agent can recall prior conversations, plus a dedicated **Tasks** view synced with desktop.
+Native SwiftUI capture companion for Harness desktop: open it and it starts recording. It syncs through the **same Cloudflare R2 bucket** as the Mac app and calls **OpenAI** with your API key. Chat supports **chat history search** (`memory_search_conversations`) so the agent can recall prior conversations.
 
-**Recording comes first:** the app starts recording when it opens (Settings → Dictation → **Record when the app opens**). The home screen is otherwise empty apart from a circle in the center: tapping the circle records (the rest of the screen does nothing), and the circle becomes a ring that vibrates with your voice. A finished take is saved as a dictation; it does not open a chat. Tap the menu button at the bottom (or swipe up) for the half-height list (captures, chats, Tasks, Settings, and **New Chat** as the pencil icon). **Import Voice Memo** lives in Settings for pulling in recordings from Apple's Voice Memos app (via Files).
+**Recording comes first:** the app starts recording when it opens (Settings → Dictation → **Record when the app opens**). The home screen is otherwise empty apart from a circle in the center: tapping the circle records (the rest of the screen does nothing), and the circle becomes a ring that vibrates with your voice. A finished take is saved as a dictation; it does not open a chat. Tap the menu button at the bottom (or swipe up) for the half-height list (captures, chats, Settings, and **New Chat** as the pencil icon). **Import Voice Memo** lives in Settings for pulling in recordings from Apple's Voice Memos app (via Files).
 
 ## Prerequisites
 
@@ -68,7 +68,7 @@ Backgrounding the app **flushes composer drafts** and allows an in-flight sync t
 
 The phone does not keep desktop note bodies, the image library, or chat attachments it did not create in `local-data`. The bundle is a single object, so a push still has to send them back: they sit in a relay copy next to `local-data` (`local-data.passthrough/`, see `PassthroughStore`) that is only read while building a push. The bundle is downloaded only when the remote `bundleHash` differs from that copy, and a sync requested during a capture waits until the capture ends.
 
-If both Mac and phone edited since the last sync, the app **auto-merges** both sides (combining conversations, messages, tasks, notes, and settings) and pushes the result. Mergeable JSON stores are unioned; binary files that cannot be merged keep this device's copy.
+If both Mac and phone edited since the last sync, the app **auto-merges** both sides (combining conversations, messages, notes, and settings) and pushes the result. Mergeable JSON stores are unioned; binary files that cannot be merged keep this device's copy.
 
 ## Device QA
 
@@ -91,10 +91,10 @@ Unit tests assert the sync **revision hash** matches desktop (`syncBundle.test.t
 | Path | Role |
 |------|------|
 | `HarnessMobile/Sync/` | gzip bundle codec, manifest, R2 remote backup |
-| `HarnessMobile/Data/` | `conversations.json`, `messages_*.json`, `tasks.json` (desktop format) |
-| `HarnessMobile/Chat/` | OpenAI streaming, task tools, chat history search, memory selection, Keychain |
+| `HarnessMobile/Data/` | `conversations.json`, `messages_*.json` (desktop format) |
+| `HarnessMobile/Chat/` | OpenAI streaming, chat history search, Keychain |
 | `HarnessMobile/Dictation/` | Audio capture, transcription, Voice Memos import, local recordings |
-| `HarnessMobile/UI/` | SwiftUI list, thread, tasks, settings |
+| `HarnessMobile/UI/` | SwiftUI list, thread, settings |
 
 ## Model
 

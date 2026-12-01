@@ -18,7 +18,7 @@
 
 ---
 
-An app I built for myself: dictation, chat without the persona, notes, and tasks. Offline-first. Full control over the inputs, the outputs, and everything in between. Commercial tools optimize for a mainstream audience and lock-in — this one is personal, portable, and legible, built to understand agentic systems by making one.
+An app I built for myself: dictation, notes, and chat without the persona. Offline-first. Full control over the inputs, the outputs, and everything in between. Commercial tools optimize for a mainstream audience and lock-in — this one is personal, portable, and legible, built to understand agentic systems by making one.
 
 ## Principles
 
@@ -56,7 +56,7 @@ Site screenshots and clips come from **demo scenes** in `src/renderer/demo/scene
 
 | | |
 |---|---|
-| **Desktop** | Tauri (Rust + React) — chat modes (Chat/Decide/Write/Refine), tools, memory, notes, tasks, dictation, R2 sync |
+| **Desktop** | Tauri (Rust + React) — dictation, notes, chat with tools, images, R2 sync |
 | **Browser** | Same React chat UI via `npm run dev:browser` — localStorage; dummy replies unless an API key is set; debug shell, not a product client |
 | **Mobile** | Native iOS companion — chat, capture, sync QR pairing ([ios/README.md](ios/README.md)) |
 | **Models** | OpenAI API or OpenAI-compatible locals (e.g. Ollama) |

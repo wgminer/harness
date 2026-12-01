@@ -102,6 +102,11 @@ a:focus-visible {
   color: var(--chalk);
 }
 
+.top__links {
+  display: flex;
+  gap: 1.25rem;
+}
+
 /* --- Post --- */
 
 .post {
@@ -307,6 +312,32 @@ a:focus-visible {
   left: 17.04%;
   width: 65.92%;
   height: 68.65%;
+}
+
+/* --- Release notes --- */
+
+.release__date {
+  margin-top: 0.125rem;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  color: var(--quiet);
+}
+
+.release > p:not(.release__date) {
+  margin-top: 0.75rem;
+}
+
+.release ul {
+  margin: 0.75rem 0 0;
+  padding-left: 1.1em;
+}
+
+.release li + li {
+  margin-top: 0.4em;
+}
+
+.release li::marker {
+  color: var(--quiet);
 }
 
 /* --- Footer --- */

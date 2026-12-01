@@ -17,7 +17,7 @@
     },
     {
       "id": "conv_demo_memory",
-      "title": "Memory and context assembly",
+      "title": "What goes into a reply",
       "ageMinutes": 120,
       "messages": [
         {
@@ -26,7 +26,7 @@
         },
         {
           "role": "assistant",
-          "content": "Memories, temporal notes, and the system prompt — then the visible thread."
+          "content": "Recent conversations, the date and time, and the system prompt — then the visible thread."
         }
       ]
     },
