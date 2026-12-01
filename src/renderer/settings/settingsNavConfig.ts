@@ -90,7 +90,6 @@ export const SETTINGS_NAV: Array<{
       "cloudflare",
       "iphone",
       "qr",
-      "memory",
       "import",
       "chatgpt",
       "claude",
@@ -99,11 +98,16 @@ export const SETTINGS_NAV: Array<{
       "system prompt",
     ],
   },
-  {
-    id: "icons",
-    label: "Icons",
-    keywords: ["icons", "glyphs", "weight", "corners", "stroke"],
-  },
+  // The icon studio is a design tool, so it stays out of release builds.
+  ...(import.meta.env.DEV
+    ? [
+        {
+          id: "icons" as const,
+          label: "Icons",
+          keywords: ["icons", "glyphs", "weight", "corners", "stroke"],
+        },
+      ]
+    : []),
 ];
 
 /** Header tab strip (id + label only). */

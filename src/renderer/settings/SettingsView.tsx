@@ -294,7 +294,7 @@ export function SettingsView({
             />
           )}
 
-          {activeTab === "icons" && <IconsSettingsTab />}
+          {import.meta.env.DEV && activeTab === "icons" && <IconsSettingsTab />}
 
           <SyncQrModal
             open={syncQrOpen && secretsLoaded}
