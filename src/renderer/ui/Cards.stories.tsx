@@ -179,61 +179,21 @@ function CardsGallery() {
 
       <Section title="Prompt layers" stack>
         <SettingsFrame>
-          <div className="settings-prompt-stack" role="list">
-            <div className="settings-prompt-stack__item" role="listitem">
-              <div className="settings-prompt-layer settings-prompt-layer--open">
-                <button type="button" className="settings-prompt-layer__header" aria-expanded>
-                  <span className="settings-prompt-layer__index">1</span>
-                  <span className="settings-prompt-layer__titles">
-                    <span className="settings-prompt-layer__title">Shared</span>
-                    <span className="settings-prompt-layer__source">Contract</span>
-                  </span>
-                  <span className="settings-prompt-layer__meta">
-                    <span className="settings-prompt-layer__badge settings-prompt-layer__badge--size">
-                      1.2 KB
-                    </span>
-                  </span>
-                </button>
-                <div className="settings-prompt-layer__body">
-                  <pre className="settings-prompt-layer__pre">You are Harness…</pre>
-                </div>
+          <div className="settings-prompt-list">
+            <div className="settings-prompt-row">
+              <button type="button" className="settings-prompt-row__header" aria-expanded>
+                <span className="settings-prompt-row__title">Shared instructions</span>
+                <span className="settings-prompt-row__meta">2.4k chars</span>
+              </button>
+              <div className="settings-prompt-row__body">
+                <pre className="settings-prompt-row__pre">You are Harness…</pre>
               </div>
             </div>
-            <div className="settings-prompt-stack__item" role="listitem">
-              <div className="settings-prompt-stack__connector" aria-hidden>
-                <span className="settings-prompt-stack__plus">+</span>
-              </div>
-              <div className="settings-prompt-layer">
-                <button type="button" className="settings-prompt-layer__header" aria-expanded={false}>
-                  <span className="settings-prompt-layer__index">2</span>
-                  <span className="settings-prompt-layer__titles">
-                    <span className="settings-prompt-layer__title">Mode overlay</span>
-                    <span className="settings-prompt-layer__source">Write</span>
-                  </span>
-                  <span className="settings-prompt-layer__meta">
-                    <span className="settings-prompt-layer__badge">optional</span>
-                  </span>
-                </button>
-              </div>
-            </div>
-            <div className="settings-prompt-stack__item" role="listitem">
-              <div className="settings-prompt-stack__connector" aria-hidden>
-                <span className="settings-prompt-stack__plus">+</span>
-              </div>
-              <div className="settings-prompt-layer settings-prompt-layer--skipped">
-                <button type="button" className="settings-prompt-layer__header" aria-expanded={false}>
-                  <span className="settings-prompt-layer__index">3</span>
-                  <span className="settings-prompt-layer__titles">
-                    <span className="settings-prompt-layer__title">Tools</span>
-                    <span className="settings-prompt-layer__source">Skipped</span>
-                  </span>
-                  <span className="settings-prompt-layer__meta">
-                    <span className="settings-prompt-layer__badge settings-prompt-layer__badge--empty">
-                      empty
-                    </span>
-                  </span>
-                </button>
-              </div>
+            <div className="settings-prompt-row settings-prompt-row--empty">
+              <button type="button" className="settings-prompt-row__header" aria-expanded={false}>
+                <span className="settings-prompt-row__title">Recent conversations</span>
+                <span className="settings-prompt-row__meta">Empty</span>
+              </button>
             </div>
           </div>
         </SettingsFrame>

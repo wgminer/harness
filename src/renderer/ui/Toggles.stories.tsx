@@ -37,30 +37,25 @@ function TogglesGallery() {
       </Section>
 
       <Section title="System prompt toggle (not .btn)" stack>
-        <div className="settings-prompt-preview-controls">
-          <div className="settings-prompt-preview-controls__group">
-            <span className="settings-prompt-preview-controls__label">Platform</span>
-            <div className="settings-system-prompt-toggle" role="tablist">
-              <button
-                type="button"
-                role="tab"
-                className={`settings-system-prompt-toggle__btn${platform === "desktop" ? " settings-system-prompt-toggle__btn--active" : ""}`}
-                aria-selected={platform === "desktop"}
-                onClick={() => setPlatform("desktop")}
-              >
-                Desktop
-              </button>
-              <button
-                type="button"
-                role="tab"
-                className={`settings-system-prompt-toggle__btn${platform === "ios" ? " settings-system-prompt-toggle__btn--active" : ""}`}
-                aria-selected={platform === "ios"}
-                onClick={() => setPlatform("ios")}
-              >
-                iOS
-              </button>
-            </div>
-          </div>
+        <div className="settings-system-prompt-toggle" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            className={`settings-system-prompt-toggle__btn${platform === "desktop" ? " settings-system-prompt-toggle__btn--active" : ""}`}
+            aria-selected={platform === "desktop"}
+            onClick={() => setPlatform("desktop")}
+          >
+            Desktop
+          </button>
+          <button
+            type="button"
+            role="tab"
+            className={`settings-system-prompt-toggle__btn${platform === "ios" ? " settings-system-prompt-toggle__btn--active" : ""}`}
+            aria-selected={platform === "ios"}
+            onClick={() => setPlatform("ios")}
+          >
+            iOS
+          </button>
         </div>
       </Section>
 
