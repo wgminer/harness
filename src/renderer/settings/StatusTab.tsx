@@ -127,18 +127,14 @@ function statusTiles(
       ? tile("chat", "Chat", "connections", READY, CHAT_PROVIDERS.find((p) => p.id === keys.chatProvider)?.label ?? "", "ok")
       : tile("chat", "Chat", "connections", "No model", "", "attention");
 
+  const hotkey = isMac && globalFnHotkey && status.accessibilityTrusted !== false ? "Fn in any app" : "Fn in Harness only";
   const dictation = needsMicrophone(status)
     ? tile("dictation", "Dictation", "voice", "No microphone", "", "attention")
-    : isMac && globalFnHotkey && status.accessibilityTrusted !== false
-      ? tile("dictation", "Dictation", "voice", READY, "Fn in any app", "ok")
-      : tile("dictation", "Dictation", "voice", READY, "Fn in Harness only", "ok");
-
-  const transcription =
-    status.speechModel === "failed"
-      ? tile("transcription", "Transcription", "voice", "Not downloaded", "Parakeet", "attention")
+    : status.speechModel === "failed"
+      ? tile("dictation", "Dictation", "voice", "Model missing", "Parakeet", "attention")
       : status.speechModel === "downloading" || status.speechModel === "missing"
-        ? tile("transcription", "Transcription", "voice", "Downloading", "Parakeet", "idle")
-        : tile("transcription", "Transcription", "voice", READY, "Parakeet", "ok");
+        ? tile("dictation", "Dictation", "voice", "Downloading", "Parakeet", "idle")
+        : tile("dictation", "Dictation", "voice", READY, `Parakeet · ${hotkey}`, "ok");
 
   const syncTile = !sync
     ? tile("sync", "Sync", "data", LOADING, "", "idle")
@@ -148,26 +144,20 @@ function statusTiles(
         ? tile("sync", "Sync", "data", "Failed", "", "attention")
         : tile("sync", "Sync", "data", READY, sync.lastSuccessAt ? `Synced ${formatRelativeTime(sync.lastSuccessAt)}` : "Not synced yet", "ok");
 
-  const search = !keys
-    ? tile("search", "Web search", "connections", LOADING, "", "idle")
-    : keys.tavily
-      ? tile("search", "Web search", "connections", READY, "Tavily", "ok")
-      : tile("search", "Web search", "connections", OFF, "", "idle");
+  const tools = [
+    { name: "Web search", on: keys?.tavily === true },
+    { name: "Images", on: Boolean(keys?.google || keys?.openai) },
+    { name: "Gmail", on: gmail?.connected === true },
+  ];
+  const onTools = tools.filter((t) => t.on).map((t) => t.name);
+  const toolsTile =
+    !keys || !gmail
+      ? tile("tools", "Tools", "connections", LOADING, "", "idle")
+      : onTools.length === 0
+        ? tile("tools", "Tools", "connections", OFF, "", "idle")
+        : tile("tools", "Tools", "connections", `${onTools.length} of ${tools.length} on`, onTools.join(", "), "ok");
 
-  const imageProvider = keys?.google ? "Google AI" : keys?.openai ? "OpenAI" : null;
-  const images = !keys
-    ? tile("images", "Images", "connections", LOADING, "", "idle")
-    : imageProvider
-      ? tile("images", "Images", "connections", READY, imageProvider, "ok")
-      : tile("images", "Images", "connections", OFF, "", "idle");
-
-  const gmailTile = !gmail
-    ? tile("gmail", "Gmail", "connections", LOADING, "", "idle")
-    : gmail.connected
-      ? tile("gmail", "Gmail", "connections", READY, "", "ok")
-      : tile("gmail", "Gmail", "connections", OFF, "", "idle");
-
-  return [chat, dictation, transcription, syncTile, search, images, gmailTile];
+  return [chat, dictation, syncTile, toolsTile];
 }
 
 function TileBody({ tile }: { tile: Tile }) {
@@ -193,20 +183,6 @@ export function StatusTab({ globalFnHotkey, isMac, onOpenTab }: StatusTabProps) 
   });
   const tiles = statusTiles(status, context);
   const usage = status.usage;
-  const loaded = status.keys != null && status.microphone != null;
-  const summary: Tile =
-    attention.length > 0
-      ? {
-          id: "summary",
-          label: "Status",
-          value: attention.length === 1 ? "1 issue" : `${attention.length} issues`,
-          detail: "",
-          tone: "attention",
-        }
-      : loaded
-        ? { id: "summary", label: "Status", value: "All systems go", detail: "", tone: "ok" }
-        : { id: "summary", label: "Status", value: LOADING, detail: "", tone: "idle" };
-
   const stats: Array<{ label: string; value: string }> = [
     { label: "Conversations", value: count(usage.conversations) },
     { label: "Started this week", value: count(usage.conversationsThisWeek) },
@@ -238,13 +214,6 @@ export function StatusTab({ globalFnHotkey, isMac, onOpenTab }: StatusTabProps) 
 
       <SettingsPane title="Overview" bare>
         <div className="settings-tiles">
-          <div
-            className={`settings-tile settings-tile--summary settings-tile--summary-${summary.tone}`}
-            data-testid="settings-status-summary"
-            role="status"
-          >
-            <TileBody tile={summary} />
-          </div>
           {tiles.map((tile) => (
             <button
               key={tile.id}

@@ -216,10 +216,10 @@
   color: var(--fg);
 }
 
-/* Fixed columns so the 9 tiles (status + 8) and 8 stats fill whole rows. */
+/* Four tiles in one full row. */
 .settings-tiles {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -241,35 +241,13 @@
   transition: border-color var(--motion-duration-ui) var(--motion-ease-standard);
 }
 
-.settings-tile:not(.settings-tile--summary):hover {
+.settings-tile:hover {
   border-color: var(--border-input);
 }
 
 .settings-tile:focus-visible {
   outline: var(--focus-ring);
   outline-offset: 2px;
-}
-
-.settings-tile--summary {
-  cursor: default;
-}
-
-.settings-tile--summary-ok {
-  border-color: color-mix(in oklab, var(--success-fg) 35%, var(--border-edge));
-  background: color-mix(in oklab, var(--success-fg) 12%, var(--settings-panel-bg));
-}
-
-.settings-tile--summary-ok .settings-tile__value {
-  color: var(--success-fg);
-}
-
-.settings-tile--summary-attention {
-  border-color: color-mix(in oklab, var(--warning-fg) 40%, var(--border-edge));
-  background: color-mix(in oklab, var(--warning-fg) 12%, var(--settings-panel-bg));
-}
-
-.settings-tile--summary-attention .settings-tile__value {
-  color: var(--warning-fg);
 }
 
 .settings-tile--attention {
