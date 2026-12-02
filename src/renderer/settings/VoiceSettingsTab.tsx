@@ -190,34 +190,36 @@ export function VoiceSettingsTab({
           steps={[
             {
               targetId: SECTION.trigger,
-              label: fnActive ? "You press Fn" : "You press record",
+              label: "Trigger",
               value: !buttonOn
                 ? fnActive
-                  ? "Anywhere on your Mac"
-                  : "In Harness"
+                  ? "Fn key"
+                  : "Mic button"
                 : buttonConnected
-                  ? "Or the desk button, connected"
-                  : "Desk button not connected",
+                  ? fnActive
+                    ? "Fn key, desk button"
+                    : "Mic button, desk button"
+                  : "Desk button disconnected",
             },
             {
               targetId: SECTION.transcribe,
-              label: "Speech becomes text",
-              value: modelStatus?.state === "downloading" ? "Parakeet, downloading" : "Parakeet, on this Mac",
+              label: "Transcribe",
+              value: modelStatus?.state === "downloading" ? "Parakeet, downloading" : "Parakeet",
             },
             {
               targetId: SECTION.cleanup,
-              label: "Text gets cleaned",
+              label: "Clean up",
               value: !cleanupEnabled
                 ? "Off"
                 : spellingCount > 0
-                  ? `${spellingCount} preferred spelling${spellingCount === 1 ? "" : "s"}`
+                  ? `On, ${spellingCount} spelling${spellingCount === 1 ? "" : "s"}`
                   : "On",
               off: !cleanupEnabled,
             },
             {
               targetId: SECTION.deliver,
-              label: "It lands",
-              value: autoSend ? "Sent right away" : "Waits in the composer",
+              label: "Deliver",
+              value: autoSend ? "Auto-send" : "Composer",
             },
           ]}
         />

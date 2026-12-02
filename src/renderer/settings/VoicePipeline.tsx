@@ -21,10 +21,12 @@ export function VoicePipeline({ steps }: { steps: VoicePipelineStep[] }) {
           className="settings-pipeline__step"
           onClick={() => jump(step.targetId)}
         >
-          <span className="settings-pipeline__label">{step.label}</span>
-          <span className={`settings-pipeline__value${step.off ? " settings-pipeline__value--off" : ""}`}>
-            {step.value}
+          <span className="settings-pipeline__track" aria-hidden>
+            <span className={`settings-pipeline__node${step.off ? " settings-pipeline__node--off" : ""}`} />
+            <span className="settings-pipeline__line" />
           </span>
+          <span className="settings-pipeline__label">{step.label}</span>
+          <span className="settings-pipeline__value">{step.value}</span>
         </button>
       ))}
     </nav>

@@ -509,8 +509,11 @@
 .settings-pipeline {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-4);
   margin-bottom: var(--space-7);
+  padding: var(--space-4) var(--space-2) var(--space-3);
+  border: 1px solid var(--border-edge);
+  border-radius: var(--radius-lg);
+  background: var(--settings-panel-bg);
 }
 
 @media (max-width: 600px) {
@@ -526,7 +529,7 @@
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  padding: 0;
+  padding: 0 var(--space-2);
   border: none;
   background: transparent;
   color: inherit;
@@ -545,6 +548,43 @@
   border-radius: var(--radius-sm);
 }
 
+.settings-pipeline__track {
+  display: flex;
+  align-items: center;
+  height: 12px;
+  margin-bottom: 10px;
+}
+
+@media (max-width: 600px) {
+  .settings-pipeline__track {
+    display: none;
+  }
+}
+
+.settings-pipeline__node {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: var(--settings-panel-bg);
+}
+
+.settings-pipeline__node--off {
+  border-color: var(--border-light);
+}
+
+.settings-pipeline__line {
+  flex: 1;
+  height: 2px;
+  margin: 0 calc(var(--space-2) * -1) 0 6px;
+  background: color-mix(in oklab, var(--accent) 50%, transparent);
+}
+
+.settings-pipeline__step:last-child .settings-pipeline__line {
+  background: transparent;
+}
+
 .settings-pipeline__label {
   font-size: var(--font-size-caption);
   line-height: 16px;
@@ -554,10 +594,7 @@
 .settings-pipeline__value {
   font-size: 13px;
   line-height: 20px;
-}
-
-.settings-pipeline__value--off {
-  color: var(--fg-muted);
+  font-weight: 500;
 }
 
 .settings-tag-input {
