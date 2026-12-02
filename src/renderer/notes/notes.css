@@ -450,11 +450,6 @@
   opacity: 0.5;
 }
 
-.notes-code-editor .notes-cm-text-selection {
-  background-color: var(--selection-bg);
-  color: var(--selection-fg);
-}
-
 .notes-code-editor .cm-line.cm-md-h1 {
   font-weight: 600;
   font-size: 1.125em;

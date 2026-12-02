@@ -264,33 +264,6 @@ const markdownStylePlugin = ViewPlugin.fromClass(
   },
 );
 
-const notesTextSelectionMark = Decoration.mark({ class: "notes-cm-text-selection" });
-
-function buildNotesTextSelectionDecorations(view: EditorView): DecorationSet {
-  const { from, to } = view.state.selection.main;
-  if (from >= to) return Decoration.none;
-  return Decoration.set([notesTextSelectionMark.range(from, to)]);
-}
-
-const notesTextSelectionPlugin = ViewPlugin.fromClass(
-  class {
-    decorations: DecorationSet;
-
-    constructor(view: EditorView) {
-      this.decorations = buildNotesTextSelectionDecorations(view);
-    }
-
-    update(update: ViewUpdate): void {
-      if (update.docChanged || update.selectionSet || update.viewportChanged) {
-        this.decorations = buildNotesTextSelectionDecorations(update.view);
-      }
-    }
-  },
-  {
-    decorations: (plugin) => plugin.decorations,
-  },
-);
-
 export function createNotesCodeEditorTheme(): Extension {
   return EditorView.theme(
     {
@@ -324,11 +297,13 @@ export function createNotesCodeEditorTheme(): Extension {
       ".cm-cursor, .cm-dropCursor": {
         borderLeftColor: "var(--fg)",
       },
-      // Selection highlight comes from the `notes-cm-text-selection` mark (glyph-tight);
-      // drawSelection is only here for its cursor layer.
-      ".cm-selectionLayer": {
-        display: "none",
-      },
+      // drawSelection paints full line-height blocks so wrapped rows join without gaps;
+      // the native selection stays transparent underneath.
+      ".cm-selectionLayer .cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground":
+        {
+          backgroundColor: "var(--selection-bg)",
+          borderRadius: "var(--radius-xs)",
+        },
       ".cm-line ::selection, .cm-line::selection": {
         backgroundColor: "transparent !important",
       },
@@ -377,7 +352,6 @@ export function notesLineNumbersExtension(showLineNumbers: boolean): Extension {
 export function createNotesCodeEditorExtensions(options: NotesCodeEditorOptions): Extension[] {
   const extensions: Extension[] = [
     history(),
-    Prec.high(notesTextSelectionPlugin),
     // WebKit's native caret grows to the full line-height box on soft-wrapped lines;
     // CodeMirror's drawn cursor measures the glyph rect, so it stays consistent.
     drawSelection({ drawRangeCursor: false }),
