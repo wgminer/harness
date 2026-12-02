@@ -1,6 +1,6 @@
 [package]
 name = "harness"
-version = "0.11.0"
+version = "0.11.1"
 description = "Personal all-in-one desktop harness for LLMs"
 authors = ["Your Name"]
 edition = "2021"
