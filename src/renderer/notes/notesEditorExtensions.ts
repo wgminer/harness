@@ -354,7 +354,7 @@ export function createNotesCodeEditorExtensions(options: NotesCodeEditorOptions)
     history(),
     // WebKit's native caret grows to the full line-height box on soft-wrapped lines;
     // CodeMirror's drawn cursor measures the glyph rect, so it stays consistent.
-    drawSelection({ drawRangeCursor: false }),
+    drawSelection(),
     highlightActiveLine(),
     EditorView.lineWrapping,
     Prec.high(markdownListKeymap),
