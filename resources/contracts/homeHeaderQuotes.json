@@ -239,6 +239,126 @@
       "job": "teach",
       "context": "Early Wittgenstein treated language as the boundary of the thinkable world.",
       "moral": "Widen your words and you widen what you can see."
+    },
+    {
+      "id": "forster-see-what-i-say",
+      "short": "till I see what I say",
+      "full": "How can I tell what I think till I see what I say?",
+      "author": "E. M. Forster",
+      "source": "Aspects of the Novel",
+      "job": "teach",
+      "context": "Forster borrowed this from an old lady accused of being illogical.",
+      "moral": "Thinking often happens in the saying, not before it."
+    },
+    {
+      "id": "pascal-make-it-shorter",
+      "short": "make it shorter",
+      "full": "I have made this longer than usual because I have not had time to make it shorter.",
+      "author": "Blaise Pascal",
+      "source": "Provincial Letters",
+      "job": "teach",
+      "context": "He closed a long polemical letter with this apology.",
+      "moral": "Brevity is the work of revision, not of the first draft."
+    },
+    {
+      "id": "strunk-needless-words",
+      "short": "Omit needless words",
+      "full": "Omit needless words.",
+      "author": "William Strunk Jr.",
+      "source": "The Elements of Style",
+      "job": "teach",
+      "context": "A Cornell professor gave his students this rule as the heart of his little book.",
+      "moral": "Every word should earn its place."
+    },
+    {
+      "id": "lamott-bird-by-bird",
+      "short": "Bird by bird",
+      "full": "Bird by bird.",
+      "author": "Anne Lamott",
+      "source": "Bird by Bird",
+      "job": "center",
+      "context": "Her father said this to her brother, stuck on a school report about birds due the next day.",
+      "moral": "Take the overwhelming thing one small piece at a time."
+    },
+    {
+      "id": "thoreau-stood-up-to-live",
+      "short": "stood up to live",
+      "full": "How vain it is to sit down to write when you have not stood up to live.",
+      "author": "Henry David Thoreau",
+      "source": "Journal, 1851",
+      "job": "remind",
+      "context": "He wrote this in the journal he kept for most of his adult life.",
+      "moral": "Writing draws on living; go have something to say."
+    },
+    {
+      "id": "weil-attention",
+      "short": "Attention is the rarest",
+      "full": "Attention is the rarest and purest form of generosity.",
+      "author": "Simone Weil",
+      "source": "Letter to Joë Bousquet",
+      "job": "center",
+      "context": "She wrote this to a friend paralyzed in the First World War.",
+      "moral": "Paying full attention is a gift, to others and to your own thoughts."
+    },
+    {
+      "id": "kierkegaard-backwards",
+      "short": "understood backwards",
+      "full": "Life can only be understood backwards; but it must be lived forwards.",
+      "author": "Søren Kierkegaard",
+      "source": "Journals",
+      "job": "intrigue",
+      "context": "A Danish philosopher noted this in the private journals he kept for years.",
+      "moral": "Sense comes in hindsight; act anyway, and look back later."
+    },
+    {
+      "id": "socrates-unexamined",
+      "short": "The unexamined life",
+      "full": "The unexamined life is not worth living.",
+      "author": "Socrates",
+      "source": "Plato, Apology",
+      "job": "remind",
+      "context": "He said this at his own trial, refusing to stop questioning in exchange for his life.",
+      "moral": "Looking closely at how you live is part of living well."
+    },
+    {
+      "id": "montaigne-what-do-i-know",
+      "short": "What do I know?",
+      "full": "What do I know?",
+      "author": "Michel de Montaigne",
+      "source": "Essays",
+      "job": "intrigue",
+      "context": "Montaigne took this as his motto while writing the essays that invented the form.",
+      "moral": "Start from honest doubt and write your way toward an answer."
+    },
+    {
+      "id": "thoreau-simplify",
+      "short": "Simplify, simplify",
+      "full": "Simplify, simplify.",
+      "author": "Henry David Thoreau",
+      "source": "Walden",
+      "job": "center",
+      "context": "He wrote this after two years living in a cabin he built by a pond.",
+      "moral": "Clear away what you don't need so what matters can show."
+    },
+    {
+      "id": "seneca-postponing",
+      "short": "While we are postponing",
+      "full": "While we are postponing, life speeds by.",
+      "author": "Seneca",
+      "source": "Moral Letters",
+      "job": "remind",
+      "context": "This comes from the first letter he wrote to a friend about how to use time.",
+      "moral": "Waiting for the right moment spends the moments you have."
+    },
+    {
+      "id": "emerson-trust-thyself",
+      "short": "Trust thyself",
+      "full": "Trust thyself: every heart vibrates to that iron string.",
+      "author": "Ralph Waldo Emerson",
+      "source": "Self-Reliance",
+      "job": "center",
+      "context": "His essay argues for following your own thought over borrowed opinion.",
+      "moral": "Your own view is worth hearing, especially by you."
     }
   ]
 }

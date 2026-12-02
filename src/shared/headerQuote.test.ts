@@ -37,10 +37,10 @@ function memoryStorage(initial?: HomeHeaderQuoteBagState) {
 }
 
 describe("resources/contracts/homeHeaderQuotes.json", () => {
-  it("exports ~24 non-empty short quotes with metadata", () => {
+  it("exports ~36 non-empty short quotes with metadata", () => {
     const c = readContract();
     expect(c.quotes.length).toBeGreaterThanOrEqual(20);
-    expect(c.quotes.length).toBeLessThanOrEqual(30);
+    expect(c.quotes.length).toBeLessThanOrEqual(48);
     const ids = new Set<string>();
     for (const q of c.quotes) {
       expect(q.id.trim().length).toBeGreaterThan(0);
