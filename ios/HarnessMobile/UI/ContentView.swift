@@ -34,8 +34,10 @@ struct ContentView: View {
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .active:
+                DiagnosticsLog.setForeground(true)
                 Task { await app.syncOnForeground() }
             case .background:
+                DiagnosticsLog.setForeground(false)
                 app.markEnteredBackground()
             default:
                 break

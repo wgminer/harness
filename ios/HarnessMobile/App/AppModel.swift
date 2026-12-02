@@ -85,14 +85,12 @@ final class AppModel: ObservableObject {
     @Published var activeDictation: ActiveDictation? {
         didSet {
             // A sync held back by a capture runs once the capture is over.
-            if activeDictation == nil, syncDeferredByCapture {
-                syncDeferredByCapture = false
-                scheduleSyncAfterLocalChange()
-            }
+            if activeDictation == nil { runDeferredSyncIfIdle() }
         }
     }
-    /// Sync competes with the microphone and transcription for CPU and memory, so it waits.
-    private var syncDeferredByCapture = false
+    /// Sync competes with the microphone, transcription, and a streaming reply for CPU and
+    /// memory, and a merge landing mid-stream reloads the thread under it, so it waits.
+    private var syncDeferredByForegroundWork = false
 
     let localDataDir: URL
     let store: ConversationStore
@@ -121,6 +119,17 @@ final class AppModel: ObservableObject {
         composeDraft = ComposerDraftStorage.loadComposeDraft()
         composerDraftCache = ComposerDraftStorage.loadThreadDrafts()
         wireContentChangeHandlers()
+        chatService.onStreamingEnded = { [weak self] in self?.runDeferredSyncIfIdle() }
+    }
+
+    private var isBusyWithForegroundWork: Bool {
+        activeDictation != nil || chatService.isStreaming
+    }
+
+    private func runDeferredSyncIfIdle() {
+        guard syncDeferredByForegroundWork, !isBusyWithForegroundWork else { return }
+        syncDeferredByForegroundWork = false
+        scheduleSyncAfterLocalChange()
     }
 
     private static let autoSyncDelayNs: UInt64 = 2_500_000_000
@@ -415,8 +424,8 @@ final class AppModel: ObservableObject {
             syncNotConfigured = true
             return
         }
-        if activeDictation != nil {
-            syncDeferredByCapture = true
+        if isBusyWithForegroundWork {
+            syncDeferredByForegroundWork = true
             return
         }
         while let inFlightSync {
@@ -429,6 +438,8 @@ final class AppModel: ObservableObject {
     }
 
     private func runSync(forcePull: Bool) async {
+        DiagnosticsLog.mark("sync")
+        defer { DiagnosticsLog.mark("sync.done") }
         scheduledSyncTask?.cancel()
         clearScheduledSync()
         isSyncing = true

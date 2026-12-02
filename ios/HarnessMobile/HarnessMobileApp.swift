@@ -9,6 +9,10 @@ struct HarnessMobileApp: App {
     @StateObject private var chatRouter = ChatRouter()
 
     init() {
+        // Before anything else: flag a previous session that died in the foreground.
+        DiagnosticsLog.beginSession()
+        HangWatchdog.shared.start()
+        MetricKitReceiver.shared.start()
         Self.configureNavigationBarAppearance()
     }
 

@@ -10,11 +10,16 @@ enum AssistantTools {
     ) async throws -> String {
         switch name {
         case "memory_search_conversations":
-            return try encodeSearchResult(
-                args: args,
-                store: store,
-                excludeConversationId: excludeConversationId
-            )
+            // Reads every conversation on disk: run it off the main thread or the chat freezes.
+            let query = (args["query"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            let dir = store.localDataDir
+            return try await Task.detached(priority: .userInitiated) {
+                try encodeSearchResult(
+                    query: query,
+                    localDataDir: dir,
+                    excludeConversationId: excludeConversationId
+                )
+            }.value
         case "get_datetime":
             return encodeJSON(DateTimeTool.result(args: args))
         case "web_search":
@@ -25,18 +30,17 @@ enum AssistantTools {
         }
     }
 
-    private static func encodeSearchResult(
-        args: [String: Any],
-        store: ConversationStore,
+    nonisolated private static func encodeSearchResult(
+        query: String,
+        localDataDir: URL,
         excludeConversationId: String?
     ) throws -> String {
-        let query = (args["query"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let results: [MemorySearchHit]
         if query.isEmpty {
             results = []
         } else {
             results = try ConversationSearch.searchLibrary(
-                in: store.localDataDir,
+                in: localDataDir,
                 query: query,
                 excludeConversationId: excludeConversationId
             )
@@ -44,7 +48,7 @@ enum AssistantTools {
         let encoder = JSONEncoder()
         let resultsData = try encoder.encode(results)
         let resultObjects = (try JSONSerialization.jsonObject(with: resultsData) as? [[String: Any]]) ?? []
-        return encodeJSON([
+        return ToolResultJSON.encode([
             "lastAction": "search_conversations",
             "query": query,
             "results": resultObjects,

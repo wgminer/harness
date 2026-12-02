@@ -220,7 +220,7 @@ final class OpenAIClient {
 
     /// Chat Completions-style definitions (the shape of `resources/contracts/tools.json`)
     /// flattened into the Responses API shape.
-    private static func responsesTools(_ tools: [[String: Any]]) -> [[String: Any]] {
+    nonisolated private static func responsesTools(_ tools: [[String: Any]]) -> [[String: Any]] {
         tools.compactMap { def in
             guard let function = def["function"] as? [String: Any],
                   let name = function["name"] as? String
@@ -238,7 +238,7 @@ final class OpenAIClient {
         }
     }
 
-    private func makeChatRequest(timeout: TimeInterval? = nil) -> URLRequest {
+    nonisolated private func makeChatRequest(timeout: TimeInterval? = nil) -> URLRequest {
         var request = URLRequest(url: OpenAIEndpoint.chatCompletions)
         request.httpMethod = "POST"
         request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
@@ -249,7 +249,9 @@ final class OpenAIClient {
         return request
     }
 
-    private func streamSingleCompletion(
+    /// Nonisolated: request encoding (base64 images) and parsing every SSE line run off the
+    /// main thread. Only the batched text chunks hop back to the main actor.
+    nonisolated private func streamSingleCompletion(
         messages: [ChatCompletionMessage],
         tools: [[String: Any]]?,
         onChunk: @escaping (String) -> Void

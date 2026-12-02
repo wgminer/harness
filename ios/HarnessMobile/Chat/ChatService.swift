@@ -21,6 +21,12 @@ final class ChatService: ObservableObject {
 
     private let store: ConversationStore
     private var client: OpenAIClient?
+    private var clientKey: String?
+    /// The client running the current stream. `refreshClient` can swap `client` mid-stream
+    /// (sync, reply-action lookup); Stop must still reach the one that is streaming.
+    private var streamingClient: OpenAIClient?
+    /// Fires when a stream ends, so work held back while streaming (sync) can run.
+    var onStreamingEnded: (() -> Void)?
     private var titleRefinementTasks: [String: Task<Void, Never>] = [:]
 
     init(store: ConversationStore) {
@@ -28,24 +34,35 @@ final class ChatService: ObservableObject {
     }
 
     func refreshClient() {
-        if let key = KeychainStore.loadAPIKey(), !key.isEmpty {
-            client = OpenAIClient(apiKey: key)
-        } else {
+        guard let key = KeychainStore.loadAPIKey(), !key.isEmpty else {
             client = nil
+            clientKey = nil
+            return
         }
+        // Same key: keep the client, so an in-flight stream and its cancel handle stay put.
+        guard key != clientKey || client == nil else { return }
+        client = OpenAIClient(apiKey: key)
+        clientKey = key
     }
 
     func isStreaming(conversationId: String) -> Bool {
         streamingConversationId == conversationId
     }
 
-    private func beginStreaming(conversationId: String) {
+    private func beginStreaming(conversationId: String, client: OpenAIClient) {
         streamingConversationId = conversationId
+        streamingClient = client
         userStoppedStream = false
     }
 
     private func endStreaming() {
+        let wasStreaming = streamingConversationId != nil
         streamingConversationId = nil
+        streamingClient = nil
+        if wasStreaming {
+            DiagnosticsLog.mark("chat.done")
+            onStreamingEnded?()
+        }
     }
 
     private func throwIfStopped() throws {
@@ -137,7 +154,8 @@ final class ChatService: ObservableObject {
         }
         guard !trimmed.isEmpty || resolvedAttachments != nil else { return }
 
-        beginStreaming(conversationId: conversationId)
+        DiagnosticsLog.mark("chat.send")
+        beginStreaming(conversationId: conversationId, client: client)
         defer { endStreaming() }
 
         try appendMessage(
@@ -166,7 +184,8 @@ final class ChatService: ObservableObject {
         onToolCall: @escaping (ToolCallRecord) -> Void
     ) async throws {
         guard let client else { throw OpenAIError.missingAPIKey }
-        beginStreaming(conversationId: conversationId)
+        DiagnosticsLog.mark("chat.reply")
+        beginStreaming(conversationId: conversationId, client: client)
         defer { endStreaming() }
 
         let apiMessages = try await buildMessages(conversationId: conversationId)
@@ -202,6 +221,7 @@ final class ChatService: ObservableObject {
             guard let self else {
                 return #"{"error":"Chat unavailable"}"#
             }
+            DiagnosticsLog.mark("chat.tool.\(name)")
             let toolResult: String
             if ChatToolDefinitions.toolNames.contains(name) {
                 toolResult = try await AssistantTools.execute(
@@ -311,7 +331,7 @@ final class ChatService: ObservableObject {
 
     func stop() {
         userStoppedStream = true
-        client?.cancel()
+        (streamingClient ?? client)?.cancel()
         endStreaming()
     }
 }

@@ -2,7 +2,11 @@
 
 Native SwiftUI capture companion for Harness desktop: open it and it starts recording. It syncs through the **same Cloudflare R2 bucket** as the Mac app and calls **OpenAI** with your API key. Chat supports **chat history search** (`memory_search_conversations`) so the agent can recall prior conversations.
 
-**Recording comes first:** the app starts recording when it opens (Settings → Dictation → **Record when the app opens**). The home screen is otherwise empty apart from a circle in the center: tapping the circle records (the rest of the screen does nothing), and the circle becomes a ring that vibrates with your voice. A finished take is saved as a dictation; it does not open a chat. Tap the menu button at the bottom (or swipe up) for the half-height list (captures, chats, Settings, and **New Chat** as the pencil icon). **Import Voice Memo** lives in Settings for pulling in recordings from Apple's Voice Memos app (via Files).
+**Recording comes first:** the app starts recording when it opens (Settings → Dictation → **Record when the app opens**). The home screen is otherwise empty apart from a circle in the center: tapping the circle records (the rest of the screen does nothing), and the circle becomes a ring that vibrates with your voice. A finished take is saved as a dictation, then the transcript stays on screen until you choose: record again (center), send it to chat so the model answers (arrow), or close back to the circle (x). Tap the menu button at the bottom (or swipe up) for the half-height list (captures, chats, Settings, and **New Chat** as the pencil icon). **Import Voice Memo** lives in Settings for pulling in recordings from Apple's Voice Memos app (via Files).
+
+## Diagnostics
+
+Freezes over a second (with what the app was doing), sessions that ended while the app was open (a crash, or a force-quit of a frozen app), and MetricKit crash and hang reports are logged on the phone. Read or share them in Settings → Diagnostics. The raw log and reports are in `Documents/diagnostics/`, visible from Finder when the phone is connected.
 
 ## Prerequisites
 

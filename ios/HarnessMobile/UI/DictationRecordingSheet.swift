@@ -230,6 +230,7 @@ struct DictationRecordingSheet: View {
     private func handleUnexpectedEnd() {
         guard phase == .recording, !isStopping else { return }
         isMicLive = false
+        DiagnosticsLog.mark("dictation.interrupted")
         if savedAudioURL == nil {
             savedAudioURL = recorder.consumePreservedRecordingURL()
         }
@@ -403,6 +404,7 @@ struct DictationRecordingSheet: View {
             phase = .recording
         }
 
+        DiagnosticsLog.mark("dictation.start")
         do {
             _ = try await recordingSession.beginRecordingSession()
             // Cancel may have completed between start returning and this resume.
@@ -436,6 +438,7 @@ struct DictationRecordingSheet: View {
         }
         isStopping = true
         isMicLive = false
+        DiagnosticsLog.mark("dictation.stop")
         recordingSession.beginStopBackgroundWork()
         defer { recordingSession.endStopBackgroundWork() }
         let generation = operationGeneration
@@ -496,6 +499,7 @@ struct DictationRecordingSheet: View {
             return
         }
         let generation = operationGeneration
+        DiagnosticsLog.mark("dictation.transcribe.\(engine == .whisper ? "whisper" : "onDevice")")
 
         do {
             let transcript: String
@@ -509,6 +513,7 @@ struct DictationRecordingSheet: View {
             guard generation == operationGeneration else {
                 return
             }
+            DiagnosticsLog.mark("dictation.save")
             switch mode {
             case .createSession:
                 let conversationId = try app.createDictationConversation(
@@ -534,6 +539,7 @@ struct DictationRecordingSheet: View {
     }
 
     private func cancelAndDismiss() async {
+        DiagnosticsLog.mark("dictation.cancel")
         operationGeneration += 1
         isMicLive = false
         app.dictationService.cancel()

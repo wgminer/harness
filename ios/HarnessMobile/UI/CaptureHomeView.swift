@@ -9,10 +9,8 @@ struct CaptureHomeView: View {
     let isCapturing: Bool
     var onOpenList: () -> Void
 
-    @State private var showSaved = false
-    @State private var savedGeneration = 0
-    /// The capture that just saved, so the flash can link to its transcript.
-    @State private var savedConversationId: String?
+    /// The take that just saved, held on screen until the user picks what comes next.
+    @State private var review: CaptureReview?
 
     var body: some View {
         GeometryReader { proxy in
@@ -32,8 +30,17 @@ struct CaptureHomeView: View {
                     isPresented: capturingBinding,
                     onConversationCreated: { conversationId in
                         app.dismissDictation()
-                        flashSaved(conversationId: conversationId)
+                        showReview(conversationId: conversationId)
                     }
+                )
+                .transition(.opacity)
+            } else if let review {
+                CaptureReviewView(
+                    transcript: review.transcript,
+                    onClose: closeReview,
+                    onRecordAgain: startCapture,
+                    onAsk: { ask(conversationId: review.conversationId) },
+                    onOpen: { open(conversationId: review.conversationId) }
                 )
                 .transition(.opacity)
             } else {
@@ -43,6 +50,11 @@ struct CaptureHomeView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .animation(.easeOut(duration: 0.18), value: isCapturing)
+        .animation(.easeOut(duration: 0.18), value: review)
+        .onChange(of: isCapturing) { _, capturing in
+            // A new take (button or lock screen link) replaces the one under review.
+            if capturing { review = nil }
+        }
     }
 
     private var capturingBinding: Binding<Bool> {
@@ -62,36 +74,15 @@ struct CaptureHomeView: View {
                 }
             )
             .overlay {
-                if showSaved {
-                    VStack(spacing: 10) {
-                        Text("Saved")
-                            .font(.title2.weight(.medium))
-                            .foregroundStyle(HarnessPalette.textStrong)
-                        if let savedConversationId {
-                            // Stays put on the capture screen; the transcript is one quiet tap away.
-                            Button("View") { viewSaved(conversationId: savedConversationId) }
-                                .font(.subheadline)
-                                .foregroundStyle(HarnessPalette.textMuted)
-                                .buttonStyle(.plain)
-                                .padding(.horizontal, 16)
-                                .padding(.vertical, 8)
-                                .contentShape(Rectangle())
-                                .accessibilityLabel("View transcript")
-                        }
-                    }
-                    .transition(.opacity.combined(with: .scale(scale: 0.92)))
-                } else {
-                    Button(action: startCapture) {
-                        Circle()
-                            .stroke(HarnessPalette.textStrong, lineWidth: CaptureRing.lineWidth)
-                            .frame(width: CaptureRing.radius * 2, height: CaptureRing.radius * 2)
-                            .contentShape(Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .offset(y: centerShift)
-                    .transition(.opacity)
-                    .accessibilityLabel("Record")
+                Button(action: startCapture) {
+                    Circle()
+                        .stroke(HarnessPalette.textStrong, lineWidth: CaptureRing.lineWidth)
+                        .frame(width: CaptureRing.radius * 2, height: CaptureRing.radius * 2)
+                        .contentShape(Circle())
                 }
+                .buttonStyle(.plain)
+                .offset(y: centerShift)
+                .accessibilityLabel("Record")
             }
             .overlay(alignment: .bottom) {
                 Button(action: openList) {
@@ -115,29 +106,44 @@ struct CaptureHomeView: View {
 
     private func startCapture() {
         HapticFeedback.medium()
-        showSaved = false
+        review = nil
         app.beginCreateSessionDictation()
     }
 
-    private func viewSaved(conversationId: String) {
-        HapticFeedback.light()
-        savedGeneration += 1
-        showSaved = false
+    private func showReview(conversationId: String) {
+        let dir = app.localDataDir
+        Task {
+            let messages = (try? await Task.detached(priority: .userInitiated) {
+                try ConversationStore.loadMessages(localDataDir: dir, conversationId: conversationId)
+            }.value) ?? []
+            let transcript = messages.first(where: { $0.messageRole == .user })?.content ?? ""
+            // A new take may have started while the transcript loaded.
+            guard app.activeDictation == nil else { return }
+            review = CaptureReview(conversationId: conversationId, transcript: transcript)
+        }
+    }
+
+    private func closeReview() {
+        review = nil
+    }
+
+    /// Opens the thread and has the model answer the transcript.
+    private func ask(conversationId: String) {
+        review = nil
+        app.markPendingAutoGenerateReply(conversationId: conversationId)
         app.openThread(id: conversationId)
     }
 
-    private func flashSaved(conversationId: String) {
-        savedGeneration += 1
-        let generation = savedGeneration
-        savedConversationId = conversationId
-        withAnimation(.easeOut(duration: 0.2)) { showSaved = true }
-        Task {
-            // Long enough to reach the View link.
-            try? await Task.sleep(nanoseconds: 3_000_000_000)
-            guard generation == savedGeneration else { return }
-            withAnimation(.easeIn(duration: 0.4)) { showSaved = false }
-        }
+    private func open(conversationId: String) {
+        HapticFeedback.light()
+        review = nil
+        app.openThread(id: conversationId)
     }
+}
+
+private struct CaptureReview: Equatable {
+    let conversationId: String
+    let transcript: String
 }
 
 /// Stop control while recording: a ring around a stop square, in thumb reach.

@@ -22,6 +22,7 @@ struct MobileSettingsView: View {
             syncSection
             dictationSection
             recordingsSection
+            DiagnosticsSettingsSection()
         }
         .harnessListBackground()
         .navigationTitle("Settings")
