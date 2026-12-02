@@ -4,8 +4,6 @@ export interface VoicePipelineStep {
   label: string;
   value: string;
   off?: boolean;
-  /** Shows a small live-status dot before the value. */
-  live?: "ok" | "attention";
 }
 
 /** What happens between speaking and seeing text, one step per Voice section below. */
@@ -23,15 +21,8 @@ export function VoicePipeline({ steps }: { steps: VoicePipelineStep[] }) {
           className="settings-pipeline__step"
           onClick={() => jump(step.targetId)}
         >
-          <span className="settings-pipeline__track" aria-hidden>
-            <span className={`settings-pipeline__node${step.off ? " settings-pipeline__node--off" : ""}`} />
-            <span className="settings-pipeline__line" />
-          </span>
           <span className="settings-pipeline__label">{step.label}</span>
-          <span className="settings-pipeline__value">
-            {step.live ? (
-              <span className={`settings-pipeline__live settings-pipeline__live--${step.live}`} aria-hidden />
-            ) : null}
+          <span className={`settings-pipeline__value${step.off ? " settings-pipeline__value--off" : ""}`}>
             {step.value}
           </span>
         </button>

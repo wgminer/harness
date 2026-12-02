@@ -199,7 +199,6 @@ export function VoiceSettingsTab({
                 : buttonConnected
                   ? "Or the desk button, connected"
                   : "Desk button not connected",
-              live: buttonOn ? (buttonConnected ? "ok" : "attention") : undefined,
             },
             {
               targetId: SECTION.transcribe,
