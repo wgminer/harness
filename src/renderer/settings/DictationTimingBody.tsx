@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import type { DictationTiming } from "../../shared/desktopAPI";
 import { formatMediumTimestamp } from "../../shared/formatMediumTimestamp";
-import { SettingsActions } from "./SettingsActions";
 import { SettingsHint } from "./SettingsHint";
 import { dictationTimeline, formatSeconds } from "./dictationTimeline";
 
@@ -62,20 +61,16 @@ function DictationTimingCard({ timing }: { timing: DictationTiming }) {
 /** How many of the kept timings Settings shows. */
 const SHOWN_TIMINGS = 5;
 
-/** Step-by-step timing for the last few dictations; the body of a disclosure. */
+/** Step-by-step timing for the last few dictations. */
 export function DictationTimingBody() {
   const [timings, setTimings] = useState<DictationTiming[] | null>(null);
 
-  const refresh = useCallback(() => {
+  useEffect(() => {
     void window.harness.recording
       .listDictationTimings()
       .then(setTimings)
       .catch(() => setTimings([]));
   }, []);
-
-  useEffect(() => {
-    refresh();
-  }, [refresh]);
 
   return (
     <>
@@ -91,11 +86,6 @@ export function DictationTimingBody() {
       ) : timings ? (
         <SettingsHint flush>No dictations recorded yet.</SettingsHint>
       ) : null}
-      <SettingsActions>
-        <button type="button" className="btn btn-sm" onClick={refresh}>
-          Refresh
-        </button>
-      </SettingsActions>
     </>
   );
 }
