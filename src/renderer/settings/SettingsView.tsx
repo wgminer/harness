@@ -221,7 +221,7 @@ export function SettingsView({
                   id="openNoteInStickyWindowToggle"
                   testId="settings-open-note-in-window"
                   label="Open new notes in a window"
-                  description="A small window that stays beside your work, instead of the editor."
+                  description="A small window beside your work, not the full editor."
                   checked={openNoteInStickyWindow}
                   onChange={(e) => onOpenNoteInStickyWindowChange?.(e.target.checked)}
                 />

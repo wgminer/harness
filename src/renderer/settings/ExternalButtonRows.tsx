@@ -26,12 +26,12 @@ function statusLine(status: ExternalButtonStatus): string {
 
 function micLine(status: ExternalButtonStatus): string {
   if (status.state !== "connected") {
-    return "Dictation uses the Mac mic until the button connects.";
+    return "Uses the Mac mic until it connects.";
   }
   if (!status.micAvailable) {
-    return "This device's firmware can't stream its mic yet, so dictation uses the Mac mic.";
+    return "Its firmware can't stream audio yet, so the Mac mic is used.";
   }
-  return "Dictation uses the device's mic. Slide its side switch to mute it.";
+  return "Slide its side switch to mute.";
 }
 
 /** Desk button: a Home Assistant Voice PE centre button over the ESPHome API, standing in for the Fn key. */
@@ -79,7 +79,7 @@ export function ExternalButtonRows({
         id="externalButtonToggle"
         testId="settings-external-button"
         label="Connect a Home Assistant Voice"
-        description="Its centre button starts and stops dictation, the same as Fn."
+        description="Its centre button works like Fn."
         checked={status.enabled}
         disabled={busy}
         onChange={(e) => void save({ enabled: e.target.checked, host })}

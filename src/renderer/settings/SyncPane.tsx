@@ -83,7 +83,7 @@ export function SyncPane({
       <SettingsPane
         id={SETTINGS_SYNC_SECTION_ID}
         title="Sync"
-        description="Optional. Back up conversations, notes, and settings to your own Cloudflare R2 bucket. Recordings stay on this Mac."
+        description="Back up conversations, notes, and settings to your own Cloudflare R2 bucket."
       >
         {!sync ? (
           <SettingsRow label="Cloudflare R2" />
@@ -130,8 +130,8 @@ export function SyncPane({
           label="Pair with QR code"
           description={
             configured
-              ? "Scan a code on your iPhone to give it your sync bucket and OpenAI key. It then shares your notes and conversations."
-              : "Shares your notes and conversations through sync. Set up sync first."
+              ? "Scan on your iPhone to share your sync bucket and OpenAI key with it."
+              : "Set up sync first."
           }
           testId="settings-sync-pair"
         >

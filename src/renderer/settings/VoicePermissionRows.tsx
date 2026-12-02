@@ -7,7 +7,7 @@ import { SettingsPill, SettingsRow } from "./SettingsPanel";
  * build can look on in System Settings while this build is still denied.
  */
 const STALE_GRANT_HINT =
-  "Lets Fn work in other apps. If Harness already looks on in macOS, remove it with − and allow it again.";
+  "Lets Fn work in other apps. Already on in macOS? Remove Harness with − and add it back.";
 
 /** macOS permissions the Fn shortcut depends on, each with its state and a way to grant it. */
 export function VoicePermissionRows({
@@ -56,7 +56,7 @@ export function VoicePermissionRows({
       </SettingsRow>
       <SettingsRow
         label="Accessibility"
-        description={accessibilityOk ? "Lets Fn start dictation while you're in other apps." : STALE_GRANT_HINT}
+        description={accessibilityOk ? "Lets Fn work in other apps." : STALE_GRANT_HINT}
       >
         {accessibilityOk ? (
           <SettingsPill tone="ok">Allowed</SettingsPill>

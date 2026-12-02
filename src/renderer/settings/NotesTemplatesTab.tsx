@@ -112,7 +112,7 @@ export function NotesTemplatesTab({
     <>
       <SettingsTabPanel id="notes">
         {children}
-        <SettingsPane title="Templates" description="What a new note starts with. Click one to edit it." bare>
+        <SettingsPane title="Templates" description="What a new note starts with. Click one to edit." bare>
           <div className="settings-template-grid">
             {noteTemplates.map((template) => {
               const isDefault = template.id === defaultNoteTemplateId;

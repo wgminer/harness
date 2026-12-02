@@ -80,8 +80,7 @@ export function DictationTimingBody() {
   return (
     <>
       <SettingsHint flush>
-        The last five, newest first. Bars that overlap ran at the same time; the line marks when the
-        text was ready.
+        Overlapping bars ran at the same time. The line marks when the text was ready.
       </SettingsHint>
       {timings && timings.length > 0 ? (
         <div className="settings-entry-list">

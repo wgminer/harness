@@ -172,13 +172,13 @@ export function GeneralSettingsTab({
           id="openToComposeOnLaunchToggle"
           testId="settings-open-to-compose-on-launch"
           label="Open to compose"
-          description="Start on a new chat instead of where you left off."
+          description="Start on a new chat, not the last one."
           checked={openToComposeOnLaunch}
           onChange={(e) => setOpenToComposeOnLaunch(e.target.checked)}
         />
         <SettingsRow
           label="Weather ZIP"
-          description="US ZIP for the temperature on the compose screen."
+          description="Shows the temperature on compose. US only."
           htmlFor="settings-weather-zip"
         >
           <input
@@ -198,7 +198,7 @@ export function GeneralSettingsTab({
       </SettingsPane>
 
       <SettingsPane title="Chat">
-        <SettingsRow label="Reply font" description="The typeface for replies in chat." testId="settings-chat-font">
+        <SettingsRow label="Reply font" testId="settings-chat-font">
           <div className="settings-system-prompt-toggle" role="radiogroup" aria-label="Reply font">
             {CHAT_FONTS.map((option) => {
               const selected = chatFont === option.id;
@@ -226,7 +226,7 @@ export function GeneralSettingsTab({
           id="selectionImageLookupToggle"
           testId="settings-selection-image-lookup"
           label="Look up images on selection"
-          description="Select text in a reply to search for pictures of it."
+          description="Select text in a reply to find pictures of it."
           checked={selectionImageLookup}
           onChange={(e) => setSelectionImageLookup(e.target.checked)}
         />

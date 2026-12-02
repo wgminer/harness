@@ -27,8 +27,7 @@ export function CliInstallRow() {
         label="Command line"
         description={
           <>
-            Open files from the terminal with <code>harness notes.md</code>. They open in their own
-            editor window and save in place.
+            Open files with <code>harness notes.md</code>. Edits save to the file.
           </>
         }
       >

@@ -243,7 +243,7 @@ export function VoiceSettingsTab({
               ) : null}
             </>
           ) : (
-            <SettingsRow label="Mic button" description="Press the mic in the composer to start and stop." />
+            <SettingsRow label="Mic button" description="Start and stop from the composer." />
           )}
         </SettingsPane>
 
@@ -272,7 +272,7 @@ export function VoiceSettingsTab({
             </SettingsRow>
           ) : null}
           {modelStatus?.state === "ready" ? (
-            <SettingsRow label="Parakeet" description="Runs on this Mac. Nothing leaves your computer.">
+            <SettingsRow label="Parakeet" description="Runs on this Mac. Audio never leaves it.">
               <SettingsPill tone="ok">Ready</SettingsPill>
             </SettingsRow>
           ) : null}
@@ -282,7 +282,7 @@ export function VoiceSettingsTab({
           <SettingsSwitchRow
             id="transcriptCleanupToggle"
             label="Clean up transcripts"
-            description="Removes filler words and fixes punctuation with your chat model."
+            description="Your chat model drops filler words and fixes punctuation."
             checked={cleanupEnabled}
             onChange={(e) => {
               const enabled = e.target.checked;
@@ -293,7 +293,7 @@ export function VoiceSettingsTab({
           {cleanupEnabled && !openAIConfigured ? (
             <SettingsRow
               label="Needs a chat model"
-              description={`Add an OpenAI key, or pick another provider, in ${settingsSection("Connections")}.`}
+              description={`Add one in ${settingsSection("Connections")}.`}
             />
           ) : null}
           {cleanupEnabled ? (
@@ -341,7 +341,7 @@ export function VoiceSettingsTab({
         <SettingsPane title="Clarify" id={SECTION.clarify}>
           <SettingsRow
             label="Shift and Fn"
-            description="Hold Shift when you press Fn to stop. The dictation is rewritten to say the same thing more clearly before it lands."
+            description="Hold Shift as you press Fn to stop. The dictation is rewritten more clearly."
           />
           <SettingsPanelBlock>
             <div className="settings-row__text">
@@ -364,7 +364,7 @@ export function VoiceSettingsTab({
           {!openAIConfigured ? (
             <SettingsRow
               label="Needs a chat model"
-              description={`Add an OpenAI key, or pick another provider, in ${settingsSection("Connections")}.`}
+              description={`Add one in ${settingsSection("Connections")}.`}
             />
           ) : null}
         </SettingsPane>
@@ -374,7 +374,7 @@ export function VoiceSettingsTab({
             id="autoSendToggle"
             testId="settings-auto-send"
             label="Send after dictation"
-            description="Off leaves the text in the composer to edit first."
+            description="Off leaves it in the composer to edit."
             checked={autoSend}
             onChange={(e) => setAutoSend(e.target.checked)}
           />
@@ -392,7 +392,7 @@ export function VoiceSettingsTab({
           <RecentRecordingsRows />
         </SettingsPane>
 
-        <SettingsPane title="Dictation timing" description="How long each step took, last five.">
+        <SettingsPane title="Dictation timing" description="Your last five dictations, newest first.">
           <DictationTimingBody />
         </SettingsPane>
       </SettingsTabPanel>

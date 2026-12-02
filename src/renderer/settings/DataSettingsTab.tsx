@@ -42,7 +42,7 @@ export function DataSettingsTab({
         </SettingsPane>
 
         <SettingsPane title="Import">
-          <SettingsRow label="ChatGPT" description="Conversations from a ChatGPT data export.">
+          <SettingsRow label="ChatGPT" description="From a ChatGPT data export.">
             <button
               type="button"
               className="btn btn-sm"
@@ -52,7 +52,7 @@ export function DataSettingsTab({
               {data.importing ? "Importing…" : "Choose export"}
             </button>
           </SettingsRow>
-          <SettingsRow label="Claude" description="Conversations from a Claude data export. Pick which ones first.">
+          <SettingsRow label="Claude" description="From a Claude data export. You choose which ones.">
             <button
               type="button"
               className="btn btn-sm"
@@ -124,12 +124,12 @@ export function DataSettingsTab({
         </SettingsPane>
 
         <SettingsPane title="Storage">
-          <SettingsRow label="App data" description="Conversations, notes, and settings. Sync backs all of it up.">
+          <SettingsRow label="App data" description="Conversations, notes, and settings.">
             <button type="button" className="btn btn-sm" onClick={() => window.harness.memory.openAppDataFolder()}>
               {appDataFolderButtonLabel(platform)} <ExternalLink size={14} aria-hidden />
             </button>
           </SettingsRow>
-          <SettingsRow label="Recordings" description="Dictation audio. Stays on this Mac.">
+          <SettingsRow label="Recordings" description="Dictation audio. Never synced.">
             <button type="button" className="btn btn-sm" onClick={() => window.harness.recording.openFolder()}>
               Show folder <ExternalLink size={14} aria-hidden />
             </button>
@@ -137,7 +137,7 @@ export function DataSettingsTab({
           {data.dataStatus?.legacyMemoryExists ? (
             <SettingsRow
               label="Legacy memory folder"
-              description={data.cleanupLegacyMessage ?? "Left over from an older version of Harness."}
+              description={data.cleanupLegacyMessage ?? "Left over from an older version."}
             >
               <button
                 type="button"
