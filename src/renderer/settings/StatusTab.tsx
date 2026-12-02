@@ -168,7 +168,7 @@ function TileBody({ tile }: { tile: Tile }) {
         <span className={`settings-dot settings-dot--${tile.tone}`} aria-hidden />
       </span>
       <span className="settings-tile__value">{tile.value}</span>
-      {tile.detail ? <span className="settings-tile__detail">{tile.detail}</span> : null}
+      <span className="settings-tile__detail">{tile.detail || "\u00a0"}</span>
     </>
   );
 }

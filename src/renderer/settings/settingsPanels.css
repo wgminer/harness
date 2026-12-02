@@ -271,10 +271,14 @@
   color: var(--fg);
 }
 
+/* Always one line, even when empty, so values line up across tiles. */
 .settings-tile__detail {
   font-size: var(--font-size-caption);
   line-height: 16px;
   color: var(--fg-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .settings-dot {
