@@ -229,10 +229,12 @@ function ChatGallery() {
                 <span className="new-chat-quote__text">
                   The impediment to action advances action. What stands in the way becomes the way.
                 </span>
-                <span className="new-chat-quote__attr">Marcus Aurelius, Meditations</span>
-                <span className="new-chat-quote__note">
-                  These are private notes a Roman emperor wrote to himself while on campaign. Treat
-                  the obstacle as the path — resistance can become fuel.
+                <span className="new-chat-quote__detail">
+                  <span className="new-chat-quote__attr">Marcus Aurelius, Meditations</span>
+                  <span className="new-chat-quote__note">
+                    These are private notes a Roman emperor wrote to himself while on campaign. Treat
+                    the obstacle as the path — resistance can become fuel.
+                  </span>
                 </span>
               </button>
             </div>

@@ -8,24 +8,30 @@ import {
 
 /**
  * Quote under the compose-screen composer. Mounts only on empty compose and
- * draws once per visit from the shuffle bag. Clicking it opens the note in place.
+ * draws once per visit from the shuffle bag. Clicking it reveals the attribution
+ * and note in place.
  */
 export function ComposeHeaderQuote() {
   const [quote] = useState<HomeHeaderQuote>(() => nextHomeHeaderQuote());
   const [noteOpen, setNoteOpen] = useState(false);
   const attribution = homeHeaderQuoteAttribution(quote);
   const note = homeHeaderQuoteNote(quote);
+  const hasDetail = Boolean(attribution || note);
   return (
     <button
       type="button"
       className="new-chat-quote"
-      aria-expanded={note ? noteOpen : undefined}
-      disabled={!note}
+      aria-expanded={hasDetail ? noteOpen : undefined}
+      disabled={!hasDetail}
       onClick={() => setNoteOpen((open) => !open)}
     >
       <span className="new-chat-quote__text">{quote.full}</span>
-      {attribution ? <span className="new-chat-quote__attr">{attribution}</span> : null}
-      {noteOpen && note ? <span className="new-chat-quote__note">{note}</span> : null}
+      {noteOpen && hasDetail ? (
+        <span className="new-chat-quote__detail">
+          {attribution ? <span className="new-chat-quote__attr">{attribution}</span> : null}
+          {note ? <span className="new-chat-quote__note">{note}</span> : null}
+        </span>
+      ) : null}
     </button>
   );
 }

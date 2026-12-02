@@ -155,18 +155,33 @@
 
 .new-chat-quote__text {
   font-size: var(--font-size-sidebar);
-  line-height: 1.45;
+  line-height: 1.5;
+  color: color-mix(in oklab, var(--fg) 80%, var(--fg-muted));
   text-wrap: pretty;
+}
+
+/* Attribution and note, revealed on click, set apart from the quote. */
+.new-chat-quote__detail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  animation: new-chat-quote-in var(--motion-duration-stream-in) var(--motion-ease-out) both;
 }
 
 .new-chat-quote__attr,
 .new-chat-quote__note {
   font-size: var(--font-size-ui);
-  line-height: 1.45;
-  color: color-mix(in oklab, var(--fg-muted) 65%, transparent);
+  line-height: 1.5;
+}
+
+.new-chat-quote__attr {
+  color: var(--fg-muted);
 }
 
 .new-chat-quote__note {
+  color: color-mix(in oklab, var(--fg-muted) 65%, transparent);
   text-wrap: pretty;
 }
 
@@ -177,7 +192,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .new-chat-quote {
+  .new-chat-quote,
+  .new-chat-quote__detail {
     animation: none;
   }
 }
