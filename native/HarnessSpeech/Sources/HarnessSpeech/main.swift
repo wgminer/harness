@@ -131,14 +131,6 @@ func parseArgs() throws -> CLIArgs {
   return CLIArgs(mode: .transcribe(url), engine: engine, locale: locale, modelsDir: modelsDir)
 }
 
-func requestAuthorization() async -> SFSpeechRecognizerAuthorizationStatus {
-  await withCheckedContinuation { continuation in
-    SFSpeechRecognizer.requestAuthorization { status in
-      continuation.resume(returning: status)
-    }
-  }
-}
-
 func audioDuration(for url: URL) -> TimeInterval? {
   let asset = AVURLAsset(url: url)
   let seconds = CMTimeGetSeconds(asset.duration)
@@ -159,145 +151,6 @@ func ensureAudioFileReady(at url: URL) async throws {
     try await Task.sleep(nanoseconds: pollNanos)
   }
   throw TranscriptionError.audioNotReady
-}
-
-@available(macOS 26.0, *)
-func ensureSpeechAssets(for transcriber: SpeechTranscriber) async throws {
-  if let request = try await AssetInventory.assetInstallationRequest(supporting: [transcriber]) {
-    try await request.downloadAndInstall()
-  }
-}
-
-@available(macOS 26.0, *)
-func transcribeWithSpeechAnalyzer(at url: URL, locale: Locale) async throws -> String {
-  let transcriber = SpeechTranscriber(locale: locale, preset: .transcription)
-  try await ensureSpeechAssets(for: transcriber)
-
-  async let transcriptionFuture: String = try transcriber.results.reduce(into: "") { text, result in
-    text += String(result.text.characters)
-  }
-
-  let audioFile = try AVAudioFile(forReading: url)
-  let analyzer = SpeechAnalyzer(modules: [transcriber])
-  if let lastSample = try await analyzer.analyzeSequence(from: audioFile) {
-    try await analyzer.finalizeAndFinish(through: lastSample)
-  } else {
-    await analyzer.cancelAndFinishNow()
-  }
-
-  let text = try await transcriptionFuture
-    .trimmingCharacters(in: .whitespacesAndNewlines)
-  if text.isEmpty {
-    throw TranscriptionError.emptyTranscript
-  }
-  return text
-}
-
-private let legacyChunkDuration: TimeInterval = 50
-private let legacyChunkThreshold: TimeInterval = 55
-
-func transcribeLegacySegment(
-  at url: URL,
-  recognizer: SFSpeechRecognizer,
-  allowEmpty: Bool
-) async throws -> String {
-  try await withCheckedThrowingContinuation { continuation in
-    let request = SFSpeechURLRecognitionRequest(url: url)
-    request.shouldReportPartialResults = true
-    request.taskHint = .dictation
-    if recognizer.supportsOnDeviceRecognition {
-      request.requiresOnDeviceRecognition = true
-    }
-
-    var latestText = ""
-    recognizer.recognitionTask(with: request) { result, error in
-      if let error {
-        continuation.resume(throwing: TranscriptionError.failed(error.localizedDescription))
-        return
-      }
-      guard let result else { return }
-
-      latestText = result.bestTranscription.formattedString
-        .trimmingCharacters(in: .whitespacesAndNewlines)
-      if result.isFinal {
-        if latestText.isEmpty, !allowEmpty {
-          continuation.resume(throwing: TranscriptionError.emptyTranscript)
-        } else {
-          continuation.resume(returning: latestText)
-        }
-      }
-    }
-  }
-}
-
-func exportSegment(from sourceURL: URL, start: TimeInterval, duration: TimeInterval) async throws -> URL {
-  let asset = AVURLAsset(url: sourceURL)
-  let destination = FileManager.default.temporaryDirectory
-    .appendingPathComponent("harness_seg_\(UUID().uuidString).m4a")
-
-  guard let exportSession = AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetAppleM4A) else {
-    throw TranscriptionError.failed("Could not prepare audio segment for transcription.")
-  }
-
-  exportSession.outputURL = destination
-  exportSession.outputFileType = .m4a
-  let startTime = CMTime(seconds: start, preferredTimescale: 600)
-  let endTime = CMTime(seconds: start + duration, preferredTimescale: 600)
-  exportSession.timeRange = CMTimeRangeFromTimeToTime(start: startTime, end: endTime)
-
-  try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-    exportSession.exportAsynchronously {
-      switch exportSession.status {
-      case .completed:
-        continuation.resume()
-      case .cancelled:
-        continuation.resume(throwing: TranscriptionError.failed("Audio export cancelled."))
-      case .failed:
-        let message = exportSession.error?.localizedDescription ?? "Audio export failed."
-        continuation.resume(throwing: TranscriptionError.failed(message))
-      default:
-        continuation.resume(throwing: TranscriptionError.failed("Audio export did not complete."))
-      }
-    }
-  }
-
-  return destination
-}
-
-func transcribeWithLegacyRecognizer(at url: URL, locale: Locale) async throws -> String {
-  guard let recognizer = SFSpeechRecognizer(locale: locale), recognizer.isAvailable else {
-    throw TranscriptionError.recognizerUnavailable
-  }
-
-  let duration = audioDuration(for: url) ?? 0
-  if duration <= legacyChunkThreshold {
-    return try await transcribeLegacySegment(at: url, recognizer: recognizer, allowEmpty: false)
-  }
-
-  var transcripts: [String] = []
-  var offset: TimeInterval = 0
-  while offset < duration {
-    let segmentDuration = min(legacyChunkDuration, duration - offset)
-    let segmentURL = try await exportSegment(from: url, start: offset, duration: segmentDuration)
-    defer { try? FileManager.default.removeItem(at: segmentURL) }
-
-    let segmentText = try await transcribeLegacySegment(
-      at: segmentURL,
-      recognizer: recognizer,
-      allowEmpty: true
-    )
-    if !segmentText.isEmpty {
-      transcripts.append(segmentText)
-    }
-    offset += segmentDuration
-  }
-
-  let combined = transcripts.joined(separator: " ")
-    .trimmingCharacters(in: .whitespacesAndNewlines)
-  if combined.isEmpty {
-    throw TranscriptionError.emptyTranscript
-  }
-  return combined
 }
 
 /// English uses Parakeet v2 (fastest); other languages use the multilingual Ultra model.
@@ -360,23 +213,6 @@ func transcribeWithParakeet(at url: URL, locale: Locale, modelsDir: URL?) async 
     throw TranscriptionError.emptyTranscript
   }
   return text
-}
-
-func transcribe(at url: URL, locale: Locale) async throws -> String {
-  let auth = await requestAuthorization()
-  guard auth == .authorized else { throw TranscriptionError.permissionDenied }
-
-  try await ensureAudioFileReady(at: url)
-
-  if #available(macOS 26.0, *) {
-    do {
-      return try await transcribeWithSpeechAnalyzer(at: url, locale: locale)
-    } catch {
-      // Fall back to the legacy recognizer when the new API is unavailable.
-    }
-  }
-
-  return try await transcribeWithLegacyRecognizer(at: url, locale: locale)
 }
 
 func fail(_ error: Error) -> Never {
