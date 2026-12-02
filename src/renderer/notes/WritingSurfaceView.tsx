@@ -1,19 +1,17 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type MouseEvent as ReactMouseEvent, type SetStateAction } from "react";
 import {
   ArrowLeft,
   ArrowRightLeft,
   FolderOpen,
   Hash,
-  MessageSquareText,
   MoreVertical,
   Printer,
   RefreshCw,
-  Sparkles,
-  SpellCheck,
   SquareArrowOutUpRight,
   Trash2,
   X,
 } from "../ui/icons";
+import { NoteContextMenu } from "./NoteContextMenu";
 import {
   DEFAULT_NOTE_TEMPLATE_ID,
   DEFAULT_NOTE_TEMPLATES,
@@ -56,8 +54,6 @@ interface SelectionRange {
 }
 
 const MIN_REGENERATE_SPIN_MS = 3000;
-const NOTES_SELECTION_MENU_W_PX = 200;
-const NOTES_SELECTION_MENU_H_PX = 70;
 const NOTES_SELECTION_MENU_GAP_PX = 8;
 const NOTES_ASIDE_PANEL_W_PX = 320;
 const NOTES_ASIDE_PANEL_MIN_H_PX = 180;
@@ -135,7 +131,7 @@ export function NotesView({
     left: 24,
     width: NOTES_ASIDE_PANEL_W_PX,
   });
-  const [menuPosition, setMenuPosition] = useState<{ top: number; left: number }>({ top: 24, left: 24 });
+  const [contextMenuPoint, setContextMenuPoint] = useState<{ x: number; y: number } | null>(null);
   const [asideExpanded, setAsideExpanded] = useState(false);
   const [panelMode, setPanelMode] = useState<PanelMode>("prompt");
   const [showLineNumbers, setShowLineNumbers] = useState(false);
@@ -146,7 +142,6 @@ export function NotesView({
   const editorWrapRef = useRef<HTMLDivElement | null>(null);
   const editorRef = useRef<NotesCodeEditorHandle | null>(null);
   const promptRef = useRef<HTMLTextAreaElement | null>(null);
-  const selectionMenuRef = useRef<HTMLDivElement | null>(null);
   const asidePanelRef = useRef<HTMLElement | null>(null);
   const pendingEditorFocusRef = useRef(false);
   const pendingEditorCaretRef = useRef<number | null>(null);
@@ -223,7 +218,6 @@ export function NotesView({
       : null;
   const notesApi = window.harness.notes;
   const hasSelection = selection != null;
-  const showSelectionMenu = hasSelection && !asideExpanded;
   const showAsidePanel = hasSelection && asideExpanded;
   const hasProposal = panelOutput.trim().length > 0;
 
@@ -270,28 +264,6 @@ export function NotesView({
     });
   }, []);
 
-  const updateSelectionMenuPosition = useCallback((range: SelectionRange | null) => {
-    const view = editorRef.current?.getView();
-    if (!view || !range) return;
-    const startCoords = getNotesEditorCaretCoordinates(view, range.start);
-    const endCoords = getNotesEditorCaretCoordinates(view, range.end);
-    if (!startCoords || !endCoords) return;
-    // Measure once rendered; the constants are only a first-open estimate.
-    const menuHeight = selectionMenuRef.current?.offsetHeight || NOTES_SELECTION_MENU_H_PX;
-    const menuWidth = selectionMenuRef.current?.offsetWidth || NOTES_SELECTION_MENU_W_PX;
-    const maxTop = view.dom.clientHeight - menuHeight - 12;
-    const maxLeft = Math.max(12, view.dom.clientWidth - menuWidth - 12);
-    // Sit outside the selection: above its first line, or below its last when there is no room.
-    const aboveTop = startCoords.top - menuHeight - NOTES_SELECTION_MENU_GAP_PX;
-    const above = aboveTop >= 12;
-    const belowTop = endCoords.bottom + NOTES_SELECTION_MENU_GAP_PX;
-    const rawLeft = above ? startCoords.left : endCoords.left - menuWidth;
-    setMenuPosition({
-      top: above ? Math.min(aboveTop, maxTop) : Math.max(12, Math.min(belowTop, maxTop)),
-      left: Math.max(12, Math.min(rawLeft, maxLeft)),
-    });
-  }, []);
-
   const updateSelectionState = useCallback(() => {
     const view = editorRef.current?.getView();
     if (!view) {
@@ -332,8 +304,7 @@ export function NotesView({
     setAsideStatus({ kind: "idle" });
     const range = { start: selectionStart, end: selectionEnd, text: selectedText };
     updateAsidePosition(range);
-    updateSelectionMenuPosition(range);
-  }, [closeAsidePanel, draft, selection, updateAsidePosition, updateSelectionMenuPosition]);
+  }, [closeAsidePanel, draft, selection, updateAsidePosition]);
 
   const savedDraftRef = useRef(savedDraft);
   savedDraftRef.current = savedDraft;
@@ -678,11 +649,48 @@ export function NotesView({
     openRewritePanel("spell", { autoGenerate: true });
   }, [openRewritePanel]);
 
+  const handleEditorContextMenu = useCallback(
+    (e: ReactMouseEvent) => {
+      if (asideExpanded) return;
+      if (!editorRef.current?.getView()?.dom.contains(e.target as Node)) return;
+      e.preventDefault();
+      setContextMenuPoint({ x: e.clientX, y: e.clientY });
+    },
+    [asideExpanded],
+  );
+
+  const closeContextMenu = useCallback(() => {
+    setContextMenuPoint(null);
+    // Hand focus back to the editor unless an action (e.g. the rewrite panel) took it.
+    requestAnimationFrame(() => {
+      if (document.activeElement === document.body) editorRef.current?.focus();
+    });
+  }, []);
+
+  const copySelection = useCallback((cut: boolean) => {
+    const view = editorRef.current?.getView();
+    if (!view) return;
+    const { from, to } = view.state.selection.main;
+    if (from === to) return;
+    void navigator.clipboard.writeText(view.state.sliceDoc(from, to)).then(() => {
+      if (cut) view.dispatch({ changes: { from, to }, selection: { anchor: from } });
+    });
+  }, []);
+
+  const pasteClipboard = useCallback(() => {
+    void navigator.clipboard
+      .readText()
+      .then((text) => {
+        if (text) editorRef.current?.insertAtCursor(text);
+      })
+      .catch(() => {});
+  }, []);
+
   const handleEditorScroll = useCallback(() => {
+    setContextMenuPoint(null);
     if (!selection) return;
     updateAsidePosition(selection);
-    updateSelectionMenuPosition(selection);
-  }, [selection, updateAsidePosition, updateSelectionMenuPosition]);
+  }, [selection, updateAsidePosition]);
 
   const previewRows = useMemo(() => {
     const source = panelOutput.replace(/\r/g, "");
@@ -733,21 +741,8 @@ export function NotesView({
     if (!selection) return;
     requestAnimationFrame(() => {
       updateAsidePosition(selection);
-      updateSelectionMenuPosition(selection);
     });
-  }, [selection, asideExpanded, updateAsidePosition, updateSelectionMenuPosition]);
-
-  useEffect(() => {
-    if (!showSelectionMenu) return;
-    const onPointerDown = (e: PointerEvent) => {
-      const t = e.target as Node;
-      if (selectionMenuRef.current?.contains(t)) return;
-      if (editorRef.current?.getView()?.dom.contains(t)) return;
-      dismissAside();
-    };
-    window.addEventListener("pointerdown", onPointerDown, true);
-    return () => window.removeEventListener("pointerdown", onPointerDown, true);
-  }, [showSelectionMenu, dismissAside]);
+  }, [selection, asideExpanded, updateAsidePosition]);
 
   useEffect(() => {
     if (!asideExpanded) return;
@@ -937,6 +932,7 @@ export function NotesView({
               ) : null}
               <div
                 ref={editorWrapRef}
+                onContextMenu={handleEditorContextMenu}
                 className={`notes-surface__editor-wrap notes-surface__editor-wrap--${noteWidthMode}`}
               >
                 <NotesCodeEditor
@@ -988,55 +984,24 @@ export function NotesView({
                     </div>
                   </div>
                 ) : null}
-                {showSelectionMenu ? (
-                  <div
-                    ref={selectionMenuRef}
-                    className="notes-selection-menu"
-                    role="menu"
-                    aria-label="Selection actions"
-                    style={{
-                      top: `${menuPosition.top}px`,
-                      left: `${menuPosition.left}px`,
-                    }}
-                  >
-                    {onDiscussNote ? (
-                      <button
-                        type="button"
-                        className="notes-surface__toolbar-menu-item"
-                        role="menuitem"
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => {
+                <NoteContextMenu
+                  point={contextMenuPoint}
+                  hasSelection={hasSelection}
+                  onClose={closeContextMenu}
+                  onCut={() => copySelection(true)}
+                  onCopy={() => copySelection(false)}
+                  onPaste={pasteClipboard}
+                  onAskInChat={
+                    onDiscussNote
+                      ? () => {
                           if (!selectedNoteId || !selection) return;
                           onDiscussNote({ id: selectedNoteId, title: noteTitle }, selection.text);
-                        }}
-                      >
-                        <MessageSquareText size={14} aria-hidden />
-                        <span>Ask in chat</span>
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className="notes-surface__toolbar-menu-item"
-                        role="menuitem"
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={openAskAi}
-                      >
-                        <Sparkles size={14} aria-hidden />
-                        <span>Ask AI</span>
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="notes-surface__toolbar-menu-item"
-                      role="menuitem"
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={openSpellCheck}
-                    >
-                      <SpellCheck size={14} aria-hidden />
-                      <span>Fix spelling</span>
-                    </button>
-                  </div>
-                ) : null}
+                        }
+                      : undefined
+                  }
+                  onAskAi={openAskAi}
+                  onFixSpelling={openSpellCheck}
+                />
                 {showAsidePanel ? (
                   <section
                     ref={asidePanelRef}

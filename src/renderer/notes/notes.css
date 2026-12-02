@@ -341,59 +341,6 @@
  * Selection menu: styled like ui/Menu but rendered inline so the editor keeps focus
  * and the text selection.
  */
-.notes-selection-menu {
-  display: flex;
-  flex-direction: column;
-  padding: var(--space-1);
-  border: 1px solid var(--menu-border);
-  border-radius: var(--menu-radius);
-  background: var(--menu-bg);
-  box-shadow: var(--menu-shadow);
-  transform-origin: bottom left;
-  animation: ui-menu-in var(--menu-enter-duration) var(--menu-ease-enter) both;
-}
-
-.notes-surface__toolbar-menu-item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  min-height: 30px;
-  border: none;
-  background: transparent;
-  color: var(--fg);
-  font-family: var(--font-family);
-  font-size: var(--font-size-sidebar);
-  line-height: 20px;
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--menu-item-radius);
-  cursor: var(--cursor-pointer);
-  text-align: left;
-  transition: background-color 60ms var(--motion-ease-out);
-}
-
-.notes-surface__toolbar-menu-item > svg {
-  flex-shrink: 0;
-  color: var(--fg-muted);
-}
-
-.notes-surface__toolbar-menu-item:hover:not(:disabled),
-.notes-surface__toolbar-menu-item:focus-visible:not(:disabled) {
-  background: var(--menu-item-hover);
-  outline: none;
-}
-
-.notes-surface__toolbar-menu-item:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .notes-selection-menu {
-    animation: none;
-  }
-}
-
 .notes-surface__editor {
   position: relative;
   z-index: 1;
@@ -561,11 +508,7 @@
   min-width: 176px;
 }
 
-.notes-selection-menu .notes-surface__toolbar-menu-item {
-  white-space: nowrap;
-}
-
-.notes-aside-panel {
+.notes-selection-menu .notes-aside-panel {
   border: 1px solid var(--border-input);
   box-shadow: 0 var(--space-4) var(--space-8) var(--shadow-drop);
   background: var(--bg-elevated);
