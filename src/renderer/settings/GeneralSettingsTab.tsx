@@ -124,7 +124,7 @@ export function GeneralSettingsTab({
             })}
           </div>
         </SettingsPanelBlock>
-        <SettingsRow label="Accent" description="Buttons, focus and links." testId="settings-accent">
+        <SettingsRow label="Accent" description="Buttons, focus rings, and links." testId="settings-accent">
           <div className="settings-swatches" role="radiogroup" aria-label="Accent color">
             {ACCENT_PRESETS.map((preset) => {
               const selected = normalizeAccentHex(preset.hex) === normalizedAccent;
@@ -172,13 +172,13 @@ export function GeneralSettingsTab({
           id="openToComposeOnLaunchToggle"
           testId="settings-open-to-compose-on-launch"
           label="Open to compose"
-          description="Start on a new chat, not the last one."
+          description="Start on a new chat instead of your last one."
           checked={openToComposeOnLaunch}
           onChange={(e) => setOpenToComposeOnLaunch(e.target.checked)}
         />
         <SettingsRow
           label="Weather ZIP"
-          description="Shows the temperature on compose. US only."
+          description="Shows the temperature on the compose screen. US ZIP codes only."
           htmlFor="settings-weather-zip"
         >
           <input

@@ -26,12 +26,12 @@ function statusLine(status: ExternalButtonStatus): string {
 
 function micLine(status: ExternalButtonStatus): string {
   if (status.state !== "connected") {
-    return "Uses the Mac mic until it connects.";
+    return "Harness uses the Mac mic until the button connects.";
   }
   if (!status.micAvailable) {
-    return "Its firmware can't stream audio yet, so the Mac mic is used.";
+    return "The device's firmware can't stream audio yet, so Harness uses the Mac mic.";
   }
-  return "Slide its side switch to mute.";
+  return "To mute, slide the device's side switch.";
 }
 
 /** Desk button: a Home Assistant Voice PE centre button over the ESPHome API, standing in for the Fn key. */
@@ -79,7 +79,7 @@ export function ExternalButtonRows({
         id="externalButtonToggle"
         testId="settings-external-button"
         label="Connect a Home Assistant Voice"
-        description="Its centre button works like Fn."
+        description="The device's center button starts and stops dictation, like Fn."
         checked={status.enabled}
         disabled={busy}
         onChange={(e) => void save({ enabled: e.target.checked, host })}
@@ -129,7 +129,7 @@ export function ExternalButtonRows({
           id="externalButtonMicToggle"
           testId="settings-external-button-mic"
           label="Record from its mic"
-          description={status.useMic ? micLine(status) : "Off uses the Mac mic."}
+          description={status.useMic ? micLine(status) : "When off, Harness uses the Mac mic."}
           checked={status.useMic}
           disabled={busy}
           onChange={(e) => void save({ enabled: true, host, useMic: e.target.checked })}

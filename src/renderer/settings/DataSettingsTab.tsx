@@ -36,7 +36,7 @@ export function DataSettingsTab({
         <SyncPane data={data} {...syncProps} />
 
         <SettingsPane title="System prompt">
-          <SettingsDisclosure label="Preview" description="What chat sees before your first message.">
+          <SettingsDisclosure label="Preview" description="What the model receives before your first message.">
             <SystemPromptPreviewPanel />
           </SettingsDisclosure>
         </SettingsPane>
@@ -52,7 +52,7 @@ export function DataSettingsTab({
               {data.importing ? "Importing…" : "Choose export"}
             </button>
           </SettingsRow>
-          <SettingsRow label="Claude" description="From a Claude data export. You choose which ones.">
+          <SettingsRow label="Claude" description="From a Claude data export. You choose which conversations to bring in.">
             <button
               type="button"
               className="btn btn-sm"
@@ -137,7 +137,7 @@ export function DataSettingsTab({
           {data.dataStatus?.legacyMemoryExists ? (
             <SettingsRow
               label="Legacy memory folder"
-              description={data.cleanupLegacyMessage ?? "Left over from an older version."}
+              description={data.cleanupLegacyMessage ?? "Left over from an earlier version of Harness."}
             >
               <button
                 type="button"

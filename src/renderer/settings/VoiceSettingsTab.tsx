@@ -243,7 +243,7 @@ export function VoiceSettingsTab({
               ) : null}
             </>
           ) : (
-            <SettingsRow label="Mic button" description="Start and stop from the composer." />
+            <SettingsRow label="Mic button" description="In the composer, click the mic to start and stop." />
           )}
         </SettingsPane>
 
@@ -257,7 +257,7 @@ export function VoiceSettingsTab({
           {modelStatus?.state === "downloading" ? (
             <SettingsRow
               label="Downloading Parakeet"
-              description="About 450 MB, once. Dictation works when it's done."
+              description="About 450 MB, one time only. Dictation works when it finishes."
               leading={<Loader2 size={16} className="voice-spinner" aria-hidden />}
             />
           ) : null}
@@ -272,7 +272,7 @@ export function VoiceSettingsTab({
             </SettingsRow>
           ) : null}
           {modelStatus?.state === "ready" ? (
-            <SettingsRow label="Parakeet" description="Runs on this Mac. Audio never leaves it.">
+            <SettingsRow label="Parakeet" description="Runs on this Mac. Your audio never leaves it.">
               <SettingsPill tone="ok">Ready</SettingsPill>
             </SettingsRow>
           ) : null}
@@ -293,7 +293,7 @@ export function VoiceSettingsTab({
           {cleanupEnabled && !openAIConfigured ? (
             <SettingsRow
               label="Needs a chat model"
-              description={`Add one in ${settingsSection("Connections")}.`}
+              description={`Add a provider in ${settingsSection("Connections")}.`}
             />
           ) : null}
           {cleanupEnabled ? (
@@ -329,7 +329,7 @@ export function VoiceSettingsTab({
                   </div>
                 </div>
               </SettingsPanelBlock>
-              <SettingsRow label="Prompt" description="The instructions cleanup follows.">
+              <SettingsRow label="Prompt" description="The instructions your chat model uses for cleanup.">
                 <button type="button" className="btn btn-sm" onClick={openCleanupPromptModal}>
                   Edit
                 </button>
@@ -341,7 +341,7 @@ export function VoiceSettingsTab({
         <SettingsPane title="Clarify" id={SECTION.clarify}>
           <SettingsRow
             label="Shift and Fn"
-            description="Hold Shift as you press Fn to stop. The dictation is rewritten more clearly."
+            description="Hold Shift as you press Fn to stop. Your chat model rewrites the dictation more clearly."
           />
           <SettingsPanelBlock>
             <div className="settings-row__text">
@@ -364,7 +364,7 @@ export function VoiceSettingsTab({
           {!openAIConfigured ? (
             <SettingsRow
               label="Needs a chat model"
-              description={`Add one in ${settingsSection("Connections")}.`}
+              description={`Add a provider in ${settingsSection("Connections")}.`}
             />
           ) : null}
         </SettingsPane>
@@ -374,7 +374,7 @@ export function VoiceSettingsTab({
             id="autoSendToggle"
             testId="settings-auto-send"
             label="Send after dictation"
-            description="Off leaves it in the composer to edit."
+            description="When off, the text stays in the composer so you can edit it."
             checked={autoSend}
             onChange={(e) => setAutoSend(e.target.checked)}
           />
@@ -382,7 +382,7 @@ export function VoiceSettingsTab({
             id="bringToFrontOnBackgroundDictationToggle"
             testId="settings-bring-to-front-background-dictation"
             label="Bring Harness forward"
-            description="When you dictate from another app."
+            description="Shows Harness when you dictate from another app."
             checked={bringToFrontOnBackgroundDictation}
             onChange={(e) => setBringToFrontOnBackgroundDictation(e.target.checked)}
           />

@@ -55,7 +55,7 @@ export function RecentRecordingsRows() {
   return (
     <>
       {recordings.length === 0 ? (
-        <SettingsRow label="No saved recordings yet" description="Takes show up here after you dictate." />
+        <SettingsRow label="No saved recordings yet" description="They show up here after you dictate." />
       ) : (
         recordings.map((rec) => {
           const busy = retryingPath === rec.path;

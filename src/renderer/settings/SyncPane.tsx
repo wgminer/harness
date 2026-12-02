@@ -130,7 +130,7 @@ export function SyncPane({
           label="Pair with QR code"
           description={
             configured
-              ? "Scan on your iPhone to share your sync bucket and OpenAI key with it."
+              ? "Scan the code with your iPhone to give it your sync bucket and OpenAI key."
               : "Set up sync first."
           }
           testId="settings-sync-pair"
