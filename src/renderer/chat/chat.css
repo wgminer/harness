@@ -401,6 +401,22 @@
   line-height: var(--line-height-body);
 }
 
+/* After the opening dictation, user turns read as right-aligned reply bubbles. */
+.message-block--reply > .content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.message-block--reply .message-user-card,
+.message-block--reply .message-pasted-list {
+  max-width: 80%;
+}
+
+.message-block--reply .message-pasted-list {
+  align-self: flex-end;
+}
+
 /* Bottom fade when user message is line-clamped (collapsed + overflow). */
 .message-pasted-list {
   display: flex;

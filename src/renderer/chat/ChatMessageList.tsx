@@ -116,6 +116,8 @@ export function ChatMessageList({
   }, [displayMessages, expandedUserCards]);
 
   const lastMessage = displayMessages[displayMessages.length - 1];
+  // The opening dictation spans the column; later user turns sit right as reply bubbles.
+  const openingUserId = displayMessages.find((msg) => msg.role === "user")?.id;
   const liveAssistantId = lastMessage?.role === "assistant" ? lastMessage.id : null;
   const streamedAssistantIds = useStreamedAssistantIds(sending, liveAssistantId);
   const showReplyActions =
@@ -217,7 +219,9 @@ export function ChatMessageList({
           return (
             <div
               key={m.id}
-              className={`message-block ${m.role}`}
+              className={`message-block ${m.role}${
+                m.role === "user" && m.id !== openingUserId ? " message-block--reply" : ""
+              }`}
               data-message-role={m.role}
               data-message-ts={m.timestamp != null ? String(m.timestamp) : undefined}
               data-message-id={m.id}
