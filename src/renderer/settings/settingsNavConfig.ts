@@ -1,6 +1,6 @@
 import { SETTINGS_NOTES_TAB_LABEL } from "../../shared/settingsPage";
 
-export type SettingsTabId = "status" | "general" | "notes" | "voice" | "connections" | "data" | "icons";
+export type SettingsTabId = "status" | "general" | "notes" | "voice" | "connections" | "data";
 
 export const SETTINGS_NAV: Array<{
   id: SettingsTabId;
@@ -98,16 +98,6 @@ export const SETTINGS_NAV: Array<{
       "system prompt",
     ],
   },
-  // The icon studio is a design tool, so it stays out of release builds.
-  ...(import.meta.env.DEV
-    ? [
-        {
-          id: "icons" as const,
-          label: "Icons",
-          keywords: ["icons", "glyphs", "weight", "corners", "stroke"],
-        },
-      ]
-    : []),
 ];
 
 /** Header tab strip (id + label only). */

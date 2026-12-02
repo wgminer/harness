@@ -1,0 +1,175 @@
+/**
+ * The app's icon set: Phosphor, light weight. Export names follow the lucide
+ * names call sites already used, so call sites import from here and never from
+ * Phosphor directly. Several names share one glyph (Pencil and PencilLine, the
+ * two loaders, and so on).
+ */
+import type { ComponentType, SVGProps } from "react";
+import {
+  AppWindow as PhAppWindow,
+  ArrowClockwise,
+  ArrowCounterClockwise,
+  ArrowLeft as PhArrowLeft,
+  ArrowLineDown,
+  ArrowLineUp,
+  ArrowRight as PhArrowRight,
+  ArrowSquareDownLeft,
+  ArrowSquareOut,
+  ArrowUp as PhArrowUp,
+  ArrowsIn,
+  ArrowsLeftRight,
+  Briefcase as PhBriefcase,
+  CaretDown,
+  CaretLeft,
+  CaretRight,
+  CaretUp,
+  ChatCircle,
+  ChatText,
+  Check as PhCheck,
+  CheckCircle,
+  CheckSquare,
+  Circle as PhCircle,
+  CircleNotch,
+  Cloud as PhCloud,
+  Copy as PhCopy,
+  DeviceMobile,
+  DotsThreeVertical,
+  DownloadSimple,
+  Eye as PhEye,
+  EyeSlash,
+  FileAudio as PhFileAudio,
+  FilePlus,
+  FileText as PhFileText,
+  Fire,
+  FolderOpen as PhFolderOpen,
+  FolderSimple,
+  GearSix,
+  Hash as PhHash,
+  Image as PhImage,
+  Key,
+  Keyboard as PhKeyboard,
+  Laptop as PhLaptop,
+  MagnifyingGlass,
+  Microphone,
+  Note,
+  NotePencil,
+  Notebook,
+  Paperclip as PhPaperclip,
+  PencilLine as PhPencilLine,
+  PencilSimple,
+  Play as PhPlay,
+  Plus as PhPlus,
+  Printer as PhPrinter,
+  PushPin,
+  SidebarSimple,
+  Sparkle,
+  Square as PhSquare,
+  Star as PhStar,
+  TerminalWindow,
+  TextAa,
+  Trash,
+  TreeStructure,
+  Wrench as PhWrench,
+  X as PhX,
+  type Icon as PhosphorIcon,
+} from "@phosphor-icons/react";
+
+export interface IconProps extends Omit<SVGProps<SVGSVGElement>, "ref"> {
+  size?: number | string;
+  /**
+   * Accepted so call sites written for lucide keep compiling; ignored. Weight
+   * comes from the set so every icon stays one weight.
+   */
+  strokeWidth?: number | string;
+}
+
+export type IconComponent = ComponentType<IconProps>;
+
+const WEIGHT = "light";
+
+/** Wraps a Phosphor glyph with the app's defaults: light weight, 16px, decorative. */
+function icon(Glyph: PhosphorIcon): IconComponent {
+  const Wrapped = ({ size = 16, strokeWidth: _strokeWidth, className, ...rest }: IconProps) => (
+    <Glyph
+      aria-hidden
+      focusable={false}
+      {...rest}
+      className={`app-icon${className ? ` ${className}` : ""}`}
+      size={size}
+      weight={WEIGHT}
+    />
+  );
+  Wrapped.displayName = `Icon(${Glyph.displayName ?? "Phosphor"})`;
+  return Wrapped;
+}
+
+export const AppWindow = icon(PhAppWindow);
+export const ArrowDownToLine = icon(ArrowLineDown);
+export const ArrowLeft = icon(PhArrowLeft);
+export const ArrowRight = icon(PhArrowRight);
+export const ArrowRightLeft = icon(ArrowsLeftRight);
+export const ArrowUp = icon(PhArrowUp);
+export const ArrowUpToLine = icon(ArrowLineUp);
+export const Briefcase = icon(PhBriefcase);
+export const Check = icon(PhCheck);
+export const ChevronDown = icon(CaretDown);
+export const ChevronLeft = icon(CaretLeft);
+export const ChevronRight = icon(CaretRight);
+export const ChevronUp = icon(CaretUp);
+export const Circle = icon(PhCircle);
+export const CircleCheck = icon(CheckCircle);
+export const ClipboardCopy = icon(PhCopy);
+export const Cloud = icon(PhCloud);
+export const Copy = icon(PhCopy);
+export const Download = icon(DownloadSimple);
+export const ExternalLink = icon(ArrowSquareOut);
+export const Eye = icon(PhEye);
+export const EyeOff = icon(EyeSlash);
+export const FileAudio = icon(PhFileAudio);
+export const FilePlus2 = icon(FilePlus);
+export const FileText = icon(PhFileText);
+export const Flame = icon(Fire);
+export const FolderCode = icon(FolderSimple);
+export const FolderOpen = icon(PhFolderOpen);
+export const Hash = icon(PhHash);
+export const Image = icon(PhImage);
+export const KeyRound = icon(Key);
+export const Keyboard = icon(PhKeyboard);
+export const Laptop = icon(PhLaptop);
+export const ListTree = icon(TreeStructure);
+export const Loader2 = icon(CircleNotch);
+export const LoaderCircle = icon(CircleNotch);
+export const MessageCircle = icon(ChatCircle);
+export const MessageSquareText = icon(ChatText);
+export const Mic = icon(Microphone);
+export const Minimize2 = icon(ArrowsIn);
+export const MoreVertical = icon(DotsThreeVertical);
+export const PanelLeft = icon(SidebarSimple);
+export const Paperclip = icon(PhPaperclip);
+export const PenLine = icon(PhPencilLine);
+export const NotebookText = icon(Notebook);
+export const Pencil = icon(PencilSimple);
+export const PencilLine = icon(PhPencilLine);
+export const Pin = icon(PushPin);
+export const Play = icon(PhPlay);
+export const Plus = icon(PhPlus);
+export const Printer = icon(PhPrinter);
+export const RefreshCw = icon(ArrowClockwise);
+export const RotateCcw = icon(ArrowCounterClockwise);
+export const RotateCw = icon(ArrowClockwise);
+export const Search = icon(MagnifyingGlass);
+export const Settings2 = icon(GearSix);
+export const Smartphone = icon(DeviceMobile);
+export const Sparkles = icon(Sparkle);
+export const SpellCheck = icon(TextAa);
+export const Square = icon(PhSquare);
+export const SquareArrowDownLeft = icon(ArrowSquareDownLeft);
+export const SquareArrowOutUpRight = icon(ArrowSquareOut);
+export const SquareCheck = icon(CheckSquare);
+export const SquarePen = icon(NotePencil);
+export const SquareTerminal = icon(TerminalWindow);
+export const Star = icon(PhStar);
+export const StickyNote = icon(Note);
+export const Trash2 = icon(Trash);
+export const Wrench = icon(PhWrench);
+export const X = icon(PhX);

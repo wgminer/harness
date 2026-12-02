@@ -1,4 +1,0 @@
-/* Matches lucide's default box so swapped call sites lay out the same. */
-.grid-icon {
-  flex-shrink: 0;
-}
