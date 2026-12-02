@@ -10,10 +10,6 @@ import {
 } from "../../shared/types";
 import { migrateCleanupPrompt, resolveGlossary } from "../../shared/transcriptCleanup";
 import {
-  normalizeTranscriptionEngine,
-  type TranscriptionEngineId,
-} from "../../shared/transcriptionEngines";
-import {
   normalizeDefaultNoteTemplateId,
   normalizeNoteTemplates,
   type NoteTemplateConfig,
@@ -36,7 +32,6 @@ export type NonSecretSettingsHydration = {
   cleanupEnabled: boolean;
   cleanupPrompt: string;
   transcriptGlossary: string[];
-  transcriptionEngine: TranscriptionEngineId;
   writingStylePath: string;
   r2AccountId: string;
   r2Bucket: string;
@@ -139,7 +134,6 @@ export function nonSecretHydrationFromSettings(S: Settings): NonSecretSettingsHy
     cleanupEnabled: S.transcription?.cleanup?.enabled ?? D.transcription?.cleanup?.enabled ?? false,
     cleanupPrompt: migrateCleanupPrompt(S.transcription?.cleanup?.prompt ?? D.transcription?.cleanup?.prompt ?? ""),
     transcriptGlossary: resolveGlossary(S.transcription),
-    transcriptionEngine: normalizeTranscriptionEngine(S.transcription?.engine),
     writingStylePath: S.transcription?.styleFilePath ?? "",
     r2AccountId: S.sync?.accountId ?? D.sync!.accountId,
     r2Bucket: S.sync?.bucket ?? D.sync!.bucket,

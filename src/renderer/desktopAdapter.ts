@@ -21,7 +21,7 @@ import type {
 } from "../shared/writing";
 import type { ImageCreateInput, ImageGenerateInput } from "../shared/images";
 import type { SyncResult, SyncStatus } from "../shared/sync";
-import type { TranscriptionEngineStatus } from "../shared/transcriptionEngines";
+import type { SpeechModelStatus } from "../shared/speechModel";
 import type { UpdateStatus } from "../shared/updateStatus";
 import { tauriCommandName, tauriEventName } from "../shared/ipcNames";
 import { subscribeToWire } from "./tauriEventHub";
@@ -57,8 +57,6 @@ export function createHarnessAdapter(): HarnessAPI {
         invoke<void>(cmd("system:openAccessibilitySettings")),
       openMicrophoneSettings: () =>
         invoke<void>(cmd("system:openMicrophoneSettings")),
-      openSpeechRecognitionSettings: () =>
-        invoke<void>(cmd("system:openSpeechRecognitionSettings")),
       showInFolder: (path: string) =>
         invoke<void>(cmd("system:showInFolder"), { path }),
     },
@@ -338,10 +336,8 @@ export function createHarnessAdapter(): HarnessAPI {
         invoke(cmd("recording:transcribe"), { data, requestId: options?.requestId }),
       cancelTranscription: (requestId: string) =>
         invoke(cmd("recording:cancelTranscription"), { requestId }),
-      transcriptionEngineStatus: (engine) =>
-        invoke<TranscriptionEngineStatus>(cmd("recording:transcriptionEngineStatus"), { engine }),
-      prepareTranscriptionEngine: (engine) =>
-        invoke(cmd("recording:prepareTranscriptionEngine"), { engine }),
+      speechModelStatus: () => invoke<SpeechModelStatus>(cmd("recording:speechModelStatus")),
+      prepareSpeechModel: () => invoke(cmd("recording:prepareSpeechModel")),
       writingStyleStatus: (path) =>
         invoke<WritingStyleStatus>(cmd("recording:writingStyleStatus"), { path }),
       suggestGlossary: () => invoke<GlossarySuggestion[]>(cmd("recording:suggestGlossary")),

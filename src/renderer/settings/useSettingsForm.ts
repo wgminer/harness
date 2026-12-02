@@ -20,10 +20,6 @@ import {
 } from "../../shared/writing";
 import type { GlobalRecordingStatus } from "../../shared/desktopAPI";
 import {
-  DEFAULT_TRANSCRIPTION_ENGINE,
-  type TranscriptionEngineId,
-} from "../../shared/transcriptionEngines";
-import {
   getCachedSecrets,
   getCachedSettings,
   loadSettingsForSystemPage,
@@ -52,7 +48,6 @@ type PersistedFormState = {
   cleanupEnabled: boolean;
   cleanupPrompt: string;
   transcriptGlossary: string[];
-  transcriptionEngine: TranscriptionEngineId;
   writingStylePath: string;
   r2AccountId: string;
   r2Bucket: string;
@@ -105,9 +100,6 @@ export function useSettingsForm({
   );
   const [transcriptGlossary, setTranscriptGlossary] = useState<string[]>(
     initialNonSecret?.transcriptGlossary ?? D.transcription?.glossary ?? [],
-  );
-  const [transcriptionEngine, setTranscriptionEngine] = useState<TranscriptionEngineId>(
-    initialNonSecret?.transcriptionEngine ?? DEFAULT_TRANSCRIPTION_ENGINE,
   );
   const [writingStylePath, setWritingStylePath] = useState(initialNonSecret?.writingStylePath ?? "");
   const [noteTemplates, setNoteTemplates] = useState<NoteTemplateConfig[]>(
@@ -191,7 +183,6 @@ export function useSettingsForm({
       cleanupEnabled,
       cleanupPrompt,
       transcriptGlossary,
-      transcriptionEngine,
       writingStylePath,
       r2AccountId,
       r2Bucket,
@@ -217,7 +208,6 @@ export function useSettingsForm({
       cleanupEnabled,
       cleanupPrompt,
       transcriptGlossary,
-      transcriptionEngine,
       writingStylePath,
       r2AccountId,
       r2Bucket,
@@ -284,7 +274,6 @@ export function useSettingsForm({
         cleanupEnabled: nonSecret.cleanupEnabled,
         cleanupPrompt: nonSecret.cleanupPrompt,
         transcriptGlossary: nonSecret.transcriptGlossary,
-        transcriptionEngine: nonSecret.transcriptionEngine,
         writingStylePath: nonSecret.writingStylePath,
         r2AccountId: nonSecret.r2AccountId,
         r2Bucket: nonSecret.r2Bucket,
@@ -312,7 +301,6 @@ export function useSettingsForm({
       setCleanupEnabled(hydrated.cleanupEnabled);
       setCleanupPrompt(hydrated.cleanupPrompt);
       setTranscriptGlossary(hydrated.transcriptGlossary);
-      setTranscriptionEngine(hydrated.transcriptionEngine);
       setWritingStylePath(hydrated.writingStylePath);
       setR2AccountId(hydrated.r2AccountId);
       setR2Bucket(hydrated.r2Bucket);
@@ -466,7 +454,6 @@ export function useSettingsForm({
             prompt: next.cleanupPrompt,
           },
           glossary: next.transcriptGlossary,
-          engine: next.transcriptionEngine,
           styleFilePath: next.writingStylePath.trim(),
         },
         sync: {
@@ -577,7 +564,6 @@ export function useSettingsForm({
     cleanupEnabled,
     cleanupPrompt,
     transcriptGlossary,
-    transcriptionEngine,
     writingStylePath,
     r2AccountId,
     r2Bucket,
@@ -615,7 +601,6 @@ export function useSettingsForm({
     cleanupEnabled, setCleanupEnabled,
     cleanupPrompt, setCleanupPrompt,
     transcriptGlossary, setTranscriptGlossary,
-    transcriptionEngine, setTranscriptionEngine,
     writingStylePath, setWritingStylePath,
     noteTemplates, defaultNoteTemplateId, handleTemplatesChange,
     autoSend, setAutoSend,

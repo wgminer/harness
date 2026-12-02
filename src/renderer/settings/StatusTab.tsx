@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { Download, KeyRound, Keyboard, Mic, RefreshCw } from "../ui/icons";
 import { CHAT_PROVIDERS } from "../../shared/chatProviders";
-import { TRANSCRIPTION_ENGINES, type TranscriptionEngineId } from "../../shared/transcriptionEngines";
 import { formatAudioDuration, formatRelativeTime } from "../../shared/usageFormat";
 import { SettingsPane } from "./SettingsPanel";
 import { SettingsTabPanel } from "./SettingsTabPanel";
@@ -29,7 +28,6 @@ interface Tile {
 }
 
 export interface StatusTabProps {
-  engine: TranscriptionEngineId;
   globalFnHotkey: boolean;
   isMac: boolean;
   onOpenTab: (tab: SettingsTabId) => void;
@@ -47,7 +45,7 @@ function needsMicrophone(status: SystemStatus): boolean {
 
 function attentionItems(
   status: SystemStatus,
-  { engine, globalFnHotkey, isMac }: Omit<StatusTabProps, "onOpenTab">,
+  { globalFnHotkey, isMac }: Omit<StatusTabProps, "onOpenTab">,
   actions: {
     openTab: (tab: SettingsTabId) => void;
     allowMicrophone: () => void;
@@ -95,12 +93,12 @@ function attentionItems(
       onAction: () => actions.openTab("data"),
     });
   }
-  if (engine !== "apple" && status.engine === "failed") {
+  if (status.speechModel === "failed") {
     items.push({
-      id: "engine",
+      id: "speech-model",
       icon: <Download size={16} aria-hidden />,
-      title: "The transcription model didn't download",
-      detail: "Apple Speech is used until it does.",
+      title: "The speech model didn't download",
+      detail: "Dictation needs it to work.",
       actionLabel: "Open Voice",
       onAction: () => actions.openTab("voice"),
     });
@@ -117,10 +115,9 @@ function tile(id: string, label: string, tab: SettingsTabId, value: string, deta
 
 function statusTiles(
   status: SystemStatus,
-  { engine, globalFnHotkey, isMac }: Omit<StatusTabProps, "onOpenTab">,
+  { globalFnHotkey, isMac }: Omit<StatusTabProps, "onOpenTab">,
 ): Tile[] {
   const keys = status.keys;
-  const engineLabel = TRANSCRIPTION_ENGINES.find((e) => e.id === engine)?.label ?? engine;
   const sync = status.sync;
   const gmail = status.gmail;
 
@@ -137,11 +134,11 @@ function statusTiles(
       : tile("dictation", "Dictation", "voice", READY, "Fn in Harness only", "ok");
 
   const transcription =
-    status.engine === "failed"
-      ? tile("transcription", "Transcription", "voice", READY, "Apple Speech", "attention")
-      : status.engine === "downloading"
-        ? tile("transcription", "Transcription", "voice", "Downloading", engineLabel, "idle")
-        : tile("transcription", "Transcription", "voice", READY, engineLabel, "ok");
+    status.speechModel === "failed"
+      ? tile("transcription", "Transcription", "voice", "Not downloaded", "Parakeet", "attention")
+      : status.speechModel === "downloading" || status.speechModel === "missing"
+        ? tile("transcription", "Transcription", "voice", "Downloading", "Parakeet", "idle")
+        : tile("transcription", "Transcription", "voice", READY, "Parakeet", "ok");
 
   const syncTile = !sync
     ? tile("sync", "Sync", "data", LOADING, "", "idle")
@@ -186,9 +183,9 @@ function TileBody({ tile }: { tile: Tile }) {
   );
 }
 
-export function StatusTab({ engine, globalFnHotkey, isMac, onOpenTab }: StatusTabProps) {
-  const { status, allowMicrophone, allowAccessibility } = useSystemStatus({ engine, isMac });
-  const context = { engine, globalFnHotkey, isMac };
+export function StatusTab({ globalFnHotkey, isMac, onOpenTab }: StatusTabProps) {
+  const { status, allowMicrophone, allowAccessibility } = useSystemStatus({ isMac });
+  const context = { globalFnHotkey, isMac };
   const attention = attentionItems(status, context, {
     openTab: onOpenTab,
     allowMicrophone: () => void allowMicrophone(),

@@ -46,7 +46,7 @@ A **surface** is a specific part of the app — typically a UI screen or focused
 
 | Term | Meaning |
 |---|---|
-| **Dictation** | Speech → text via Apple Speech (local). Often enters through the **dictation screen**, then may continue in the **chat UI**. |
+| **Dictation** | Speech → text on device (Parakeet on macOS, Apple Speech on iOS). Often enters through the **dictation screen**, then may continue in the **chat UI**. |
 | **Take** | One dictation, from mic or Fn, start to transcript. There is only ever one. It is pinned to a **landing** (a note or a conversation) when it starts and keeps running if you change views. The text goes into the landing: at the caret in a note, into the draft in a composer. |
 | **Fn dictation / global hotkey** | Background Fn shortcut (needs Accessibility); optional bring-to-front. |
 | **Transcript cleanup** | Optional post-pass via OpenAI to polish dictation. |

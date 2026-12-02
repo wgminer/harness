@@ -74,7 +74,6 @@ export function createBrowserAdapter(): HarnessAPI {
       requestAccessibilityPrompt: async () => false,
       openAccessibilitySettings: async () => {},
       openMicrophoneSettings: async () => {},
-      openSpeechRecognitionSettings: async () => {},
       showInFolder: async () => {
         throw new Error(WEB_UNSUPPORTED);
       },
@@ -361,8 +360,8 @@ export function createBrowserAdapter(): HarnessAPI {
       listDictationTimings: async () => [],
       transcribe: async () => ({ error: WEB_UNSUPPORTED }),
       cancelTranscription: async () => {},
-      transcriptionEngineStatus: async () => ({ state: "ready" as const }),
-      prepareTranscriptionEngine: async () => {},
+      speechModelStatus: async () => ({ state: "ready" as const }),
+      prepareSpeechModel: async () => {},
       writingStyleStatus: async () => ({ state: "none" as const }),
       suggestGlossary: async () => [],
       playChime: async (kind) => {

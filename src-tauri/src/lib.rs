@@ -94,6 +94,9 @@ pub fn run() {
             app.manage(recording_runtime);
             app.manage(global_recording_runtime.clone());
 
+            if !env_util::is_harness_e2e() {
+                tauri::async_runtime::spawn(recording::speech::prepare_if_missing());
+            }
             sync::start_sync_background(sync_runtime, handle.clone());
             updater::start_update_check(&handle, updater_runtime);
 
@@ -181,7 +184,6 @@ pub fn run() {
             system::system_request_accessibility_prompt,
             system::system_open_accessibility_settings,
             system::system_open_microphone_settings,
-            system::system_open_speech_recognition_settings,
             system::system_show_in_folder,
             sync::sync_get_status,
             sync::sync_run_now,
@@ -203,10 +205,10 @@ pub fn run() {
             recording::recording_play_chime,
             recording::recording_transcribe,
             recording::recording_list_dictation_timings,
-            recording::recording_transcription_engine_status,
+            recording::recording_speech_model_status,
             recording::writing_style::recording_writing_style_status,
             recording::glossary_suggest::recording_suggest_glossary,
-            recording::recording_prepare_transcription_engine,
+            recording::recording_prepare_speech_model,
             recording::recording_paste_text,
             recording::global::recording_signal_frontend_ready,
             recording::global::recording_get_global_status,

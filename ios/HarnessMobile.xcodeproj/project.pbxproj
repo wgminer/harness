@@ -121,7 +121,6 @@
 		C8BBA6AB9024EA02BF81ECD0 /* ChatScrollLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F5C6110C2CB2994B1A2BF92 /* ChatScrollLogic.swift */; };
 		C97786CC3CA855DC973C3FA8 /* ComposeChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCF158BE0BA79A8B0916CCF8 /* ComposeChatView.swift */; };
 		CF853378AA845CD80C7B1930 /* CaptureReviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAA9F0377F9237A6DA7769B5 /* CaptureReviewView.swift */; };
-		D2239451CEE68F0C3A05428A /* transcriptionEngines.json in Resources */ = {isa = PBXBuildFile; fileRef = 5EB0C35E3CFDFC0EE43E109F /* transcriptionEngines.json */; };
 		D310CA6926A5B016FAB34DF8 /* HarnessMobileApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 060D0E272118A569F2C349BE /* HarnessMobileApp.swift */; };
 		D5DB4FE6A76C42AF31EC9567 /* ActivityShareSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BC30490E7E049CCC0843886 /* ActivityShareSheet.swift */; };
 		D654CDE83B5CE34ED57989EA /* StreamingMarkdownBlocksTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12D592F556DDF4B30E19716B /* StreamingMarkdownBlocksTests.swift */; };
@@ -237,7 +236,6 @@
 		5939BA2C176C994D4536A45E /* SettingsSecrets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsSecrets.swift; sourceTree = "<group>"; };
 		5C1C3333EE2C6332A24424BE /* PairingPayloadTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairingPayloadTests.swift; sourceTree = "<group>"; };
 		5E61F0E1B823D181A12D870A /* SyncStatusSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncStatusSnapshot.swift; sourceTree = "<group>"; };
-		5EB0C35E3CFDFC0EE43E109F /* transcriptionEngines.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = transcriptionEngines.json; sourceTree = "<group>"; };
 		62768ADC96668EC05B169A6F /* BundleCodecTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BundleCodecTests.swift; sourceTree = "<group>"; };
 		6434DBF2141655CF1518480C /* TranscriptGlossaryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptGlossaryTests.swift; sourceTree = "<group>"; };
 		651FCFEA14D3BF3BEFFB5091 /* toolLabels.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = toolLabels.json; sourceTree = "<group>"; };
@@ -479,7 +477,6 @@
 				651FCFEA14D3BF3BEFFB5091 /* toolLabels.json */,
 				FD5EF1CE95A488A8F7EADE31 /* tools.json */,
 				C66D2E400CABD7393B63C1D8 /* transcriptCleanup.json */,
-				5EB0C35E3CFDFC0EE43E109F /* transcriptionEngines.json */,
 			);
 			name = SharedContracts;
 			path = contracts;
@@ -744,7 +741,6 @@
 				D93A26BF40798265F1BED656 /* toolLabels.json in Resources */,
 				5EC46457CDA92F533F459CA4 /* tools.json in Resources */,
 				0E7AC4557CAD9AB3CB647AEA /* transcriptCleanup.json in Resources */,
-				D2239451CEE68F0C3A05428A /* transcriptionEngines.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

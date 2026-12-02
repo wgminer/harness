@@ -1,21 +1,16 @@
 import AVFoundation
 import FluidAudio
 import Foundation
-import Speech
 
 enum ExitCode: Int32 {
   case success = 0
   case general = 1
-  case permissionDenied = 2
-  case recognizerUnavailable = 3
   case emptyTranscript = 4
   case audioNotReady = 5
   case modelsNotReady = 6
 }
 
 enum TranscriptionError: LocalizedError {
-  case permissionDenied
-  case recognizerUnavailable
   case emptyTranscript
   case audioNotReady
   case modelsNotReady
@@ -23,8 +18,6 @@ enum TranscriptionError: LocalizedError {
 
   var exitCode: ExitCode {
     switch self {
-    case .permissionDenied: return .permissionDenied
-    case .recognizerUnavailable: return .recognizerUnavailable
     case .emptyTranscript: return .emptyTranscript
     case .audioNotReady: return .audioNotReady
     case .modelsNotReady: return .modelsNotReady
@@ -34,50 +27,39 @@ enum TranscriptionError: LocalizedError {
 
   var errorDescription: String? {
     switch self {
-    case .permissionDenied:
-      return "Speech recognition access is required. Enable it in System Settings → Privacy & Security → Speech Recognition."
-    case .recognizerUnavailable:
-      return "On-device speech recognition is not available for this language. Install the dictation language in System Settings → Keyboard → Dictation."
     case .emptyTranscript:
       return "No speech was detected in the recording."
     case .audioNotReady:
       return "The recording file is not ready yet. Try again in a moment."
     case .modelsNotReady:
-      return "Parakeet models are not downloaded yet."
+      return "The speech model is not downloaded yet."
     case .failed(let message):
       return message
     }
   }
 }
 
-enum Engine: String {
-  case apple
-  case parakeet
-}
-
 enum Mode {
   case transcribe(URL)
-  /// Download and compile the engine's models, then exit.
+  /// Download and compile the models, then exit.
   case prepare
-  /// Exit 0 when the engine's models are on disk, `modelsNotReady` otherwise.
+  /// Exit 0 when the models are on disk, `modelsNotReady` otherwise.
   case check
 }
 
 struct CLIArgs {
   let mode: Mode
-  let engine: Engine
   let locale: Locale
   let modelsDir: URL?
 }
 
-let usage = "Usage: HarnessSpeech <wav-path> [--locale <id>] [--engine apple|parakeet] [--models-dir <path>]\n"
-  + "       HarnessSpeech --prepare|--check --engine parakeet [--locale <id>] [--models-dir <path>]"
+let usage = "Usage: HarnessSpeech <wav-path> [--locale <id>] [--models-dir <path>]\n"
+  + "       HarnessSpeech --prepare|--check [--locale <id>] [--models-dir <path>]"
 
 func parseArgs() throws -> CLIArgs {
   let args = CommandLine.arguments.dropFirst()
   var positional: [String] = []
   var locale = Locale.current
-  var engine = Engine.apple
   var modelsDir: URL?
   var prepare = false
   var check = false
@@ -94,12 +76,6 @@ func parseArgs() throws -> CLIArgs {
     switch arg {
     case "--locale":
       locale = Locale(identifier: try value(for: arg, &iterator))
-    case "--engine":
-      let raw = try value(for: arg, &iterator)
-      guard let parsed = Engine(rawValue: raw) else {
-        throw TranscriptionError.failed("Unknown engine: \(raw)")
-      }
-      engine = parsed
     case "--models-dir":
       modelsDir = URL(fileURLWithPath: try value(for: arg, &iterator), isDirectory: true)
     case "--prepare":
@@ -115,10 +91,7 @@ func parseArgs() throws -> CLIArgs {
   }
 
   if prepare || check {
-    guard engine == .parakeet else {
-      throw TranscriptionError.failed("--prepare and --check need --engine parakeet.")
-    }
-    return CLIArgs(mode: prepare ? .prepare : .check, engine: engine, locale: locale, modelsDir: modelsDir)
+    return CLIArgs(mode: prepare ? .prepare : .check, locale: locale, modelsDir: modelsDir)
   }
 
   guard let path = positional.first else {
@@ -128,7 +101,7 @@ func parseArgs() throws -> CLIArgs {
   guard FileManager.default.fileExists(atPath: url.path) else {
     throw TranscriptionError.failed("Audio file not found: \(path)")
   }
-  return CLIArgs(mode: .transcribe(url), engine: engine, locale: locale, modelsDir: modelsDir)
+  return CLIArgs(mode: .transcribe(url), locale: locale, modelsDir: modelsDir)
 }
 
 func audioDuration(for url: URL) -> TimeInterval? {
@@ -244,13 +217,7 @@ struct HarnessSpeech {
           try await loadParakeetModels(modelsDir: args.modelsDir, locale: args.locale)
         }
       case .transcribe(let url):
-        let text: String
-        switch args.engine {
-        case .apple:
-          text = try await transcribe(at: url, locale: args.locale)
-        case .parakeet:
-          text = try await transcribeWithParakeet(at: url, locale: args.locale, modelsDir: args.modelsDir)
-        }
+        let text = try await transcribeWithParakeet(at: url, locale: args.locale, modelsDir: args.modelsDir)
         FileHandle.standardOutput.write(Data((text + "\n").utf8))
       }
       exit(ExitCode.success.rawValue)

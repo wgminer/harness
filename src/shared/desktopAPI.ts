@@ -19,7 +19,7 @@ import type {
 } from "./writing";
 import type { GeneratedImage, ImageCreateInput, ImageGenerateInput } from "./images";
 import type { SyncResult, SyncStatus } from "./sync";
-import type { TranscriptionEngineId, TranscriptionEngineStatus } from "./transcriptionEngines";
+import type { SpeechModelStatus } from "./speechModel";
 
 /** A name or term that recurs in recent dictations, with how often it appeared. */
 export interface GlossarySuggestion {
@@ -130,7 +130,6 @@ export interface HarnessAPI {
     requestAccessibilityPrompt: () => Promise<boolean>;
     openAccessibilitySettings: () => Promise<void>;
     openMicrophoneSettings: () => Promise<void>;
-    openSpeechRecognitionSettings: () => Promise<void>;
     /** Reveal a local path in Finder (or the OS file manager). */
     showInFolder: (path: string) => Promise<void>;
   };
@@ -407,9 +406,9 @@ export interface HarnessAPI {
     ) => Promise<{ text: string; cleanupSkipped?: "no_api_key" } | { error: string }>;
     cancelTranscription: (requestId: string) => Promise<void>;
     /** Whether an engine's on-device models are downloaded (Apple is always ready). */
-    transcriptionEngineStatus: (engine: TranscriptionEngineId) => Promise<TranscriptionEngineStatus>;
+    speechModelStatus: () => Promise<SpeechModelStatus>;
     /** Start an engine's one-time model download in the background. */
-    prepareTranscriptionEngine: (engine: TranscriptionEngineId) => Promise<void>;
+    prepareSpeechModel: () => Promise<void>;
     /** Whether the writing-style file at `path` can be read, and how much Clarify will use. */
     writingStyleStatus: (path: string) => Promise<WritingStyleStatus>;
     /** Preferred spellings worth adding, counted from the last 90 days of dictations. */

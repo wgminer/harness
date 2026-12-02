@@ -59,14 +59,11 @@ npm install
 
 ### On-device speech transcription
 
-Voice is transcribed locally via the `HarnessSpeech` helper (`native/HarnessSpeech`, macOS 14+). The default engine is Apple's **Speech** framework, with no model download. Settings → Voice → Transcription can switch to **Parakeet** (NVIDIA, via [FluidAudio](https://github.com/FluidInference/FluidAudio)); its models (about 450 MB) download once in the background into `Harness/speech-models/`, shared by Dev and installed builds. Apple Speech is used until they are ready and whenever Parakeet fails.
+Voice is transcribed locally via the `HarnessSpeech` helper (`native/HarnessSpeech`, macOS 14+) with **Parakeet** (NVIDIA, via [FluidAudio](https://github.com/FluidInference/FluidAudio)). Its model (about 450 MB) downloads once in the background at first launch into `Harness/speech-models/`, shared by Dev and installed builds. Dictation reports that the model is still downloading until it's ready.
 
 The first `swift build` also downloads FluidAudio's prebuilt `NemoTextProcessing` xcframework (about 87 MB, cached by SwiftPM afterwards). SwiftPM fetches every binary target a package declares, even trait-disabled ones; `traits: []` keeps it out of the linked helper.
 
-- **macOS 26+:** `SpeechAnalyzer` + `SpeechTranscriber` for long-form recordings
-- **Older macOS:** `SFSpeechRecognizer` with on-device recognition and chunked audio
-
-Grant **Microphone** and **Speech Recognition** when Harness prompts you (System Settings → Privacy & Security). Fn also needs **Accessibility**. After toggling any of these, quit and reopen the app. Settings → Voice has buttons to ask for Microphone / open those privacy panes (and Accessibility for Fn). On older macOS, also ensure the dictation language is installed under Keyboard → Dictation.
+Grant **Microphone** when Harness prompts you (System Settings → Privacy & Security). Fn also needs **Accessibility**. After toggling either, quit and reopen the app. Settings → Voice has buttons to ask for Microphone and open the Accessibility pane for Fn.
 
 Packaged apps must be signed with the hardened-runtime entitlement `com.apple.security.device.audio-input` ([`src-tauri/entitlements.plist`](src-tauri/entitlements.plist), wired via `bundle.macOS.entitlements`). Without it, macOS silently denies the mic — **no prompt and no Harness row** under Privacy → Microphone.
 

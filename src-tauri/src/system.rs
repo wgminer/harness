@@ -11,8 +11,6 @@ const PRIVACY_ACCESSIBILITY: &str =
     "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility";
 const PRIVACY_MICROPHONE: &str =
     "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone";
-const PRIVACY_SPEECH_RECOGNITION: &str =
-    "x-apple.systempreferences:com.apple.preference.security?Privacy_SpeechRecognition";
 
 #[command(rename_all = "camelCase")]
 pub fn system_get_platform() -> String {
@@ -100,11 +98,6 @@ pub async fn system_open_accessibility_settings(app: AppHandle) -> Result<(), St
 #[command(rename_all = "camelCase")]
 pub async fn system_open_microphone_settings(app: AppHandle) -> Result<(), String> {
     open_privacy_pane(&app, PRIVACY_MICROPHONE).await
-}
-
-#[command(rename_all = "camelCase")]
-pub async fn system_open_speech_recognition_settings(app: AppHandle) -> Result<(), String> {
-    open_privacy_pane(&app, PRIVACY_SPEECH_RECOGNITION).await
 }
 
 fn expand_user_path(path: &str) -> PathBuf {

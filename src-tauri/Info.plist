@@ -4,7 +4,5 @@
 <dict>
   <key>NSMicrophoneUsageDescription</key>
   <string>Harness uses your microphone to record voice messages for transcription.</string>
-  <key>NSSpeechRecognitionUsageDescription</key>
-  <string>Harness uses speech recognition to transcribe your voice recordings on this Mac.</string>
 </dict>
 </plist>

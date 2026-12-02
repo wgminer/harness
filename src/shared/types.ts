@@ -1,7 +1,6 @@
 import { DEFAULT_NOTE_TEMPLATES, DEFAULT_NOTE_TEMPLATE_ID } from "./writing";
 import { DEFAULT_ACCENT } from "./accent";
 import { DEFAULT_TRANSCRIPT_CLEANUP_PROMPT } from "./transcriptCleanup";
-import { DEFAULT_TRANSCRIPTION_ENGINE, type TranscriptionEngineId } from "./transcriptionEngines";
 import {
   DEFAULT_CHAT_PROVIDER,
   DEFAULT_LOCAL_BASE_URL,
@@ -135,8 +134,6 @@ export interface Settings {
     };
     /** Canonical names/terms injected into transcript cleanup (not a mechanical replace). */
     glossary: string[];
-    /** Desktop on-device speech-to-text engine; Apple Speech is the fallback. */
-    engine?: TranscriptionEngineId;
     /** Path to a writing-style guide that Clarify follows (desktop only; `~` allowed). */
     styleFilePath?: string;
   };
@@ -227,7 +224,6 @@ export const DEFAULT_SETTINGS: Settings = {
       prompt: DEFAULT_TRANSCRIPT_CLEANUP_PROMPT,
     },
     glossary: [],
-    engine: DEFAULT_TRANSCRIPTION_ENGINE,
     styleFilePath: "",
   },
   search: {

@@ -71,16 +71,6 @@ export function VoicePermissionRows({
           </button>
         )}
       </SettingsRow>
-      <SettingsRow label="Speech recognition" description="Needed for Apple Speech.">
-        <button
-          type="button"
-          className="btn btn-sm btn-ghost"
-          data-testid="settings-open-speech-recognition"
-          onClick={() => void window.harness.system.openSpeechRecognitionSettings()}
-        >
-          Open settings <ExternalLink size={14} aria-hidden />
-        </button>
-      </SettingsRow>
     </>
   );
 }

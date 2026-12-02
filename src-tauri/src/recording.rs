@@ -16,7 +16,7 @@ pub mod mic_permission;
 pub mod paste_target;
 pub mod suggested_prompts;
 pub mod transcript_cleanup;
-pub mod transcription_engine;
+pub mod speech;
 pub mod word_count;
 pub mod writing_style;
 
@@ -29,27 +29,17 @@ use std::sync::Arc;
 use serde::Serialize;
 use tauri::{AppHandle, State};
 use tauri_plugin_dialog::DialogExt;
-use tokio::process::Command as TokioCommand;
 use tokio::sync::Mutex;
 use uuid::Uuid;
 
 use crate::env_util::is_harness_e2e;
 use crate::memory::show_item_in_folder;
-use crate::paths::{get_recordings_dir, resolve_bundled_resource};
+use crate::paths::get_recordings_dir;
 use crate::settings::{default_settings, get_settings};
 use crate::recording::transcript_cleanup::{append_preferred_spellings, resolve_glossary};
-pub use crate::recording::transcription_engine::{TranscriptionEngine, DEFAULT_TRANSCRIPTION_ENGINE};
-use crate::recording::transcription_engine::{parakeet_status, start_parakeet_prepare, EngineStatus};
+use crate::recording::speech::{harness_speech_exe, model_status, start_prepare, ModelStatus};
 
 const HARNESS_E2E_TRANSCRIBE_TEXT: &str = "E2E transcribed text.";
-
-const EXIT_PERMISSION_DENIED: i32 = 2;
-const EXIT_RECOGNIZER_UNAVAILABLE: i32 = 3;
-const EXIT_EMPTY_TRANSCRIPT: i32 = 4;
-const EXIT_AUDIO_NOT_READY: i32 = 5;
-const EXIT_MODELS_NOT_READY: i32 = 6;
-
-pub const HARNESS_SPEECH_BINARY: &str = "HarnessSpeech";
 
 pub struct RecordingRuntime {
     pub app_state: crate::state::AppState,
@@ -65,11 +55,6 @@ impl RecordingRuntime {
     }
 }
 
-pub fn get_harness_speech_path() -> PathBuf {
-    resolve_bundled_resource(HARNESS_SPEECH_BINARY)
-        .unwrap_or_else(|| PathBuf::from("resources").join(HARNESS_SPEECH_BINARY))
-}
-
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TranscribeResult {
@@ -79,184 +64,6 @@ pub struct TranscribeResult {
     pub error: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cleanup_skipped: Option<String>,
-}
-
-fn map_exit_code(code: Option<i32>, stderr: &str) -> String {
-    match code {
-        Some(EXIT_PERMISSION_DENIED) => {
-            if !stderr.trim().is_empty() {
-                stderr.trim().to_string()
-            } else {
-                "Speech recognition access is required. Enable it in System Settings → Privacy & Security → Speech Recognition.".into()
-            }
-        }
-        Some(EXIT_RECOGNIZER_UNAVAILABLE) => {
-            if !stderr.trim().is_empty() {
-                stderr.trim().to_string()
-            } else {
-                "On-device speech recognition is not available for this language. Install the dictation language in System Settings → Keyboard → Dictation.".into()
-            }
-        }
-        Some(EXIT_EMPTY_TRANSCRIPT) => {
-            if !stderr.trim().is_empty() {
-                stderr.trim().to_string()
-            } else {
-                "No speech was detected in the recording.".into()
-            }
-        }
-        Some(EXIT_AUDIO_NOT_READY) => {
-            if !stderr.trim().is_empty() {
-                stderr.trim().to_string()
-            } else {
-                "The recording file is not ready yet. Try again in a moment.".into()
-            }
-        }
-        Some(EXIT_MODELS_NOT_READY) => "Parakeet models are not downloaded yet.".into(),
-        other => {
-            if !stderr.trim().is_empty() {
-                stderr.trim().to_string()
-            } else {
-                format!("Speech transcription failed (exit {:?}).", other)
-            }
-        }
-    }
-}
-
-enum SpeechRunError {
-    Cancelled,
-    /// Parakeet models are not on disk yet (helper exit 6).
-    ModelsNotReady,
-    Failed(String),
-}
-
-impl From<SpeechRunError> for String {
-    fn from(err: SpeechRunError) -> String {
-        match err {
-            SpeechRunError::Cancelled => "Transcription cancelled.".into(),
-            SpeechRunError::ModelsNotReady => map_exit_code(Some(EXIT_MODELS_NOT_READY), ""),
-            SpeechRunError::Failed(message) => message,
-        }
-    }
-}
-
-async fn run_harness_speech(
-    exe: &PathBuf,
-    wav_path: &PathBuf,
-    engine: TranscriptionEngine,
-    cancel: &mut tokio::sync::watch::Receiver<bool>,
-) -> Result<String, SpeechRunError> {
-    let child = TokioCommand::new(exe)
-        .arg(wav_path)
-        .args(engine.helper_args())
-        .stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::piped())
-        .spawn()
-        .map_err(|e| SpeechRunError::Failed(e.to_string()))?;
-
-    let wait_task = tokio::spawn(async move { child.wait_with_output().await });
-
-    let abort = wait_task.abort_handle();
-
-    let output = tokio::select! {
-        changed = cancel.changed() => {
-            let _ = changed;
-            abort.abort();
-            return Err(SpeechRunError::Cancelled);
-        }
-        result = wait_task => result
-            .map_err(|e| SpeechRunError::Failed(e.to_string()))?
-            .map_err(|e| SpeechRunError::Failed(e.to_string()))?,
-    };
-
-    let stdout = String::from_utf8_lossy(&output.stdout).trim().to_string();
-    let stderr = String::from_utf8_lossy(&output.stderr).to_string();
-    let code = output.status.code();
-
-    if code == Some(EXIT_EMPTY_TRANSCRIPT) {
-        return Ok(String::new());
-    }
-    if code == Some(EXIT_MODELS_NOT_READY) {
-        return Err(SpeechRunError::ModelsNotReady);
-    }
-    if code != Some(0) {
-        return Err(SpeechRunError::Failed(map_exit_code(code, &stderr)));
-    }
-    if stdout.is_empty() {
-        return Err(SpeechRunError::Failed(if stderr.trim().is_empty() {
-            "Speech transcription returned no transcript.".into()
-        } else {
-            stderr.trim().to_string()
-        }));
-    }
-    Ok(stdout)
-}
-
-fn harness_speech_exe() -> Result<PathBuf, String> {
-    if !cfg!(target_os = "macos") {
-        return Err("On-device speech transcription is only available on macOS.".into());
-    }
-    let exe = get_harness_speech_path();
-    if !exe.exists() {
-        return Err(format!(
-            "HarnessSpeech helper not found at {}. Run npm run build:speech-helper (see BUILD.md).",
-            exe.display()
-        ));
-    }
-    Ok(exe)
-}
-
-async fn timed_speech_run(
-    exe: &PathBuf,
-    wav_path: &PathBuf,
-    engine: TranscriptionEngine,
-    cancel: &mut tokio::sync::watch::Receiver<bool>,
-) -> Result<String, SpeechRunError> {
-    let label = match engine {
-        TranscriptionEngine::Apple => "Apple Speech",
-        TranscriptionEngine::Parakeet => "Parakeet",
-    };
-    let timer = StepTimer::start("Transcribe", label);
-    let result = run_harness_speech(exe, wav_path, engine, cancel).await;
-    match &result {
-        Ok(_) => timer.ok(),
-        Err(SpeechRunError::Cancelled) => timer.cancelled(),
-        Err(_) => {}
-    }
-    result
-}
-
-/// Transcribe on device with the engine from settings. Parakeet falls back to
-/// Apple Speech when it fails or its models are still downloading.
-async fn transcribe_on_device(
-    settings: &serde_json::Value,
-    audio: &[u8],
-    cancel: &mut tokio::sync::watch::Receiver<bool>,
-) -> Result<String, String> {
-    let exe = harness_speech_exe()?;
-
-    let wav_path = std::env::temp_dir().join(format!("harness-speech-{}.wav", Uuid::new_v4()));
-    tokio::fs::write(&wav_path, audio)
-        .await
-        .map_err(|e| e.to_string())?;
-
-    let engine = TranscriptionEngine::from_settings(settings);
-    let mut result = timed_speech_run(&exe, &wav_path, engine, cancel).await;
-    if engine == TranscriptionEngine::Parakeet {
-        match &result {
-            Err(SpeechRunError::ModelsNotReady) => start_parakeet_prepare(&exe),
-            Err(SpeechRunError::Failed(err)) => {
-                eprintln!("Parakeet transcription failed; using Apple Speech. {err}");
-            }
-            _ => {}
-        }
-        if matches!(result, Err(SpeechRunError::ModelsNotReady | SpeechRunError::Failed(_))) {
-            result = timed_speech_run(&exe, &wav_path, TranscriptionEngine::Apple, cancel).await;
-        }
-    }
-
-    let _ = tokio::fs::remove_file(&wav_path).await;
-    result.map_err(String::from)
 }
 
 pub(crate) const CLEANUP_SYSTEM_BASE: &str = "You are a transcript editor for dictation, not a chatbot or assistant.\n\
@@ -677,7 +484,7 @@ pub async fn transcribe_wav_bytes(
     }
 
     let settings = get_settings(&app_state.write_chains).await;
-    let text = transcribe_on_device(&settings, data, cancel).await?;
+    let text = speech::transcribe_wav(data, cancel).await?;
     let polished = if clarify {
         clarify::clarify_transcript(&settings, &text).await
     } else {
@@ -732,7 +539,7 @@ pub async fn recording_transcribe(
 
     let result = dictation_timing::track(dictation_timing::wav_duration_ms(&data), async {
         let settings = get_settings(&runtime.app_state.write_chains).await;
-        let text = transcribe_on_device(&settings, &data, &mut cancel_rx).await?;
+        let text = speech::transcribe_wav(&data, &mut cancel_rx).await?;
         let polished = polish_transcript(&settings, text).await;
         word_count::add_words_dictated(&polished.text);
         Ok(TranscribeResult {
@@ -763,21 +570,16 @@ pub fn recording_list_dictation_timings() -> Vec<dictation_timing::DictationTimi
     dictation_timing::list()
 }
 
-/// Model readiness for an on-device engine (`apple` is always ready).
+/// Whether the speech model is downloaded, downloading, or failed.
 #[tauri::command(rename_all = "camelCase")]
-pub async fn recording_transcription_engine_status(engine: String) -> Result<EngineStatus, String> {
-    match TranscriptionEngine::parse(Some(&engine)) {
-        TranscriptionEngine::Apple => Ok(EngineStatus { state: "ready", error: None }),
-        TranscriptionEngine::Parakeet => Ok(parakeet_status(&harness_speech_exe()?).await),
-    }
+pub async fn recording_speech_model_status() -> Result<ModelStatus, String> {
+    Ok(model_status(&harness_speech_exe()?).await)
 }
 
-/// Start the one-time model download for an engine in the background.
+/// Start the one-time speech model download in the background.
 #[tauri::command(rename_all = "camelCase")]
-pub async fn recording_prepare_transcription_engine(engine: String) -> Result<(), String> {
-    if TranscriptionEngine::parse(Some(&engine)) == TranscriptionEngine::Parakeet {
-        start_parakeet_prepare(&harness_speech_exe()?);
-    }
+pub async fn recording_prepare_speech_model() -> Result<(), String> {
+    start_prepare(&harness_speech_exe()?);
     Ok(())
 }
 

@@ -3,11 +3,7 @@ import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import type { GlobalRecordingStatus, WritingStyleStatus } from "../../shared/desktopAPI";
 import { settingsSection } from "../../shared/settingsPage";
 import { DEFAULT_SETTINGS } from "../../shared/types";
-import {
-  TRANSCRIPTION_ENGINES,
-  type TranscriptionEngineId,
-  type TranscriptionEngineStatus,
-} from "../../shared/transcriptionEngines";
+import type { SpeechModelStatus } from "../../shared/speechModel";
 import { Modal } from "../ui/Modal";
 import { DictationTimingBody } from "./DictationTimingBody";
 import { ExternalButtonRows } from "./ExternalButtonRows";
@@ -29,7 +25,7 @@ import { useExternalButtonStatus } from "./useExternalButtonStatus";
 
 const D = DEFAULT_SETTINGS;
 
-const ENGINE_STATUS_POLL_MS = 2000;
+const MODEL_STATUS_POLL_MS = 2000;
 const STYLE_STATUS_DEBOUNCE_MS = 400;
 
 const SECTION = {
@@ -41,29 +37,25 @@ const SECTION = {
   deliver: "settings-voice-deliver",
 } as const;
 
-/** Parakeet model readiness; starts the one-time download when models are missing. */
-function useEngineStatus(engine: TranscriptionEngineId) {
-  const [status, setStatus] = useState<TranscriptionEngineStatus | null>(null);
+/** Parakeet model readiness; starts the one-time download when it's missing. */
+function useSpeechModelStatus() {
+  const [status, setStatus] = useState<SpeechModelStatus | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (engine === "apple") {
-      setStatus(null);
-      return;
-    }
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const api = window.harness.recording;
     const poll = async () => {
       try {
-        let next = await api.transcriptionEngineStatus(engine);
+        let next = await api.speechModelStatus();
         if (next.state === "missing") {
-          await api.prepareTranscriptionEngine(engine);
+          await api.prepareSpeechModel();
           next = { state: "downloading" };
         }
         if (cancelled) return;
         setStatus(next);
-        if (next.state === "downloading") timer = setTimeout(poll, ENGINE_STATUS_POLL_MS);
+        if (next.state === "downloading") timer = setTimeout(poll, MODEL_STATUS_POLL_MS);
       } catch (err) {
         if (!cancelled) setStatus({ state: "failed", error: String(err) });
       }
@@ -73,10 +65,10 @@ function useEngineStatus(engine: TranscriptionEngineId) {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [engine, attempt]);
+  }, [attempt]);
 
   const retry = async () => {
-    await window.harness.recording.prepareTranscriptionEngine(engine);
+    await window.harness.recording.prepareSpeechModel();
     setAttempt((n) => n + 1);
   };
 
@@ -122,8 +114,6 @@ export interface VoiceSettingsTabProps {
   requestAccessibility: () => void;
   globalRecordingStatus: GlobalRecordingStatus | null;
   refreshGlobalRecordingStatus: () => Promise<void>;
-  transcriptionEngine: TranscriptionEngineId;
-  setTranscriptionEngine: (value: TranscriptionEngineId) => void;
   cleanupEnabled: boolean;
   setCleanupEnabled: (value: boolean) => void;
   cleanupPrompt: string;
@@ -148,8 +138,6 @@ export function VoiceSettingsTab({
   requestAccessibility,
   globalRecordingStatus,
   refreshGlobalRecordingStatus,
-  transcriptionEngine,
-  setTranscriptionEngine,
   cleanupEnabled,
   setCleanupEnabled,
   cleanupPrompt,
@@ -166,9 +154,8 @@ export function VoiceSettingsTab({
 }: VoiceSettingsTabProps) {
   const [cleanupPromptDraft, setCleanupPromptDraft] = useState(cleanupPrompt);
   const [cleanupPromptModalOpen, setCleanupPromptModalOpen] = useState(false);
-  const { status: engineStatus, retry: retryEngineDownload } = useEngineStatus(transcriptionEngine);
+  const { status: modelStatus, retry: retryModelDownload } = useSpeechModelStatus();
   const writingStyleStatus = useWritingStyleStatus(writingStylePath);
-  const engineLabel = TRANSCRIPTION_ENGINES.find((e) => e.id === transcriptionEngine)?.label ?? "";
   const fnActive = isMac && globalFnHotkey;
   const [buttonStatus, setButtonStatus] = useExternalButtonStatus();
   const buttonOn = isMac && buttonStatus?.enabled === true;
@@ -217,7 +204,7 @@ export function VoiceSettingsTab({
             {
               targetId: SECTION.transcribe,
               label: "Speech becomes text",
-              value: engineStatus?.state === "downloading" ? `${engineLabel}, downloading` : engineLabel,
+              value: modelStatus?.state === "downloading" ? "Parakeet, downloading" : "Parakeet, on this Mac",
             },
             {
               targetId: SECTION.cleanup,
@@ -269,53 +256,25 @@ export function VoiceSettingsTab({
         ) : null}
 
         <SettingsPane title="Transcribe" id={SECTION.transcribe}>
-          <SettingsPanelBlock>
-            <div
-              className="settings-engine-cards"
-              role="radiogroup"
-              aria-label="Transcription engine"
-              data-testid="settings-transcription-engine"
-            >
-              {TRANSCRIPTION_ENGINES.map((engine) => {
-                const selected = transcriptionEngine === engine.id;
-                return (
-                  <button
-                    key={engine.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    className={`settings-engine-card${selected ? " settings-engine-card--selected" : ""}`}
-                    onClick={() => setTranscriptionEngine(engine.id)}
-                  >
-                    <span className="settings-engine-card__head">
-                      {engine.label}
-                      <span className="settings-engine-card__radio" aria-hidden />
-                    </span>
-                    <span className="settings-row__desc">{engine.description}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </SettingsPanelBlock>
-          {engineStatus?.state === "downloading" ? (
+          {modelStatus?.state === "downloading" ? (
             <SettingsRow
-              label="Downloading the model"
-              description="Apple Speech is used until it's ready."
+              label="Downloading Parakeet"
+              description="About 450 MB, once. Dictation works when it's done."
               leading={<Loader2 size={16} className="voice-spinner" aria-hidden />}
             />
           ) : null}
-          {engineStatus?.state === "failed" ? (
+          {modelStatus?.state === "failed" ? (
             <SettingsRow
-              label="The model didn't download"
-              description={`${engineStatus.error ? `${engineStatus.error}. ` : ""}Apple Speech is used instead.`}
+              label="Parakeet didn't download"
+              description={`${modelStatus.error ? `${modelStatus.error}. ` : ""}Dictation needs it to work.`}
             >
-              <button type="button" className="btn btn-sm" onClick={() => void retryEngineDownload()}>
+              <button type="button" className="btn btn-sm" onClick={() => void retryModelDownload()}>
                 Retry download
               </button>
             </SettingsRow>
           ) : null}
-          {engineStatus?.state === "ready" ? (
-            <SettingsRow label="Model" description="Downloaded and ready on this Mac.">
+          {modelStatus?.state === "ready" ? (
+            <SettingsRow label="Parakeet" description="Runs on this Mac. Nothing leaves your computer.">
               <SettingsPill tone="ok">Ready</SettingsPill>
             </SettingsRow>
           ) : null}

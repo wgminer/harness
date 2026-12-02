@@ -2,10 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { ChatProviderId } from "../../shared/chatProviders";
 import type { GmailStatus } from "../../shared/desktopAPI";
 import type { SyncStatus } from "../../shared/sync";
-import type {
-  TranscriptionEngineId,
-  TranscriptionEngineStatus,
-} from "../../shared/transcriptionEngines";
+import type { SpeechModelStatus } from "../../shared/speechModel";
 import { useAccessibilityTrust } from "./useAccessibilityTrust";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -27,7 +24,7 @@ export interface SystemStatus {
   gmail: GmailStatus | null;
   microphone: MicPermission | null;
   accessibilityTrusted: boolean | null;
-  engine: TranscriptionEngineStatus["state"] | null;
+  speechModel: SpeechModelStatus["state"] | null;
   sync: SyncStatus | null;
   usage: UsageStats;
 }
@@ -47,13 +44,13 @@ const EMPTY_STATUS: SystemStatus = {
   gmail: null,
   microphone: null,
   accessibilityTrusted: null,
-  engine: null,
+  speechModel: null,
   sync: null,
   usage: EMPTY_USAGE,
 };
 
 /** Read-only snapshot of what Harness depends on, plus usage counts, for the Status tab. */
-export function useSystemStatus({ engine, isMac }: { engine: TranscriptionEngineId; isMac: boolean }) {
+export function useSystemStatus({ isMac }: { isMac: boolean }) {
   const [status, setStatus] = useState<SystemStatus>(EMPTY_STATUS);
 
   const patch = useCallback((partial: Partial<SystemStatus>) => {
@@ -93,11 +90,7 @@ export function useSystemStatus({ engine, isMac }: { engine: TranscriptionEngine
     );
     settle(api.gmail.getStatus(), (gmail) => patch({ gmail }));
     settle(api.recording.microphonePermissionStatus(), (microphone) => patch({ microphone }));
-    if (engine === "apple") {
-      patch({ engine: "ready" });
-    } else {
-      settle(api.recording.transcriptionEngineStatus(engine), (s) => patch({ engine: s.state }));
-    }
+    settle(api.recording.speechModelStatus(), (s) => patch({ speechModel: s.state }));
     settle(api.memory.getDataStatus(), (data) => {
       patch({ sync: data.sync });
       patchUsage({ conversations: data.conversationsCount });
@@ -118,7 +111,7 @@ export function useSystemStatus({ engine, isMac }: { engine: TranscriptionEngine
       cancelled = true;
       unsubSync();
     };
-  }, [engine, isMac, patch, patchUsage]);
+  }, [isMac, patch, patchUsage]);
 
   const allowMicrophone = useCallback(async () => {
     const granted = await window.harness.recording.requestMicrophoneAccess().catch(() => false);

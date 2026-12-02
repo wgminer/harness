@@ -61,7 +61,7 @@ export function SettingsView({
     r2SecretAccessKey, setR2SecretAccessKey, r2AccountId, setR2AccountId, r2Bucket, setR2Bucket,
     r2Prefix, setR2Prefix, r2AccessKeyId, setR2AccessKeyId,
     cleanupEnabled, setCleanupEnabled, cleanupPrompt, setCleanupPrompt,
-    transcriptGlossary, setTranscriptGlossary, transcriptionEngine, setTranscriptionEngine,
+    transcriptGlossary, setTranscriptGlossary,
     writingStylePath, setWritingStylePath,
     noteTemplates, defaultNoteTemplateId, handleTemplatesChange,
     autoSend, setAutoSend, globalFnHotkey, setGlobalFnHotkey,
@@ -185,7 +185,6 @@ export function SettingsView({
           ) : null}
           {activeTab === "status" && (
             <StatusTab
-              engine={transcriptionEngine}
               globalFnHotkey={globalFnHotkey}
               isMac={isMac}
               onOpenTab={switchTab}
@@ -240,8 +239,6 @@ export function SettingsView({
               requestAccessibility={requestAccessibility}
               globalRecordingStatus={globalRecordingStatus}
               refreshGlobalRecordingStatus={refreshGlobalRecordingStatus}
-              transcriptionEngine={transcriptionEngine}
-              setTranscriptionEngine={setTranscriptionEngine}
               cleanupEnabled={cleanupEnabled}
               setCleanupEnabled={setCleanupEnabled}
               cleanupPrompt={cleanupPrompt}

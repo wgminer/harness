@@ -60,7 +60,7 @@ Site screenshots and clips come from **demo scenes** in `src/renderer/demo/scene
 | **Browser** | Same React chat UI via `npm run dev:browser` — localStorage; dummy replies unless an API key is set; debug shell, not a product client |
 | **Mobile** | Native iOS companion — chat, capture, sync QR pairing ([ios/README.md](ios/README.md)) |
 | **Models** | OpenAI API or OpenAI-compatible locals (e.g. Ollama) |
-| **Speech** | Apple Speech on macOS and iOS |
+| **Speech** | Parakeet on macOS, Apple Speech on iOS |
 
 ## Docs
 
