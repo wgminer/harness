@@ -9,7 +9,6 @@ import { DictationTimingBody } from "./DictationTimingBody";
 import { ExternalButtonRows } from "./ExternalButtonRows";
 import { RecentRecordingsRows } from "./RecentRecordingsRows";
 import {
-  SettingsDisclosure,
   SettingsPane,
   SettingsPanelBlock,
   SettingsPill,
@@ -389,14 +388,12 @@ export function VoiceSettingsTab({
           />
         </SettingsPane>
 
-        <SettingsPane
-          title="Recordings"
-          description="Audio is saved even when transcription fails. Retry sends a take through dictation again."
-        >
+        <SettingsPane title="Recordings">
           <RecentRecordingsRows />
-          <SettingsDisclosure label="Dictation timing" description="How long each step took, last five.">
-            <DictationTimingBody />
-          </SettingsDisclosure>
+        </SettingsPane>
+
+        <SettingsPane title="Dictation timing" description="How long each step took, last five.">
+          <DictationTimingBody />
         </SettingsPane>
       </SettingsTabPanel>
 
