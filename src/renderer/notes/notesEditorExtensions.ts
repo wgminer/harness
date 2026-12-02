@@ -302,7 +302,6 @@ export function createNotesCodeEditorTheme(): Extension {
       ".cm-selectionLayer .cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground":
         {
           backgroundColor: "var(--selection-bg)",
-          borderRadius: "var(--radius-xs)",
         },
       ".cm-line ::selection, .cm-line::selection": {
         backgroundColor: "transparent !important",
