@@ -2,7 +2,8 @@
 //!
 //! The model needs a one-time download (about 450 MB), which runs in the
 //! background (`HarnessSpeech --prepare`). It starts at launch, so a dictation
-//! only waits on it on a brand-new install.
+//! only waits on it on a brand-new install. Once it's on disk, the model stays
+//! loaded in a long-lived helper (`speech_service`).
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -114,7 +115,10 @@ pub fn start_prepare(exe: &Path) {
     let mut cmd = helper_command(exe, "--prepare");
     tauri::async_runtime::spawn(async move {
         let next = match cmd.output().await {
-            Ok(out) if out.status.success() => PrepareState::Idle,
+            Ok(out) if out.status.success() => {
+                crate::recording::speech_service::warm();
+                PrepareState::Idle
+            }
             Ok(out) => {
                 let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
                 PrepareState::Failed(if stderr.is_empty() {
@@ -129,11 +133,13 @@ pub fn start_prepare(exe: &Path) {
     });
 }
 
-/// At launch: fetch the model if it isn't on disk yet.
-pub async fn prepare_if_missing() {
+/// At launch: fetch the model if it isn't on disk yet, otherwise load it.
+pub async fn prepare_or_warm() {
     let Ok(exe) = harness_speech_exe() else { return };
-    if model_status(&exe).await.state == "missing" {
-        start_prepare(&exe);
+    match model_status(&exe).await.state {
+        "missing" => start_prepare(&exe),
+        "ready" => crate::recording::speech_service::warm(),
+        _ => {}
     }
 }
 
@@ -212,7 +218,11 @@ pub async fn transcribe_wav(
     tokio::fs::write(&wav_path, audio).await.map_err(|e| e.to_string())?;
 
     let timer = StepTimer::start("Transcribe", "Parakeet");
-    let result = run_helper(&exe, &wav_path, cancel).await;
+    let mut result = crate::recording::speech_service::transcribe_file(&wav_path, cancel).await;
+    if let Err(SpeechRunError::Failed(err)) = &result {
+        eprintln!("Speech service failed; running the helper once instead. {err}");
+        result = run_helper(&exe, &wav_path, cancel).await;
+    }
     match &result {
         Ok(_) => timer.ok(),
         Err(SpeechRunError::Cancelled) => timer.cancelled(),
@@ -222,6 +232,33 @@ pub async fn transcribe_wav(
 
     let _ = tokio::fs::remove_file(&wav_path).await;
     result.map_err(String::from)
+}
+
+/// Transcribe a finished take: the live transcript when there is one, else the WAV.
+pub async fn transcribe_take(
+    audio: &[u8],
+    live: Option<crate::recording::speech_service::LiveTranscript>,
+    cancel: &mut tokio::sync::watch::Receiver<bool>,
+) -> Result<String, String> {
+    let Some(live) = live else {
+        return transcribe_wav(audio, cancel).await;
+    };
+    let timer = StepTimer::start("Transcribe", "Parakeet, live");
+    match live.finish(cancel).await {
+        Ok(text) if !text.trim().is_empty() => {
+            timer.ok();
+            Ok(text)
+        }
+        Err(SpeechRunError::Cancelled) => {
+            timer.cancelled();
+            Err(SpeechRunError::Cancelled.into())
+        }
+        // Empty or failed live text: the full recording is the source of truth.
+        _ => {
+            drop(timer);
+            transcribe_wav(audio, cancel).await
+        }
+    }
 }
 
 #[cfg(test)]

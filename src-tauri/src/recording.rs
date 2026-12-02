@@ -17,6 +17,7 @@ pub mod paste_target;
 pub mod suggested_prompts;
 pub mod transcript_cleanup;
 pub mod speech;
+pub mod speech_service;
 pub mod word_count;
 pub mod writing_style;
 
@@ -476,6 +477,7 @@ pub async fn recording_play_chime(kind: String) -> Result<(), String> {
 pub async fn transcribe_wav_bytes(
     app_state: &crate::state::AppState,
     data: &[u8],
+    live: Option<speech_service::LiveTranscript>,
     cancel: &mut tokio::sync::watch::Receiver<bool>,
     clarify: bool,
 ) -> Result<String, String> {
@@ -484,7 +486,7 @@ pub async fn transcribe_wav_bytes(
     }
 
     let settings = get_settings(&app_state.write_chains).await;
-    let text = speech::transcribe_wav(data, cancel).await?;
+    let text = speech::transcribe_take(data, live, cancel).await?;
     let polished = if clarify {
         clarify::clarify_transcript(&settings, &text).await
     } else {

@@ -217,6 +217,11 @@ impl NativeCapture {
         }
     }
 
+    /// The growing mono buffer and its sample rate, for live transcription.
+    pub fn live_source(&self) -> (Arc<Mutex<Vec<f32>>>, u32) {
+        (self.samples.clone(), self.sample_rate)
+    }
+
     /// Peak of the latest input chunk, clamped to 0..1.
     pub fn latest_level(&self) -> f32 {
         self.latest_peak

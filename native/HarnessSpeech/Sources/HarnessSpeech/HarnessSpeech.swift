@@ -45,6 +45,8 @@ enum Mode {
   case prepare
   /// Exit 0 when the models are on disk, `modelsNotReady` otherwise.
   case check
+  /// Keep the model loaded and take requests on stdin (see Server.swift).
+  case serve
 }
 
 struct CLIArgs {
@@ -54,7 +56,7 @@ struct CLIArgs {
 }
 
 let usage = "Usage: HarnessSpeech <wav-path> [--locale <id>] [--models-dir <path>]\n"
-  + "       HarnessSpeech --prepare|--check [--locale <id>] [--models-dir <path>]"
+  + "       HarnessSpeech --prepare|--check|--serve [--locale <id>] [--models-dir <path>]"
 
 func parseArgs() throws -> CLIArgs {
   let args = CommandLine.arguments.dropFirst()
@@ -63,6 +65,7 @@ func parseArgs() throws -> CLIArgs {
   var modelsDir: URL?
   var prepare = false
   var check = false
+  var serve = false
 
   func value(for option: String, _ iterator: inout IndexingIterator<ArraySlice<String>>) throws -> String {
     guard let value = iterator.next(), !value.isEmpty else {
@@ -82,6 +85,8 @@ func parseArgs() throws -> CLIArgs {
       prepare = true
     case "--check":
       check = true
+    case "--serve":
+      serve = true
     default:
       if arg.hasPrefix("-") {
         throw TranscriptionError.failed("Unknown option: \(arg)")
@@ -90,6 +95,9 @@ func parseArgs() throws -> CLIArgs {
     }
   }
 
+  if serve {
+    return CLIArgs(mode: .serve, locale: locale, modelsDir: modelsDir)
+  }
   if prepare || check {
     return CLIArgs(mode: prepare ? .prepare : .check, locale: locale, modelsDir: modelsDir)
   }
@@ -216,6 +224,8 @@ struct HarnessSpeech {
         _ = try await withStdoutOnStderr {
           try await loadParakeetModels(modelsDir: args.modelsDir, locale: args.locale)
         }
+      case .serve:
+        await serve(args: args)
       case .transcribe(let url):
         let text = try await transcribeWithParakeet(at: url, locale: args.locale, modelsDir: args.modelsDir)
         FileHandle.standardOutput.write(Data((text + "\n").utf8))

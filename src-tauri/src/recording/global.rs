@@ -17,6 +17,7 @@ use crate::env_util::{app_display_name, is_global_hotkey_disabled, is_harness_e2
 #[cfg(target_os = "macos")]
 use crate::recording::fn_tap::{FnTapCallbacks, FnTapMonitor};
 use crate::recording::global_capture::NativeCapture;
+use crate::recording::speech_service::LiveTranscript;
 use crate::recording::global_effects::{
     emit_recording_cancelled, load_tray_image, run_recording_effects, run_stop_pipeline_from_path,
     set_tray_state, show_and_focus_main, unregister_escape, TrayIconState,
@@ -50,6 +51,8 @@ pub struct GlobalRecordingRuntime {
     pub(crate) transcribing: Mutex<bool>,
     pub(crate) transcription_cancel: Mutex<Option<tokio::sync::watch::Sender<bool>>>,
     pub(crate) capture: StdMutex<Option<NativeCapture>>,
+    /// Transcribes the current take while it records.
+    pub(crate) live: StdMutex<Option<LiveTranscript>>,
     /// Focus at *start* (not stop). Stop-time focus is wrong after bring-to-front.
     pub(crate) started_focused: Mutex<bool>,
     /// Frontmost foreign app when an unfocused take began — paste target after transcribe.
@@ -82,6 +85,7 @@ impl GlobalRecordingRuntime {
             transcribing: Mutex::new(false),
             transcription_cancel: Mutex::new(None),
             capture: StdMutex::new(None),
+            live: StdMutex::new(None),
             started_focused: Mutex::new(true),
             paste_target_pid: Mutex::new(None),
             last_recording: StdMutex::new(None),
@@ -437,7 +441,7 @@ async fn retry_recording(
         .await
         .map_err(|e| format!("Could not read recording: {e}"))?;
     tauri::async_runtime::spawn(async move {
-        run_stop_pipeline_from_path(app, runtime, focused, wav, Some(path), paste_target_pid, false)
+        run_stop_pipeline_from_path(app, runtime, focused, wav, None, Some(path), paste_target_pid, false)
             .await;
     });
     Ok(())

@@ -95,7 +95,7 @@ pub fn run() {
             app.manage(global_recording_runtime.clone());
 
             if !env_util::is_harness_e2e() {
-                tauri::async_runtime::spawn(recording::speech::prepare_if_missing());
+                tauri::async_runtime::spawn(recording::speech::prepare_or_warm());
             }
             sync::start_sync_background(sync_runtime, handle.clone());
             updater::start_update_check(&handle, updater_runtime);

@@ -12,6 +12,7 @@ use crate::recording::external_button::ExternalButton;
 use crate::recording::dictation_index;
 use crate::env_util::is_harness_e2e;
 use crate::recording::global_capture::{NativeCapture, TARGET_SAMPLE_RATE};
+use crate::recording::speech_service::LiveTranscript;
 use crate::recording::global_session::GlobalRecordingEffect;
 use crate::memory::{append_message, create_conversation, AppendMessageMeta};
 use crate::paths::{get_recordings_dir, resolve_bundled_resource};
@@ -239,6 +240,7 @@ pub async fn run_stop_pipeline_from_path(
     runtime: Arc<GlobalRecordingRuntime>,
     was_focused: bool,
     wav: Vec<u8>,
+    live: Option<LiveTranscript>,
     existing_path: Option<PathBuf>,
     paste_target_pid: Option<i32>,
     clarify: bool,
@@ -246,7 +248,7 @@ pub async fn run_stop_pipeline_from_path(
     let audio_ms = crate::dictation_timing::wav_duration_ms(&wav);
     crate::dictation_timing::track(
         audio_ms,
-        stop_pipeline(app, runtime, was_focused, wav, existing_path, paste_target_pid, clarify),
+        stop_pipeline(app, runtime, was_focused, wav, live, existing_path, paste_target_pid, clarify),
     )
     .await;
 }
@@ -256,6 +258,7 @@ async fn stop_pipeline(
     runtime: Arc<GlobalRecordingRuntime>,
     was_focused: bool,
     wav: Vec<u8>,
+    live: Option<LiveTranscript>,
     existing_path: Option<PathBuf>,
     paste_target_pid: Option<i32>,
     clarify: bool,
@@ -282,7 +285,7 @@ async fn stop_pipeline(
     *runtime.transcription_cancel.lock().await = Some(cancel_tx);
 
     let app_state = runtime.app_state.clone();
-    let result = transcribe_wav_bytes(&app_state, &wav, &mut cancel_rx, clarify).await;
+    let result = transcribe_wav_bytes(&app_state, &wav, live, &mut cancel_rx, clarify).await;
     *runtime.transcription_cancel.lock().await = None;
 
     // Escape may have already cleared transcribing + emitted cancelled.
@@ -399,6 +402,10 @@ pub async fn run_recording_effects(
 
                 match capture_result {
                     Ok(()) => {
+                        let source = runtime.capture.lock().unwrap().as_ref().map(|c| c.live_source());
+                        if let Some((samples, rate)) = source {
+                            *runtime.live.lock().unwrap() = Some(LiveTranscript::start(samples, rate));
+                        }
                         // Snapshot now — bring-to-front / tray clicks must not flip the paste path.
                         let focused = is_main_window_focused(app);
                         *runtime.started_focused.lock().await = focused;
@@ -455,6 +462,7 @@ pub async fn run_recording_effects(
                     show_and_focus_main(app);
                 }
 
+                let live = runtime.live.lock().unwrap().take();
                 let wav_result = if is_harness_e2e() {
                     Ok(Vec::new())
                 } else {
@@ -474,6 +482,7 @@ pub async fn run_recording_effects(
                                 runtime_arc,
                                 was_focused,
                                 wav,
+                                live,
                                 None,
                                 paste_target_pid,
                                 clarify,
@@ -482,6 +491,9 @@ pub async fn run_recording_effects(
                         });
                     }
                     Err(err) => {
+                        if let Some(live) = live {
+                            live.cancel();
+                        }
                         unregister_escape(app, runtime);
                         emit_recording_error(app, &err, None);
                         set_tray_state(app, runtime, TrayIconState::Ready).await;
@@ -490,6 +502,9 @@ pub async fn run_recording_effects(
             }
             GlobalRecordingEffect::CancelRecording => {
                 unregister_escape(app, runtime);
+                if let Some(live) = runtime.live.lock().unwrap().take() {
+                    live.cancel();
+                }
                 let cancelled = runtime.capture.lock().unwrap().take();
                 if let Some(cap) = cancelled {
                     keep_cancelled_take(runtime, cap);
