@@ -11,7 +11,7 @@
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex as StdMutex};
+use std::sync::{Arc, LazyLock, Mutex as StdMutex};
 use std::time::Duration;
 
 use base64::Engine as _;
@@ -19,7 +19,7 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::process::{Child, ChildStdin, Command};
-use tokio::sync::{oneshot, watch, Mutex};
+use tokio::sync::{mpsc, oneshot, watch, Mutex};
 use uuid::Uuid;
 
 use crate::recording::speech::{harness_speech_exe, helper_args, start_prepare, SpeechRunError};
@@ -40,6 +40,8 @@ struct Reply {
     error: Option<String>,
     #[serde(default)]
     code: Option<String>,
+    #[serde(default)]
+    partial: Option<String>,
 }
 
 type Pending = Arc<StdMutex<HashMap<String, oneshot::Sender<Reply>>>>;
@@ -52,6 +54,10 @@ struct Helper {
 }
 
 static HELPER: Mutex<Option<Helper>> = Mutex::const_new(None);
+
+/// Takes that asked for partial text, by take id.
+static PARTIALS: LazyLock<StdMutex<HashMap<String, mpsc::UnboundedSender<String>>>> =
+    LazyLock::new(|| StdMutex::new(HashMap::new()));
 
 fn spawn_helper(exe: &Path) -> Result<Helper, String> {
     let mut child = Command::new(exe)
@@ -73,6 +79,13 @@ fn spawn_helper(exe: &Path) -> Result<Helper, String> {
         let mut lines = BufReader::new(stdout).lines();
         while let Ok(Some(line)) = lines.next_line().await {
             let Ok(reply) = serde_json::from_str::<Reply>(&line) else { continue };
+            // Partials share the take's id but never answer its finish request.
+            if let Some(partial) = reply.partial {
+                if let Some(tx) = PARTIALS.lock().unwrap().get(&reply.id) {
+                    let _ = tx.send(partial);
+                }
+                continue;
+            }
             if let Some(tx) = reader_pending.lock().unwrap().remove(&reply.id) {
                 let _ = tx.send(reply);
             }
@@ -192,10 +205,19 @@ pub struct LiveTranscript {
 
 impl LiveTranscript {
     /// `samples` is the capture's mono buffer at `sample_rate`; it only grows.
-    pub fn start(samples: Arc<StdMutex<Vec<f32>>>, sample_rate: u32) -> Self {
+    /// With `partials`, text-so-far arrives there while the take records.
+    pub fn start(
+        samples: Arc<StdMutex<Vec<f32>>>,
+        sample_rate: u32,
+        partials: Option<mpsc::UnboundedSender<String>>,
+    ) -> Self {
         let id = Uuid::new_v4().to_string();
+        let wants_partials = partials.is_some();
+        if let Some(tx) = partials {
+            PARTIALS.lock().unwrap().insert(id.clone(), tx);
+        }
         let (stop, stop_rx) = watch::channel(false);
-        let pump = tauri::async_runtime::spawn(pump(id.clone(), samples, sample_rate, stop_rx));
+        let pump = tauri::async_runtime::spawn(pump(id.clone(), samples, sample_rate, wants_partials, stop_rx));
         Self { id, stop, pump }
     }
 
@@ -203,12 +225,14 @@ impl LiveTranscript {
     pub(crate) async fn finish(self, cancel: &mut watch::Receiver<bool>) -> Result<String, SpeechRunError> {
         let _ = self.stop.send(true);
         let _ = self.pump.await;
+        PARTIALS.lock().unwrap().remove(&self.id);
         let req = json!({ "op": "finish", "id": self.id });
         request(req, &self.id, FINISH_TIMEOUT, Some(cancel)).await
     }
 
     pub fn cancel(self) {
         let _ = self.stop.send(true);
+        PARTIALS.lock().unwrap().remove(&self.id);
         let id = self.id;
         tauri::async_runtime::spawn(async move {
             let _ = write(&json!({ "op": "cancel", "id": id }), None).await;
@@ -220,9 +244,10 @@ async fn pump(
     id: String,
     samples: Arc<StdMutex<Vec<f32>>>,
     sample_rate: u32,
+    partials: bool,
     mut stop: watch::Receiver<bool>,
 ) {
-    let start = json!({ "op": "start", "id": id, "sampleRate": sample_rate });
+    let start = json!({ "op": "start", "id": id, "sampleRate": sample_rate, "partials": partials });
     if write(&start, None).await.is_err() {
         return;
     }

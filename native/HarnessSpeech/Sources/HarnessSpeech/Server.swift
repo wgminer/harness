@@ -10,6 +10,7 @@ import Foundation
 ///   {"op":"load","id":"…"}                          → {"id","ok":true}
 ///   {"op":"file","id":"…","path":"/x.wav"}          → {"id","text":"…"}
 ///   {"op":"start","id":"…","sampleRate":48000}      → (no reply unless it fails)
+///     add "partials":true to get {"id","partial":"…"} lines while the take records
 ///   {"op":"audio","id":"…","pcm":"<base64 f32le>"}  → (no reply)
 ///   {"op":"finish","id":"…"}                        → {"id","text":"…"}
 ///   {"op":"cancel","id":"…"}                        → (no reply)
@@ -56,11 +57,18 @@ extension TranscriptionError: Equatable {
 /// One live dictation: resamples mic audio to 16 kHz and feeds the sliding-window recognizer.
 final class LiveStream {
   let manager: SlidingWindowAsrManager
+  /// Send partial text while recording. The sliding-window recognizer only reports
+  /// once per 11 s chunk, so partials re-transcribe the take's audio so far instead.
+  let partials: Bool
+  /// The take at 16 kHz, kept only when `partials` is on.
+  var audio16k: [Float] = []
+  var peeking = false
+  var lastPeek = Date.distantPast
   private let inputFormat: AVAudioFormat
   private let outputFormat: AVAudioFormat
   private let converter: AVAudioConverter
 
-  init(manager: SlidingWindowAsrManager, sampleRate: Double) throws {
+  init(manager: SlidingWindowAsrManager, sampleRate: Double, partials: Bool) throws {
     guard
       let input = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: sampleRate, channels: 1, interleaved: false),
       let output = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 16_000, channels: 1, interleaved: false),
@@ -69,6 +77,7 @@ final class LiveStream {
       throw TranscriptionError.failed("Unsupported sample rate: \(sampleRate)")
     }
     self.manager = manager
+    self.partials = partials
     self.inputFormat = input
     self.outputFormat = output
     self.converter = converter
@@ -164,7 +173,8 @@ actor SpeechServer {
     case "start":
       // Handled inline so the take's audio lines, which follow, find the stream.
       let rate = (request["sampleRate"] as? NSNumber)?.doubleValue ?? 48_000
-      await startStream(id: id, sampleRate: rate)
+      let partials = request["partials"] as? Bool ?? false
+      await startStream(id: id, sampleRate: rate, partials: partials)
     case "audio":
       guard let stream = streams[id],
             let pcm = request["pcm"] as? String,
@@ -173,6 +183,10 @@ actor SpeechServer {
       let samples = data.withUnsafeBytes { Array($0.bindMemory(to: Float.self)) }
       if let buffer = stream.convert(samples) {
         await stream.manager.streamAudio(buffer)
+        if stream.partials {
+          stream.audio16k.append(contentsOf: UnsafeBufferPointer(start: buffer.floatChannelData![0], count: Int(buffer.frameLength)))
+          peekIfDue(id: id, stream: stream)
+        }
       }
     case "finish":
       guard let stream = streams.removeValue(forKey: id) else {
@@ -189,14 +203,34 @@ actor SpeechServer {
     }
   }
 
-  private func startStream(id: String, sampleRate: Double) async {
+  /// Partials: at most one in flight, at most every 0.6 s, once there's half a second of audio.
+  private func peekIfDue(id: String, stream: LiveStream) {
+    guard !stream.peeking, stream.audio16k.count >= 8_000, Date().timeIntervalSince(stream.lastPeek) >= 0.6 else { return }
+    stream.peeking = true
+    stream.lastPeek = Date()
+    let samples = stream.audio16k
+    Task { await self.peek(id: id, stream: stream, samples: samples) }
+  }
+
+  private func peek(id: String, stream: LiveStream, samples: [Float]) async {
+    defer { stream.peeking = false }
+    guard let batch, let models,
+          var state = try? TdtDecoderState(decoderLayers: models.version.decoderLayers),
+          let result = try? await batch.transcribe(samples, decoderState: &state)
+    else { return }
+    // A partial that lands after finish would race the final text.
+    guard streams[id] === stream else { return }
+    replies.send(["id": id, "partial": result.text.trimmingCharacters(in: .whitespacesAndNewlines)])
+  }
+
+  private func startStream(id: String, sampleRate: Double, partials: Bool) async {
     do {
       try await ensureLoaded()
       guard let models else { throw TranscriptionError.modelsNotReady }
       let manager = SlidingWindowAsrManager(config: .streaming)
       try await manager.loadModels(models)
       try await manager.startStreaming(source: .microphone)
-      streams[id] = try LiveStream(manager: manager, sampleRate: sampleRate)
+      streams[id] = try LiveStream(manager: manager, sampleRate: sampleRate, partials: partials)
     } catch {
       replies.fail(id, error)
     }
