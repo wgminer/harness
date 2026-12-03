@@ -286,6 +286,8 @@ export function createNotesCodeEditorTheme(): Extension {
         fontFamily: "var(--font-family-mono)",
         fontSize: "var(--font-size)",
         lineHeight: "var(--line-height-prose)",
+        // body sets an inherited arrow; the writing area wants the I-beam, empty space included.
+        cursor: "text",
       },
       ".cm-content": {
         caretColor: "var(--fg)",
@@ -316,6 +318,7 @@ export function createNotesCodeEditorTheme(): Extension {
         backgroundColor: "transparent",
         border: "none",
         color: "var(--fg-muted)",
+        cursor: "var(--cursor-default)",
       },
       ".cm-gutterElement": {
         minWidth: "2ch",
