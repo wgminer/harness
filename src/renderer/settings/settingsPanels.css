@@ -577,7 +577,7 @@
 .settings-pipeline__line {
   flex: 1;
   height: 2px;
-  margin: 0 calc(var(--space-2) * -1) 0 6px;
+  margin: 0 calc(var(--space-2) * -2 + 6px) 0 6px;
   background: color-mix(in oklab, var(--accent) 50%, transparent);
 }
 

@@ -394,7 +394,7 @@ export function VoiceSettingsTab({
           <RecentRecordingsRows />
         </SettingsPane>
 
-        <SettingsPane title="Dictation timing" description="Your last five dictations, newest first.">
+        <SettingsPane title="Dictation timing" description="Your last five dictations, newest first. Bars that overlap ran at the same time.">
           <DictationTimingBody />
         </SettingsPane>
       </SettingsTabPanel>
