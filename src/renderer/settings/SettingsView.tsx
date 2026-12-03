@@ -66,6 +66,7 @@ export function SettingsView({
     noteTemplates, defaultNoteTemplateId, handleTemplatesChange,
     autoSend, setAutoSend, globalFnHotkey, setGlobalFnHotkey,
     bringToFrontOnBackgroundDictation, setBringToFrontOnBackgroundDictation,
+    typeAtCursor, setTypeAtCursor,
     openToComposeOnLaunch, setOpenToComposeOnLaunch, selectionImageLookup, setSelectionImageLookup,
     accent, setAccent, appearanceTheme, setAppearanceTheme, cropCursor, setCropCursor,
     chatFont, setChatFont,
@@ -250,7 +251,9 @@ export function SettingsView({
               autoSend={autoSend}
               setAutoSend={setAutoSend}
               bringToFrontOnBackgroundDictation={bringToFrontOnBackgroundDictation}
+              typeAtCursor={typeAtCursor}
               setBringToFrontOnBackgroundDictation={setBringToFrontOnBackgroundDictation}
+              setTypeAtCursor={setTypeAtCursor}
               openAIConfigured={openAIConfigured}
             />
           )}

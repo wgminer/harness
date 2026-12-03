@@ -125,7 +125,9 @@ export interface VoiceSettingsTabProps {
   autoSend: boolean;
   setAutoSend: (value: boolean) => void;
   bringToFrontOnBackgroundDictation: boolean;
+  typeAtCursor: boolean;
   setBringToFrontOnBackgroundDictation: (value: boolean) => void;
+  setTypeAtCursor: (value: boolean) => void;
   /** True when the chosen chat provider can run (its key is saved, or it is local). */
   openAIConfigured: boolean;
 }
@@ -149,7 +151,9 @@ export function VoiceSettingsTab({
   autoSend,
   setAutoSend,
   bringToFrontOnBackgroundDictation,
+  typeAtCursor,
   setBringToFrontOnBackgroundDictation,
+  setTypeAtCursor,
   openAIConfigured,
 }: VoiceSettingsTabProps) {
   const [cleanupPromptDraft, setCleanupPromptDraft] = useState(cleanupPrompt);
@@ -378,11 +382,24 @@ export function VoiceSettingsTab({
             onChange={(e) => setAutoSend(e.target.checked)}
           />
           <SettingsSwitchRow
+            id="typeAtCursorToggle"
+            testId="settings-type-at-cursor"
+            label="Type at cursor"
+            description="In other apps, words appear as you speak, without cleanup or Clarify."
+            checked={typeAtCursor}
+            onChange={(e) => setTypeAtCursor(e.target.checked)}
+          />
+          <SettingsSwitchRow
             id="bringToFrontOnBackgroundDictationToggle"
             testId="settings-bring-to-front-background-dictation"
             label="Bring Harness forward"
-            description="Shows Harness when you dictate from another app."
-            checked={bringToFrontOnBackgroundDictation}
+            description={
+              typeAtCursor
+                ? "Off while Type at cursor is on."
+                : "Shows Harness when you dictate from another app."
+            }
+            checked={bringToFrontOnBackgroundDictation && !typeAtCursor}
+            disabled={typeAtCursor}
             onChange={(e) => setBringToFrontOnBackgroundDictation(e.target.checked)}
           />
         </SettingsPane>

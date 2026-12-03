@@ -203,9 +203,10 @@ actor SpeechServer {
     }
   }
 
-  /// Partials: at most one in flight, at most every 0.6 s, once there's half a second of audio.
+  /// Partials: one in flight, at most every 0.4 s, once there's half a second of audio.
+  /// Each covers all the audio so far, so the text never trails the speaker.
   private func peekIfDue(id: String, stream: LiveStream) {
-    guard !stream.peeking, stream.audio16k.count >= 8_000, Date().timeIntervalSince(stream.lastPeek) >= 0.6 else { return }
+    guard !stream.peeking, stream.audio16k.count >= 8_000, Date().timeIntervalSince(stream.lastPeek) >= 0.4 else { return }
     stream.peeking = true
     stream.lastPeek = Date()
     let samples = stream.audio16k
@@ -213,14 +214,23 @@ actor SpeechServer {
   }
 
   private func peek(id: String, stream: LiveStream, samples: [Float]) async {
-    defer { stream.peeking = false }
+    let text = await transcribeSamples(samples)
+    stream.peeking = false
+    // A partial that lands after finish would race the final text.
+    guard streams[id] === stream, let text else { return }
+    replies.send(["id": id, "partial": text])
+    // Audio that arrived during this pass shouldn't wait for the next audio line.
+    if stream.audio16k.count > samples.count {
+      peekIfDue(id: id, stream: stream)
+    }
+  }
+
+  private func transcribeSamples(_ samples: [Float]) async -> String? {
     guard let batch, let models,
           var state = try? TdtDecoderState(decoderLayers: models.version.decoderLayers),
           let result = try? await batch.transcribe(samples, decoderState: &state)
-    else { return }
-    // A partial that lands after finish would race the final text.
-    guard streams[id] === stream else { return }
-    replies.send(["id": id, "partial": result.text.trimmingCharacters(in: .whitespacesAndNewlines)])
+    else { return nil }
+    return result.text.trimmingCharacters(in: .whitespacesAndNewlines)
   }
 
   private func startStream(id: String, sampleRate: Double, partials: Bool) async {
@@ -237,6 +247,17 @@ actor SpeechServer {
   }
 
   private func finishStream(id: String, stream: LiveStream) async {
+    // With partials, the final text is one pass over the whole take, the same way
+    // the partials were made, so the last words are covered and corrections stay small.
+    if stream.partials {
+      await stream.manager.cancel()
+      guard let text = await transcribeSamples(stream.audio16k) else {
+        replies.send(["id": id, "error": "Could not transcribe the take.", "code": "failed"])
+        return
+      }
+      replies.send(["id": id, "text": text])
+      return
+    }
     do {
       let text = try await stream.manager.finish().trimmingCharacters(in: .whitespacesAndNewlines)
       replies.send(["id": id, "text": text])

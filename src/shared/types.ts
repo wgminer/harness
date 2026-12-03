@@ -124,6 +124,8 @@ export interface Settings {
     globalFnHotkey: boolean;
     /** When Fn dictation starts while Harness is unfocused, raise/activate the main window. */
     bringToFrontOnBackgroundDictation: boolean;
+    /** Type takes from other apps at the cursor as they're spoken, instead of pasting at the end. */
+    typeAtCursor: boolean;
   };
   transcription?: {
     cleanup?: {
@@ -217,6 +219,7 @@ export const DEFAULT_SETTINGS: Settings = {
     autoSend: true,
     globalFnHotkey: true,
     bringToFrontOnBackgroundDictation: false,
+    typeAtCursor: false,
   },
   transcription: {
     cleanup: {

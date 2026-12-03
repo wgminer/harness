@@ -17,7 +17,8 @@ pub fn default_settings() -> Value {
         "recording": {
             "autoSend": true,
             "globalFnHotkey": true,
-            "bringToFrontOnBackgroundDictation": false
+            "bringToFrontOnBackgroundDictation": false,
+            "typeAtCursor": false
         },
         "transcription": {
             "cleanup": {
@@ -401,7 +402,12 @@ pub fn parse_settings(data: &Value) -> Value {
                         .and_then(|v| v.get("bringToFrontOnBackgroundDictation"))
                         .and_then(|v| v.as_bool())
                         .unwrap_or(false)
-                })
+                }),
+            "typeAtCursor": obj
+                .and_then(|o| o.get("recording"))
+                .and_then(|v| v.get("typeAtCursor"))
+                .and_then(|v| v.as_bool())
+                .unwrap_or(false)
         },
         "transcription": parse_transcription(obj.and_then(|o| o.get("transcription")), &defaults),
         "sync": parse_sync(obj.and_then(|o| o.get("sync")), &defaults),
@@ -564,7 +570,7 @@ pub async fn set_settings(chains: &WriteChains, partial: &Value) -> Result<Value
         next["recording"] = merge_object_fields(
             current.get("recording").unwrap_or(&json!({})),
             recording,
-            &["autoSend", "globalFnHotkey", "bringToFrontOnBackgroundDictation"],
+            &["autoSend", "globalFnHotkey", "bringToFrontOnBackgroundDictation", "typeAtCursor"],
         );
     }
 

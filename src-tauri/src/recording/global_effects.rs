@@ -187,11 +187,11 @@ fn keep_cancelled_take(runtime: &Arc<GlobalRecordingRuntime>, cap: NativeCapture
     });
 }
 
-async fn bring_to_front_setting(runtime: &GlobalRecordingRuntime) -> bool {
+async fn recording_flag(runtime: &GlobalRecordingRuntime, key: &str) -> bool {
     let settings = get_settings(&runtime.app_state.write_chains).await;
     settings
         .get("recording")
-        .and_then(|v| v.get("bringToFrontOnBackgroundDictation"))
+        .and_then(|v| v.get(key))
         .and_then(|v| v.as_bool())
         .unwrap_or(false)
 }
@@ -496,8 +496,13 @@ pub async fn run_recording_effects(
                         // Snapshot now — bring-to-front / tray clicks must not flip the paste path.
                         let focused = is_main_window_focused(app);
                         *runtime.started_focused.lock().await = focused;
-                        let bring_to_front = !focused && bring_to_front_setting(runtime).await;
-                        let partials = if !focused && !bring_to_front && CursorStream::enabled() {
+                        // Typing at the cursor rules out bringing Harness forward: the keys would land here.
+                        let type_at_cursor =
+                            cfg!(target_os = "macos") && !focused && recording_flag(runtime, "typeAtCursor").await;
+                        let bring_to_front = !focused
+                            && !type_at_cursor
+                            && recording_flag(runtime, "bringToFrontOnBackgroundDictation").await;
+                        let partials = if type_at_cursor {
                             let (cursor, tx) = CursorStream::start();
                             *runtime.cursor.lock().unwrap() = Some(cursor);
                             Some(tx)
