@@ -4,7 +4,7 @@ import { WORLD_CLOCK_HOUR_COLORS, applyAppearanceTheme } from "../../shared/time
 import type { AppearanceTheme, ChatFont } from "../../shared/types";
 import { applyChatFont } from "../chat/chatFont";
 import { applyCropCursor } from "../ui/cursors/whipCursor";
-import { SettingsPane, SettingsPanelBlock, SettingsRow, SettingsSwitchRow } from "./SettingsPanel";
+import { SettingsPane, SettingsPanelBlock, SettingsRow, SettingsSegmented, SettingsSwitchRow } from "./SettingsPanel";
 import { SettingsTabPanel } from "./SettingsTabPanel";
 
 const THEMES: ReadonlyArray<{
@@ -199,28 +199,15 @@ export function GeneralSettingsTab({
 
       <SettingsPane title="Chat">
         <SettingsRow label="Reply font" testId="settings-chat-font">
-          <div className="settings-system-prompt-toggle" role="radiogroup" aria-label="Reply font">
-            {CHAT_FONTS.map((option) => {
-              const selected = chatFont === option.id;
-              return (
-                <button
-                  key={option.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  className={`settings-system-prompt-toggle__btn${
-                    selected ? " settings-system-prompt-toggle__btn--active" : ""
-                  }`}
-                  onClick={() => {
-                    applyChatFont(option.id);
-                    setChatFont(option.id);
-                  }}
-                >
-                  {option.label}
-                </button>
-              );
-            })}
-          </div>
+          <SettingsSegmented
+            label="Reply font"
+            options={CHAT_FONTS.map((option) => ({ value: option.id, label: option.label }))}
+            value={chatFont}
+            onChange={(font) => {
+              applyChatFont(font);
+              setChatFont(font);
+            }}
+          />
         </SettingsRow>
         <SettingsSwitchRow
           id="selectionImageLookupToggle"

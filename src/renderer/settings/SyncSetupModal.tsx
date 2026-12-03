@@ -3,6 +3,7 @@ import { CircleCheck, Cloud, ExternalLink, Laptop, Loader2, Smartphone } from ".
 import { Modal } from "../ui/Modal";
 import { SecretField } from "./SecretField";
 import { SettingsField } from "./SettingsField";
+import { SettingsNote } from "./SettingsPanel";
 
 export type SyncSetupStep = "intro" | "bucket" | "keys" | "check";
 
@@ -251,15 +252,15 @@ export function SyncSetupModal({
         <p>
           Connected to <strong>{fields.bucket.trim()}</strong>. Harness syncs in the background from now on.
         </p>
-        <p className="sync-setup__muted">
+        <SettingsNote>
           Using Harness on iPhone? Pair it now to give it the same bucket, or later from Settings.
-        </p>
+        </SettingsNote>
       </div>
     ) : (
       <div className="sync-setup__result" role="alert">
         <p>Harness couldn’t reach the bucket.</p>
-        <p className="settings-inline-error">{checkError}</p>
-        <p className="sync-setup__muted">Check the account ID, bucket name, and that the token can write to it.</p>
+        <SettingsNote tone="error">{checkError}</SettingsNote>
+        <SettingsNote>Check the account ID, bucket name, and that the token can write to it.</SettingsNote>
       </div>
     );
     footer = checking ? (

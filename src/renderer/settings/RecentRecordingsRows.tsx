@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Loader2, RotateCcw } from "../ui/icons";
 import type { RecentRecording } from "../../shared/desktopAPI";
 import { formatMediumTimestamp } from "../../shared/formatMediumTimestamp";
-import { SettingsPanelBlock, SettingsRow } from "./SettingsPanel";
+import { SettingsNote, SettingsPanelBlock, SettingsRow } from "./SettingsPanel";
 
 const RECENT_RECORDINGS_LIMIT = 3;
 
@@ -85,7 +85,7 @@ export function RecentRecordingsRows() {
       )}
       {error ? (
         <SettingsPanelBlock>
-          <p className="settings-inline-error">{error}</p>
+          <SettingsNote tone="error">{error}</SettingsNote>
         </SettingsPanelBlock>
       ) : null}
     </>

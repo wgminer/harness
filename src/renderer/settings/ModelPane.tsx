@@ -1,7 +1,7 @@
 import { CHAT_PROVIDERS } from "../../shared/chatProviders";
 import { SecretField } from "./SecretField";
 import { SettingsField } from "./SettingsField";
-import { SettingsPane, SettingsPanelBlock, SettingsRow } from "./SettingsPanel";
+import { SettingsNote, SettingsPane, SettingsPanelBlock, SettingsRow, SettingsSegmented } from "./SettingsPanel";
 import type { useModelSettings } from "./useModelSettings";
 
 /** Which provider runs chat, titles, cleanup and the helpers, plus what that provider needs. */
@@ -11,25 +11,12 @@ export function ModelPane({ model }: { model: ReturnType<typeof useModelSettings
   return (
     <SettingsPane title="Model">
       <SettingsRow label="Provider" testId="settings-chat-provider">
-        <div className="settings-system-prompt-toggle" role="radiogroup" aria-label="Provider">
-          {CHAT_PROVIDERS.map((provider) => {
-            const selected = model.provider === provider.id;
-            return (
-              <button
-                key={provider.id}
-                type="button"
-                role="radio"
-                aria-checked={selected}
-                className={`settings-system-prompt-toggle__btn${
-                  selected ? " settings-system-prompt-toggle__btn--active" : ""
-                }`}
-                onClick={() => model.selectProvider(provider.id)}
-              >
-                {provider.label}
-              </button>
-            );
-          })}
-        </div>
+        <SettingsSegmented
+          label="Provider"
+          options={CHAT_PROVIDERS.map((provider) => ({ value: provider.id, label: provider.label }))}
+          value={model.provider}
+          onChange={model.selectProvider}
+        />
       </SettingsRow>
 
       {model.provider === "claude" ? (
@@ -44,12 +31,12 @@ export function ModelPane({ model }: { model: ReturnType<typeof useModelSettings
               ariaLabel="Anthropic API key"
             />
           </SettingsField>
-          <p className="settings-row__desc">
+          <SettingsNote>
             {claude?.chatModel}, with {claude?.smallModel} for titles and cleanup.{" "}
             <a href="https://console.anthropic.com" target="_blank" rel="noreferrer noopener">
               Get a key
             </a>
-          </p>
+          </SettingsNote>
         </SettingsPanelBlock>
       ) : null}
 
@@ -79,10 +66,10 @@ export function ModelPane({ model }: { model: ReturnType<typeof useModelSettings
               />
             </SettingsField>
           </div>
-          <p className="settings-row__desc">
+          <SettingsNote>
             Any OpenAI-compatible server, such as Ollama or LM Studio. Give Ollama a 16K context
             (OLLAMA_CONTEXT_LENGTH=16384) or tools can overflow it.
-          </p>
+          </SettingsNote>
         </SettingsPanelBlock>
       ) : null}
     </SettingsPane>

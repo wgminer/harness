@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { DictationStep, DictationTiming } from "../../shared/desktopAPI";
 import { formatMediumTimestamp } from "../../shared/formatMediumTimestamp";
-import { SettingsPanelBlock } from "./SettingsPanel";
+import { SettingsNote, SettingsPanelBlock } from "./SettingsPanel";
 import {
   dictationTimeline,
   formatDuration,
@@ -113,7 +113,7 @@ export function DictationTimingBody() {
   if (timings.length === 0) {
     return (
       <SettingsPanelBlock>
-        <p className="dictation-timing__empty">No dictations recorded yet.</p>
+        <SettingsNote>No dictations recorded yet.</SettingsNote>
       </SettingsPanelBlock>
     );
   }

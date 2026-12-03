@@ -25,6 +25,31 @@ export function SettingsPane({ title, id, description, bare = false, children }:
   );
 }
 
+export interface SettingsRowTextProps {
+  label: ReactNode;
+  description?: ReactNode;
+  /** Points the label at its control. */
+  htmlFor?: string;
+}
+
+/** Label over an optional description: the left side of every row, or a heading inside a block. */
+export function SettingsRowText({ label, description, htmlFor }: SettingsRowTextProps) {
+  return (
+    <span className="settings-row__text">
+      {htmlFor ? (
+        <label className="settings-row__label" htmlFor={htmlFor}>
+          {label}
+        </label>
+      ) : (
+        <span className="settings-row__label">{label}</span>
+      )}
+      {description != null && description !== "" ? (
+        <span className="settings-row__desc">{description}</span>
+      ) : null}
+    </span>
+  );
+}
+
 export interface SettingsRowProps {
   label: ReactNode;
   description?: ReactNode;
@@ -42,18 +67,7 @@ export function SettingsRow({ label, description, htmlFor, leading, children, te
   return (
     <div className="settings-row" data-testid={testId}>
       {leading}
-      <div className="settings-row__text">
-        {htmlFor ? (
-          <label className="settings-row__label" htmlFor={htmlFor}>
-            {label}
-          </label>
-        ) : (
-          <span className="settings-row__label">{label}</span>
-        )}
-        {description != null && description !== "" ? (
-          <span className="settings-row__desc">{description}</span>
-        ) : null}
-      </div>
+      <SettingsRowText label={label} description={description} htmlFor={htmlFor} />
       {children != null ? <div className="settings-row__control">{children}</div> : null}
     </div>
   );
@@ -84,12 +98,7 @@ export function SettingsSwitchRow({
     <label
       className={`settings-row settings-switch-row${animationsReady ? "" : " settings-switch-row--static"}`}
     >
-      <span className="settings-row__text">
-        <span className="settings-row__label">{label}</span>
-        {description != null && description !== "" ? (
-          <span className="settings-row__desc">{description}</span>
-        ) : null}
-      </span>
+      <SettingsRowText label={label} description={description} />
       <input
         id={id}
         data-testid={testId}
@@ -133,12 +142,7 @@ export function SettingsDisclosure({ label, description, defaultOpen = false, ch
         onClick={() => setOpen((v) => !v)}
       >
         <ChevronRight size={14} strokeWidth={2} className="settings-disclosure__caret" aria-hidden />
-        <span className="settings-row__text">
-          <span className="settings-row__label">{label}</span>
-          {description != null && description !== "" ? (
-            <span className="settings-row__desc">{description}</span>
-          ) : null}
-        </span>
+        <SettingsRowText label={label} description={description} />
       </button>
       {open ? (
         <div id={bodyId} className="settings-panel__block settings-disclosure__body">
@@ -154,4 +158,56 @@ export type SettingsPillTone = "ok" | "attention" | "idle";
 /** Small status label for a row's right side. */
 export function SettingsPill({ tone, children }: { tone: SettingsPillTone; children: ReactNode }) {
   return <span className={`settings-pill settings-pill--${tone}`}>{children}</span>;
+}
+
+/** Muted small text inside a block: status lines, help, inline errors. */
+export function SettingsNote({ tone, children }: { tone?: "error"; children: ReactNode }) {
+  return <p className={`settings-note${tone === "error" ? " settings-note--error" : ""}`}>{children}</p>;
+}
+
+export interface SettingsSegmentedOption<T extends string> {
+  value: T;
+  label: ReactNode;
+  testId?: string;
+}
+
+export interface SettingsSegmentedProps<T extends string> {
+  label: string;
+  options: ReadonlyArray<SettingsSegmentedOption<T>>;
+  value: T;
+  onChange: (value: T) => void;
+  /** "tabs" when the choice switches what is shown below, not a saved setting. */
+  kind?: "radio" | "tabs";
+}
+
+/** Small row of mutually exclusive choices: one setting, or a view switch. */
+export function SettingsSegmented<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+  kind = "radio",
+}: SettingsSegmentedProps<T>) {
+  const tabs = kind === "tabs";
+  return (
+    <div className="settings-segmented" role={tabs ? "tablist" : "radiogroup"} aria-label={label}>
+      {options.map((option) => {
+        const selected = option.value === value;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            role={tabs ? "tab" : "radio"}
+            aria-selected={tabs ? selected : undefined}
+            aria-checked={tabs ? undefined : selected}
+            data-testid={option.testId}
+            className={`settings-segment${selected ? " settings-segment--active" : ""}`}
+            onClick={() => onChange(option.value)}
+          >
+            {option.label}
+          </button>
+        );
+      })}
+    </div>
+  );
 }

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Download, KeyRound, Keyboard, Mic, RefreshCw } from "../ui/icons";
 import { CHAT_PROVIDERS } from "../../shared/chatProviders";
 import { formatAudioDuration, formatRelativeTime } from "../../shared/usageFormat";
-import { SettingsPane } from "./SettingsPanel";
+import { SettingsPane, SettingsRow } from "./SettingsPanel";
 import { SettingsTabPanel } from "./SettingsTabPanel";
 import type { SettingsTabId } from "./settingsNavConfig";
 import { useSystemStatus, type SystemStatus } from "./useSystemStatus";
@@ -198,16 +198,17 @@ export function StatusTab({ globalFnHotkey, isMac, onOpenTab }: StatusTabProps) 
       {attention.length > 0 ? (
         <SettingsPane title="Needs you">
           {attention.map((item) => (
-            <div key={item.id} className="settings-row settings-attention" data-testid={`settings-attention-${item.id}`}>
-              <span className="settings-attention__icon">{item.icon}</span>
-              <span className="settings-row__text">
-                <span className="settings-row__label">{item.title}</span>
-                <span className="settings-row__desc">{item.detail}</span>
-              </span>
+            <SettingsRow
+              key={item.id}
+              label={item.title}
+              description={item.detail}
+              leading={<span className="settings-attention__icon">{item.icon}</span>}
+              testId={`settings-attention-${item.id}`}
+            >
               <button type="button" className="btn btn-sm btn-primary" onClick={item.onAction}>
                 {item.actionLabel}
               </button>
-            </div>
+            </SettingsRow>
           ))}
         </SettingsPane>
       ) : null}

@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
+import { SettingsSegmented } from "../settings/SettingsPanel";
 import { SettingsSwitch } from "../settings/SettingsSwitch";
 import { SettingsSwitchProvider } from "../settings/SettingsSwitchContext";
 import { Section } from "./storyHelpers";
@@ -14,49 +15,25 @@ function TogglesGallery() {
   return (
     <div>
       <Section title="Settings segmented" stack>
-        <div className="settings-segmented" role="radiogroup" aria-label="Sidebar position">
-          <button
-            type="button"
-            role="radio"
-            className={`settings-segment${sidebar === "left" ? " settings-segment--active" : ""}`}
-            aria-checked={sidebar === "left"}
-            onClick={() => setSidebar("left")}
-          >
-            Left
-          </button>
-          <button
-            type="button"
-            role="radio"
-            className={`settings-segment${sidebar === "right" ? " settings-segment--active" : ""}`}
-            aria-checked={sidebar === "right"}
-            onClick={() => setSidebar("right")}
-          >
-            Right
-          </button>
-        </div>
-      </Section>
-
-      <Section title="System prompt toggle (not .btn)" stack>
-        <div className="settings-system-prompt-toggle" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            className={`settings-system-prompt-toggle__btn${platform === "desktop" ? " settings-system-prompt-toggle__btn--active" : ""}`}
-            aria-selected={platform === "desktop"}
-            onClick={() => setPlatform("desktop")}
-          >
-            Desktop
-          </button>
-          <button
-            type="button"
-            role="tab"
-            className={`settings-system-prompt-toggle__btn${platform === "ios" ? " settings-system-prompt-toggle__btn--active" : ""}`}
-            aria-selected={platform === "ios"}
-            onClick={() => setPlatform("ios")}
-          >
-            iOS
-          </button>
-        </div>
+        <SettingsSegmented
+          label="Sidebar position"
+          options={[
+            { value: "left", label: "Left" },
+            { value: "right", label: "Right" },
+          ]}
+          value={sidebar}
+          onChange={setSidebar}
+        />
+        <SettingsSegmented
+          kind="tabs"
+          label="Platform"
+          options={[
+            { value: "desktop", label: "Desktop" },
+            { value: "ios", label: "iOS" },
+          ]}
+          value={platform}
+          onChange={setPlatform}
+        />
       </Section>
 
       <Section title="Settings header tabs" stack>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useState, type ReactNode } from "react";
 import { ChevronRight } from "../ui/icons";
 import type { SystemPromptPreview } from "../../shared/types";
-import { SettingsHint } from "./SettingsHint";
+import { SettingsNote, SettingsSegmented } from "./SettingsPanel";
 
 type PreviewPlatform = "desktop" | "ios";
 
@@ -68,7 +68,7 @@ function TextRow({ id, title, body }: { id: string; title: string; body: string 
   return (
     <PromptRow id={id} title={title} meta={empty ? "Empty" : formatSize(body)} empty={empty}>
       {empty ? (
-        <p className="settings-prompt-row__empty">Nothing to add right now.</p>
+        <SettingsNote>Nothing to add right now.</SettingsNote>
       ) : (
         <pre className="settings-prompt-row__pre" aria-label={`${title} content`}>
           {body}
@@ -108,24 +108,19 @@ export function SystemPromptPreviewPanel() {
 
   return (
     <div className="settings-prompt-preview">
-      <div className="settings-system-prompt-toggle" role="tablist" aria-label="Platform">
-        {(["desktop", "ios"] as const).map((value) => (
-          <button
-            key={value}
-            type="button"
-            role="tab"
-            className={`settings-system-prompt-toggle__btn${platform === value ? " settings-system-prompt-toggle__btn--active" : ""}`}
-            aria-selected={platform === value}
-            data-testid={`settings-system-prompt-${value}`}
-            onClick={() => setPlatform(value)}
-          >
-            {value === "ios" ? "iOS" : "Desktop"}
-          </button>
-        ))}
-      </div>
+      <SettingsSegmented
+        kind="tabs"
+        label="Platform"
+        options={[
+          { value: "desktop", label: "Desktop", testId: "settings-system-prompt-desktop" },
+          { value: "ios", label: "iOS", testId: "settings-system-prompt-ios" },
+        ]}
+        value={platform}
+        onChange={setPlatform}
+      />
 
-      {loading && <SettingsHint flush>Loading preview…</SettingsHint>}
-      {error && <SettingsHint flush>{error}</SettingsHint>}
+      {loading && <SettingsNote>Loading preview…</SettingsNote>}
+      {error && <SettingsNote tone="error">{error}</SettingsNote>}
 
       {preview && !loading && (
         <>
@@ -151,7 +146,7 @@ export function SystemPromptPreviewPanel() {
                   ))}
                 </ul>
               ) : (
-                <p className="settings-prompt-row__empty">No tools on this platform.</p>
+                <SettingsNote>No tools on this platform.</SettingsNote>
               )}
             </PromptRow>
           </div>

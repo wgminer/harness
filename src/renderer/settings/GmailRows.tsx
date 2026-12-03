@@ -3,7 +3,7 @@ import { Loader2 } from "../ui/icons";
 import type { GmailStatus } from "../../shared/desktopAPI";
 import { SecretField } from "./SecretField";
 import { SettingsField } from "./SettingsField";
-import { SettingsPanelBlock, SettingsPill, SettingsRow } from "./SettingsPanel";
+import { SettingsNote, SettingsPanelBlock, SettingsPill, SettingsRow } from "./SettingsPanel";
 
 /** Gmail connection rows: your own Google OAuth desktop client, then browser consent. */
 export function GmailRows() {
@@ -88,7 +88,7 @@ export function GmailRows() {
         <SettingsPanelBlock>
           {showSetup ? (
             <>
-              <p className="settings-row__desc">
+              <SettingsNote>
                 Needs your own{" "}
                 <a
                   href="https://console.cloud.google.com/apis/credentials"
@@ -98,7 +98,7 @@ export function GmailRows() {
                   Google OAuth desktop client
                 </a>{" "}
                 with the Gmail API on.
-              </p>
+              </SettingsNote>
               <div className="settings-field-grid">
                 <SettingsField label="Client ID" htmlFor="settings-google-client-id">
                   <input
@@ -122,7 +122,7 @@ export function GmailRows() {
               </div>
             </>
           ) : null}
-          {error ? <p className="settings-inline-error">{error}</p> : null}
+          {error ? <SettingsNote tone="error">{error}</SettingsNote> : null}
         </SettingsPanelBlock>
       ) : null}
     </>

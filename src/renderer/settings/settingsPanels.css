@@ -1,7 +1,35 @@
 /*
- * System page panels: sentence-case pane headings over rounded panels of rows.
+ * Settings page panels: sentence-case pane headings over rounded panels of rows.
  * Rows put label + description left and the control right.
+ *
+ * Type roles. Every piece of text on the Settings page and its modals uses
+ * one of these through `font:`; don't set font-size or font-weight directly.
+ *
+ *   metric        22/28 600  Big numbers: usage stats, time to paste.
+ *   title         16/24 600  Status tile values (Ready, Off, 2 of 3 on).
+ *   heading       13/20 600  Section heading over a panel (SettingsPane, h2). Nothing else.
+ *   label         13/20 500  Row labels, card names, list item titles, emphasized values.
+ *   body          13/20 400  Free text and inputs inside a panel.
+ *   small-strong  12/18 500  Header tabs, segmented choices, pills, badges.
+ *   small         12/18 400  Descriptions, leads, notes, field labels, captions, meta.
+ *   mono          12/18 400  Code, paths, prompt and template previews.
+ *
+ * Where they go: tabs at the top (small-strong), then per section a heading and
+ * an optional lead (small), then a panel of rows, each a label over a small
+ * description. Panels never nest headings; a block inside a panel uses
+ * SettingsRowText (label + small) as its heading.
  */
+:root {
+  --settings-type-metric: 600 22px/28px var(--font-family);
+  --settings-type-title: 600 16px/24px var(--font-family);
+  --settings-type-heading: 600 13px/20px var(--font-family);
+  --settings-type-label: 500 13px/20px var(--font-family);
+  --settings-type-body: 400 13px/20px var(--font-family);
+  --settings-type-small-strong: 500 12px/18px var(--font-family);
+  --settings-type-small: 400 12px/18px var(--font-family);
+  --settings-type-mono: 400 12px/18px var(--font-family-mono);
+}
+
 .settings-page {
   --settings-panel-bg: color-mix(in oklab, var(--fg) 3%, var(--bg));
   --settings-panel-sunken: var(--bg);
@@ -17,17 +45,13 @@
 
 .settings-pane__title {
   margin: 0 0 var(--space-2) 2px;
-  font-family: var(--font-family);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 20px;
+  font: var(--settings-type-heading);
   color: var(--fg);
 }
 
 .settings-pane__lead {
   margin: calc(var(--space-1) * -1) 0 var(--space-2) 2px;
-  font-size: var(--font-size-caption);
-  line-height: 18px;
+  font: var(--settings-type-small);
   color: var(--fg-muted);
 }
 
@@ -49,8 +73,7 @@
   width: 100%;
   min-height: 52px;
   padding: 10px var(--space-4);
-  font-size: 13px;
-  line-height: 20px;
+  font: var(--settings-type-body);
   color: var(--fg);
   text-align: left;
 }
@@ -63,19 +86,18 @@
 }
 
 .settings-row__label {
-  font-weight: 500;
+  font: var(--settings-type-label);
   color: var(--fg);
 }
 
 .settings-row__desc {
-  font-size: var(--font-size-caption);
-  line-height: 18px;
+  font: var(--settings-type-small);
   color: var(--fg-muted);
   overflow-wrap: anywhere;
 }
 
 .settings-row__desc code {
-  font-size: var(--font-size-caption);
+  font: var(--settings-type-mono);
   color: var(--fg);
 }
 
@@ -101,7 +123,7 @@
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4) var(--space-4);
-  font-size: 13px;
+  font: var(--settings-type-body);
 }
 
 .settings-disclosure {
@@ -143,8 +165,7 @@
   height: 22px;
   padding: 0 var(--space-2);
   border-radius: var(--radius-pill);
-  font-size: var(--font-size-caption);
-  font-weight: 500;
+  font: var(--settings-type-small-strong);
   white-space: nowrap;
 }
 
@@ -162,11 +183,6 @@
 .settings-pill--idle {
   color: var(--fg-muted);
   background: var(--overlay-subtle);
-}
-
-.settings-row-field {
-  width: 100%;
-  max-width: 400px;
 }
 
 .settings-field-grid {
@@ -189,11 +205,56 @@
   max-width: none;
 }
 
-.settings-inline-error {
+.settings-note {
   margin: 0;
-  font-size: var(--font-size-caption);
-  line-height: 18px;
+  font: var(--settings-type-small);
+  color: var(--fg-muted);
+  overflow-wrap: anywhere;
+}
+
+.settings-note code {
+  font: var(--settings-type-mono);
+  color: var(--fg);
+}
+
+.settings-note--error {
   color: var(--danger-fg);
+}
+
+/* One segmented control for every either/or choice on the page. */
+.settings-segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  align-self: flex-start;
+}
+
+.settings-segment {
+  appearance: none;
+  height: 24px;
+  padding: 0 var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-control-sm);
+  background: transparent;
+  color: var(--fg-muted);
+  font: var(--settings-type-small-strong);
+  cursor: var(--cursor-pointer);
+}
+
+.settings-segment:hover {
+  color: var(--fg);
+  background: var(--overlay-strong);
+}
+
+.settings-segment--active {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--overlay);
+}
+
+.settings-segment:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
 }
 
 /* --- Status ------------------------------------------------------------ */
@@ -258,23 +319,20 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: var(--font-size-caption);
+  font: var(--settings-type-small);
   color: var(--fg-muted);
 }
 
 .settings-tile__value {
   margin-top: auto;
-  font-size: 17px;
-  line-height: 24px;
-  font-weight: 600;
+  font: var(--settings-type-title);
   letter-spacing: -0.01em;
   color: var(--fg);
 }
 
 /* Always one line, even when empty, so values line up across tiles. */
 .settings-tile__detail {
-  font-size: var(--font-size-caption);
-  line-height: 16px;
+  font: var(--settings-type-small);
   color: var(--fg-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -331,17 +389,14 @@
 }
 
 .settings-stat__value {
-  font-size: 22px;
-  line-height: 28px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font: var(--settings-type-metric);
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
   color: var(--fg);
 }
 
 .settings-stat__label {
-  font-size: var(--font-size-caption);
-  line-height: 16px;
+  font: var(--settings-type-small);
   color: var(--fg-muted);
 }
 
@@ -390,13 +445,11 @@
   justify-content: space-between;
   gap: var(--space-2);
   padding: 0 var(--space-1) 2px;
-  font-size: 13px;
-  font-weight: 500;
+  font: var(--settings-type-label);
 }
 
 .settings-theme-card__name small {
-  font-size: 11px;
-  font-weight: 400;
+  font: var(--settings-type-small);
   color: var(--fg-muted);
 }
 
@@ -586,15 +639,12 @@
 }
 
 .settings-pipeline__label {
-  font-size: var(--font-size-caption);
-  line-height: 16px;
+  font: var(--settings-type-small);
   color: var(--fg-muted);
 }
 
 .settings-pipeline__value {
-  font-size: 13px;
-  line-height: 20px;
-  font-weight: 500;
+  font: var(--settings-type-label);
 }
 
 .settings-tag-input {
@@ -621,7 +671,7 @@
   padding: 0 2px 0 var(--space-2);
   border-radius: var(--radius-control-sm);
   background: var(--overlay);
-  font-size: var(--font-size-caption);
+  font: var(--settings-type-small);
   color: var(--fg);
 }
 
@@ -685,8 +735,7 @@
   border: none;
   background: transparent;
   color: var(--fg);
-  font-family: var(--font-family);
-  font-size: var(--font-size-caption);
+  font: var(--settings-type-small);
   outline: none;
 }
 
@@ -702,8 +751,7 @@
   padding: var(--space-3);
   border-radius: var(--radius-md);
   background: var(--settings-panel-sunken);
-  font-size: var(--font-size-caption);
-  line-height: 18px;
+  font: var(--settings-type-small);
 }
 
 @media (max-width: 600px) {
@@ -780,15 +828,12 @@
 }
 
 .settings-sync-node__name {
-  font-size: var(--font-size-caption);
-  font-weight: 500;
-  line-height: 16px;
+  font: var(--settings-type-small-strong);
   overflow-wrap: anywhere;
 }
 
 .settings-sync-node__sub {
-  font-size: 11px;
-  line-height: 14px;
+  font: var(--settings-type-small);
   color: var(--fg-muted);
 }
 
@@ -861,11 +906,6 @@
 
 .sync-setup__ok {
   color: var(--accent-readable);
-}
-
-.sync-setup__muted {
-  color: var(--fg-muted);
-  font-size: var(--font-size-caption);
 }
 
 .app-modal .settings-section {

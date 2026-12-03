@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { SettingsPanelBlock, SettingsRow } from "./SettingsPanel";
+import { SettingsNote, SettingsPanelBlock, SettingsRow } from "./SettingsPanel";
 
 type InstallState =
   | { kind: "idle" }
@@ -43,15 +43,15 @@ export function CliInstallRow() {
       </SettingsRow>
       {state.kind === "done" ? (
         <SettingsPanelBlock>
-          <p className="settings-row__desc">
+          <SettingsNote>
             Installed at <code>{state.path}</code>.
             {state.onPath ? null : " Add its folder to your PATH to use it."}
-          </p>
+          </SettingsNote>
         </SettingsPanelBlock>
       ) : null}
       {state.kind === "error" ? (
         <SettingsPanelBlock>
-          <p className="settings-inline-error">{state.message}</p>
+          <SettingsNote tone="error">{state.message}</SettingsNote>
         </SettingsPanelBlock>
       ) : null}
     </>

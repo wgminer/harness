@@ -8,6 +8,7 @@ import {
   type PairingPayloadV1,
 } from "../../shared/pairingPayload";
 import { useCopyFeedback } from "../hooks/useCopyFeedback";
+import { SettingsNote } from "./SettingsPanel";
 
 export interface SyncQrModalProps {
   open: boolean;
@@ -120,16 +121,18 @@ export function SyncQrModal({
         </>
       }
     >
-      <p className="settings-group__lead">
+      <SettingsNote>
         Scan with <strong>Scan QR code</strong> on iPhone. Don’t screenshot or share — expires in{" "}
         {formatCountdown(remaining)}.
-      </p>
+      </SettingsNote>
       {error ? (
-        <p className="settings-import-status__errors" role="alert">
-          {error.includes("Missing")
-            ? "Fill in R2 account, bucket, access key, and secret access key first."
-            : error}
-        </p>
+        <div role="alert">
+          <SettingsNote tone="error">
+            {error.includes("Missing")
+              ? "Fill in R2 account, bucket, access key, and secret access key first."
+              : error}
+          </SettingsNote>
+        </div>
       ) : null}
       {dataUrl ? (
         <div

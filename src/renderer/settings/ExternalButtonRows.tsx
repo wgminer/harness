@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } 
 import type { ExternalButtonStatus } from "../../shared/desktopAPI";
 import { SecretField } from "./SecretField";
 import { SettingsField } from "./SettingsField";
-import { SettingsPanelBlock, SettingsPill, SettingsSwitchRow, type SettingsPillTone } from "./SettingsPanel";
+import { SettingsNote, SettingsPanelBlock, SettingsPill, SettingsSwitchRow, type SettingsPillTone } from "./SettingsPanel";
 
 const STATE_PILL: Record<ExternalButtonStatus["state"], { tone: SettingsPillTone; label: string } | null> = {
   connected: { tone: "ok", label: "Connected" },
@@ -115,11 +115,11 @@ export function ExternalButtonRows({
             </SettingsField>
           </div>
           {error ? (
-            <p className="settings-inline-error">{error}</p>
+            <SettingsNote tone="error">{error}</SettingsNote>
           ) : (
             <div className="settings-external-button__status">
               {pill ? <SettingsPill tone={pill.tone}>{pill.label}</SettingsPill> : null}
-              <p className="settings-row__desc">{statusLine(status)}</p>
+              <SettingsNote>{statusLine(status)}</SettingsNote>
             </div>
           )}
         </SettingsPanelBlock>

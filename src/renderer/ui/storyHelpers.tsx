@@ -63,9 +63,7 @@ export function MessageContent({
 export function SettingsFrame({ children }: { children: ReactNode }) {
   return (
     <div className="settings-page" style={{ maxWidth: 640 }}>
-      <div className="settings-group">
-        <div className="settings-group__content">{children}</div>
-      </div>
+      <div className="settings-panel">{children}</div>
     </div>
   );
 }

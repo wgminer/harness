@@ -13,6 +13,7 @@ import {
   SettingsPanelBlock,
   SettingsPill,
   SettingsRow,
+  SettingsRowText,
   SettingsSwitchRow,
 } from "./SettingsPanel";
 import { SettingsTabPanel } from "./SettingsTabPanel";
@@ -301,14 +302,11 @@ export function VoiceSettingsTab({
           {cleanupEnabled ? (
             <>
               <SettingsPanelBlock>
-                <div className="settings-row__text">
-                  <label className="settings-row__label" htmlFor="settings-spellings-input">
-                    Preferred spellings
-                  </label>
-                  <span className="settings-row__desc">
-                    Names and terms cleanup should prefer, including close variants.
-                  </span>
-                </div>
+                <SettingsRowText
+                  label="Preferred spellings"
+                  description="Names and terms cleanup should prefer, including close variants."
+                  htmlFor="settings-spellings-input"
+                />
                 <SpellingTagInput
                   id="settings-spellings-input"
                   terms={transcriptGlossary}
@@ -346,12 +344,11 @@ export function VoiceSettingsTab({
             description="Hold Shift as you press Fn to stop. Your chat model rewrites the dictation more clearly."
           />
           <SettingsPanelBlock>
-            <div className="settings-row__text">
-              <label className="settings-row__label" htmlFor="settings-writing-style-input">
-                Writing style
-              </label>
-              <span className="settings-row__desc">{writingStyleDescription(writingStyleStatus)}</span>
-            </div>
+            <SettingsRowText
+              label="Writing style"
+              description={writingStyleDescription(writingStyleStatus)}
+              htmlFor="settings-writing-style-input"
+            />
             <input
               id="settings-writing-style-input"
               className="settings-path-input"
