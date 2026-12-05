@@ -60,8 +60,6 @@ interface ChatSurfaceProps {
   composerTestId: string;
   inputRef: MutableRefObject<HTMLTextAreaElement | null>;
   placeholder?: string;
-  terminalOpen?: boolean;
-  onToggleTerminal?: () => void;
   /** Hide the dock while dictation reply actions (Run / vocab) own the continue path. */
   hideComposer?: boolean;
   /** Conversation id so the scroll controller can land on the live edge once. */
@@ -113,8 +111,6 @@ export function ChatSurface({
   composerTestId,
   inputRef,
   placeholder,
-  terminalOpen = false,
-  onToggleTerminal,
   hideComposer = false,
   threadKey,
 }: ChatSurfaceProps) {
@@ -238,8 +234,6 @@ export function ChatSurface({
             focusComposerNonce={focusComposerNonce}
             inputRef={inputRef}
             placeholder={placeholder}
-            terminalOpen={terminalOpen}
-            onToggleTerminal={onToggleTerminal}
           />
         )}
       </div>

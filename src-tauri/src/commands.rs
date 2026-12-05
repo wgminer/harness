@@ -10,7 +10,6 @@ pub mod images;
 pub mod memory;
 pub mod notes;
 pub mod settings;
-pub mod terminal;
 pub mod ui;
 
 pub(crate) fn map_err<E: std::fmt::Display>(e: E) -> String {

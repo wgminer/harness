@@ -6,7 +6,6 @@ import type {
   DictationTiming,
   RecentRecording,
   RecordingChime,
-  TerminalDataChunk,
 } from "../shared/desktopAPI";
 import type {
   AppendMessageMeta,
@@ -225,18 +224,6 @@ export function createHarnessAdapter(): HarnessAPI {
         invoke(cmd("customization:setLayout"), { options }),
       onUpdated: (cb) =>
         subscribe<{ type: string }>("customization:updated", (p) => cb(p)),
-    },
-    terminal: {
-      open: (conversationId: string, cols: number, rows: number) =>
-        invoke(cmd("terminal:open"), { conversationId, cols, rows }),
-      write: (conversationId: string, data: string) =>
-        invoke(cmd("terminal:write"), { conversationId, data }),
-      resize: (conversationId: string, cols: number, rows: number) =>
-        invoke(cmd("terminal:resize"), { conversationId, cols, rows }),
-      close: (conversationId: string) => invoke(cmd("terminal:close"), { conversationId }),
-      onData: (cb) => subscribe<TerminalDataChunk>("terminal:data", (p) => cb(p)),
-      onExit: (cb) =>
-        subscribe<{ conversationId: string }>("terminal:exit", (p) => cb(p.conversationId)),
     },
     search: {
       lookupImage: (query: string) =>

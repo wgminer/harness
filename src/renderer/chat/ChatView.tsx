@@ -34,8 +34,6 @@ import type { ConversationSessionKind } from "../../shared/conversationSession";
 import { ComposeCornerMeta, ComposeHeaderQuote, ComposeWordsDictated } from "./ComposeHome";
 import { useComposerRim } from "./composerRim/ComposerRimJig";
 import { useConversationTitleModal } from "./useConversationTitleModal";
-import { TerminalPanel } from "../terminal/TerminalPanel";
-import { isTerminalToggleKey, useTerminalOpen } from "../terminal/terminalOpenStore";
 
 interface ChatViewProps {
   conversationId: string | null;
@@ -154,18 +152,6 @@ export function ChatView({
   });
   const { closeTitleModal } = titleModal;
 
-  const [terminalOpen, toggleTerminal, setTerminalOpen] = useTerminalOpen(effectiveConversationId);
-  useEffect(() => {
-    if (!mirrorGlobalFnRecording || !effectiveConversationId) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (!isTerminalToggleKey(e)) return;
-      e.preventDefault();
-      toggleTerminal();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [mirrorGlobalFnRecording, effectiveConversationId, toggleTerminal]);
-
   useEffect(() => {
     conversationIdRef.current = effectiveConversationId;
   }, [effectiveConversationId]);
@@ -207,8 +193,6 @@ export function ChatView({
 
   const focusComposer = useCallback(() => {
     requestAnimationFrame(() => {
-      // Typing in the terminal keeps its focus when a turn ends.
-      if (document.activeElement?.closest(".terminal-panel")) return;
       composerRef.current?.querySelector<HTMLTextAreaElement>(".chat-input")?.focus();
     });
   }, []);
@@ -1110,8 +1094,6 @@ export function ChatView({
     focusComposerNonce,
     inputRef: composer.inputRef,
     placeholder: composerPlaceholder,
-    terminalOpen,
-    onToggleTerminal: effectiveConversationId ? toggleTerminal : undefined,
   };
 
   const composerRim = useComposerRim();
@@ -1168,12 +1150,6 @@ export function ChatView({
         hideComposer={isDictationReplyStrip}
         threadKey={effectiveConversationId ?? ""}
       />
-      {terminalOpen && effectiveConversationId ? (
-        <TerminalPanel
-          conversationId={effectiveConversationId}
-          onHide={() => setTerminalOpen(false)}
-        />
-      ) : null}
       <ChatTitleModal
         open={titleModal.open}
         onClose={closeTitleModal}

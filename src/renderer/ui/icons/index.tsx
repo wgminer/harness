@@ -65,7 +65,6 @@ import {
   Sparkle,
   Square as PhSquare,
   Star as PhStar,
-  TerminalWindow,
   TextAa,
   Trash,
   TreeStructure,
@@ -167,7 +166,6 @@ export const SquareArrowDownLeft = icon(ArrowSquareDownLeft);
 export const SquareArrowOutUpRight = icon(ArrowSquareOut);
 export const SquareCheck = icon(CheckSquare);
 export const SquarePen = icon(NotePencil);
-export const SquareTerminal = icon(TerminalWindow);
 export const Star = icon(PhStar);
 export const StickyNote = icon(Note);
 export const Trash2 = icon(Trash);

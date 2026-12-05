@@ -14,7 +14,6 @@ import {
   FileText,
   NotebookText,
   Paperclip,
-  SquareTerminal,
 } from "../ui/icons";
 import type { VoiceState } from "./chatHelpers";
 import {
@@ -22,7 +21,7 @@ import {
   isAudioAttachFile,
   isAudioAttachPath,
 } from "../recording/audioAttach";
-import { Menu, MenuItem, MenuSeparator } from "../ui/Menu";
+import { Menu, MenuItem } from "../ui/Menu";
 import { AttachmentCard } from "./AttachmentCard";
 import { attachRejectedMessage, fileExtensionLabel, readTextAttachment } from "./fileAttach";
 import { useTypedPlaceholder } from "./useTypedPlaceholder";
@@ -69,9 +68,6 @@ interface ChatComposerProps {
   focusComposerNonce?: number;
   inputRef?: MutableRefObject<HTMLTextAreaElement | null>;
   placeholder?: string;
-  terminalOpen?: boolean;
-  /** Show or hide this conversation's terminal; absent before the conversation exists. */
-  onToggleTerminal?: () => void;
   /**
    * `inline` keeps the textarea and compact controls on one row until the draft
    * outgrows a single line, then grows into the stacked layout. `stacked` always
@@ -114,8 +110,6 @@ export function ChatComposer({
   focusComposerNonce,
   inputRef: externalInputRef,
   placeholder = "Write a message…",
-  terminalOpen = false,
-  onToggleTerminal,
   layout = "inline",
 }: ChatComposerProps) {
   const inputRef = useRef<HTMLTextAreaElement | null>(null) as MutableRefObject<HTMLTextAreaElement | null>;
@@ -458,18 +452,6 @@ export function ChatComposer({
               >
                 Add files…
               </MenuItem>
-              {onToggleTerminal ? (
-                <>
-                  <MenuSeparator />
-                  <MenuItem
-                    icon={<SquareTerminal size={14} strokeWidth={1.75} />}
-                    trailing="⌃`"
-                    onSelect={onToggleTerminal}
-                  >
-                    {terminalOpen ? "Hide terminal" : "Terminal"}
-                  </MenuItem>
-                </>
-              ) : null}
             </Menu>
             <DictationControls
               phase={voiceState}

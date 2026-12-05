@@ -46,7 +46,6 @@ urlencoding = "2"
 url = "2"
 cpal = "0.18.1"
 globset = "0.4"
-portable-pty = "0.9.0"
 esphome-client = { version = "0.2.1", default-features = false, features = ["api-1-16"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]

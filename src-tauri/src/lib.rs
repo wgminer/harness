@@ -19,7 +19,6 @@ pub mod state;
 pub mod storage;
 pub mod sync;
 pub mod system;
-pub mod terminal;
 pub mod ui_session;
 pub mod updater;
 pub mod weather;
@@ -102,7 +101,6 @@ pub fn run() {
 
             let image_generation_runtime = images::init_image_generation_runtime();
             app.manage(image_generation_runtime);
-            app.manage(terminal::TerminalRuntime::new());
 
             Ok(())
         })
@@ -154,10 +152,6 @@ pub fn run() {
             commands::ui::ui_session_set,
             commands::ui::customization_get_layout_options,
             commands::ui::customization_set_layout,
-            commands::terminal::terminal_open,
-            commands::terminal::terminal_write,
-            commands::terminal::terminal_resize,
-            commands::terminal::terminal_close,
             commands::notes::notes_list,
             commands::notes::notes_create,
             commands::notes::notes_read,
@@ -239,9 +233,6 @@ pub fn run() {
         .run(|app, event| match event {
             RunEvent::Exit => {
                 persist_open_sticky_windows(app);
-                if let Some(terminals) = app.try_state::<terminal::TerminalRuntime>() {
-                    terminals.kill_all();
-                }
                 if let Some(button) =
                     app.try_state::<std::sync::Arc<recording::external_button::ExternalButton>>()
                 {

@@ -38,22 +38,6 @@ import type { ChatProviderId, HostedProviderId } from "./chatProviders";
 import type { UiSession } from "./uiSession";
 import type { UpdateStatus } from "./updateStatus";
 
-/** What a terminal panel needs to catch up with a running session. */
-export interface TerminalSnapshot {
-  /** Base64 of the raw output kept so far. */
-  scrollback: string;
-  /** Output bytes produced so far; data chunks below this offset are already in `scrollback`. */
-  endOffset: number;
-  cwd: string;
-}
-
-export interface TerminalDataChunk {
-  conversationId: string;
-  offset: number;
-  /** Base64 of the raw output bytes. */
-  data: string;
-}
-
 export type RecordingChime = "start" | "stop" | "done" | "cancel" | "error";
 
 /** A saved take under audio-recordings/ (`rec_<ms>.wav`). */
@@ -248,17 +232,6 @@ export interface HarnessAPI {
     markVoiceDictationSession: (conversationId: string) => Promise<string>;
     linkDictationRecording: (conversationId: string, path: string) => Promise<void>;
     getConversationRecordings: (conversationId: string) => Promise<{ recordings: RecordingLink[] }>;
-  };
-  /** One shell per conversation, started in the home folder. Desktop-local. */
-  terminal: {
-    /** Attach to the conversation's terminal, starting its shell on first use. */
-    open: (conversationId: string, cols: number, rows: number) => Promise<TerminalSnapshot>;
-    write: (conversationId: string, data: string) => Promise<void>;
-    resize: (conversationId: string, cols: number, rows: number) => Promise<void>;
-    /** End the conversation's shell. */
-    close: (conversationId: string) => Promise<void>;
-    onData: (cb: (chunk: TerminalDataChunk) => void) => () => void;
-    onExit: (cb: (conversationId: string) => void) => () => void;
   };
   chat: {
     send: (conversationId: string, content: string) => Promise<void>;

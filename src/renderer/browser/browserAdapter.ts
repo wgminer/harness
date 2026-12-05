@@ -287,16 +287,6 @@ export function createBrowserAdapter(): HarnessAPI {
       },
       onUpdated: (cb) => onBrowserEvent<{ type: string }>("customization:updated", cb),
     },
-    terminal: {
-      open: async () => {
-        throw new Error(WEB_UNSUPPORTED);
-      },
-      write: async () => {},
-      resize: async () => {},
-      close: async () => {},
-      onData: () => () => {},
-      onExit: () => () => {},
-    },
     search: {
       lookupImage: async () => ({ query: "", error: WEB_UNSUPPORTED }),
     },
