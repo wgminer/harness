@@ -22,10 +22,13 @@ struct SystemPromptSettings: Equatable {
     static func iosPrompt(base: String, includeWebSearch: Bool) -> String {
         guard includeWebSearch else { return base }
         if base.contains("web_search") { return base }
-        return base.replacingOccurrences(
-            of: "get_datetime (for the current date and time, optionally in a specific IANA timezone). Call them when appropriate.",
-            with: "get_datetime (for the current date and time, optionally in a specific IANA timezone); web_search (Tavily web search for current information outside the user's local data). Call them when appropriate."
-        )
+        // Add web_search to the contract's tool list; if the list wording changes,
+        // append a line rather than silently dropping the tool.
+        let anchor = "get_datetime."
+        if base.contains(anchor) {
+            return base.replacingOccurrences(of: anchor, with: "get_datetime, web_search (current information from the web).")
+        }
+        return base + "\nAlso available: web_search (current information from the web)."
     }
 
     func assembledSystemPrompt(
