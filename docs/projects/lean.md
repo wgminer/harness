@@ -4,40 +4,41 @@ Started 2026-12-05. A rework in place, not a new repo. The state before it is ta
 
 ## The model
 
-An **entry** is the root: a piece of text that came in, dictated or typed. Everything else is made from an entry.
+A **prompt** is the root: a piece of text that came in, dictated or typed. Everything else is made from a prompt.
 
 ```
-         ┌─> Chat     (the entry opens a conversation)
-         ├─> Image    (the entry is the prompt for an image)
-Entry ───┼─> Compose  (the entry is refined into a draft)
-         └─> Note     (the entry is copied into a note)
+         ┌─> Chat     (the prompt opens a conversation)
+         ├─> Image    (the prompt generates an image)
+Prompt ──┼─> Compose  (the prompt is refined into a draft)
+         └─> Note     (the prompt is copied into a note)
 ```
 
-- **Entries come in by dictation or typing.** Fn dictation, Parakeet, Tidy, Clarify, paste, glossary and timing stay exactly as they work today. A **take** is still the recording itself, one Fn press through to its transcript; every take produces an entry. A typed entry has no take.
-- **Compose** refines a specific line of text into a draft. Getting from an entry to Compose takes one step. Draws on `~/Projects/sentence`: one editable surface, alternatives tried in place, Clarity marks, Tighten.
+- **Prompts come in by dictation or typing.** Fn dictation, Parakeet, Tidy, Clarify, paste, glossary and timing stay exactly as they work today. A **take** is still the recording itself, one Fn press through to its transcript; every take produces a prompt. A typed prompt has no take.
+- **Compose** refines a specific line of text into a draft. Getting from a prompt to Compose takes one step. Draws on `~/Projects/sentence`: one editable surface, alternatives tried in place, Clarity marks, Tighten.
 - **Notes** are for capturing and expanding, not refining. Separate from Compose for now. Later, notes may borrow parts of Compose.
-- **Chat and images** stop being places you go first. They are things you do with an entry.
+- **Chat and images** stop being places you go first. They are things you do with a prompt.
 
 ## Decisions
 
 Answered by Will on 2026-12-05.
 
-1. **The root is called an entry.** "Take" stays as the internal term for the recording. "Prompt" was considered and dropped: in Compose and Notes the text isn't a prompt to a model, and the code already uses "prompt" for model instructions.
-2. **Entries are visible.** They show up in a list you can browse and open into any destination.
-3. **Copy, with a link.** Sending an entry somewhere, or a draft to a note, copies the text. The entry stays as it was, and the copy remembers where it came from.
+1. **The root is called a prompt.** "Take" stays as the internal term for the recording. Entry was tried and dropped. The code already uses "prompt" for model instructions (system prompt, `clarifyPrompt`, suggested prompts), so code for the new object needs a name that doesn't collide.
+2. **Prompts are visible.** They show up in a list you can browse and open into any destination.
+3. **Copy, with a link.** Sending a prompt somewhere, or a draft to a note, copies the text. The prompt stays as it was, and the copy remembers where it came from.
 4. **Compose keeps drafts**, like Sentence's pads.
-5. **One mixed list in the sidebar.** Entries, drafts, notes and conversations sit in one list ordered by time, each marked by kind as today.
-6. **Images are generated from text.** An entry or draft becomes the prompt for an image.
-7. **Chat stays** as a surface for now, started from an entry.
+5. **One mixed list in the sidebar.** Prompts, drafts, notes and conversations sit in one list ordered by time, each marked by kind as today.
+6. **Images are generated from text.** An image is generated from a prompt or a draft.
+7. **Chat stays** as a surface for now, started from a prompt.
 8. **iOS is decided later.** Sync and the shared contracts stay untouched during the desktop rework.
+9. **Fn dictation that pastes into another app still creates a prompt.** Nothing about Fn dictation itself changes.
 
-Add **entry** to [the glossary](../glossary.md) when it ships, not before.
+Add **prompt** to [the glossary](../glossary.md) when it ships, not before.
 
 ## Open questions
 
-- **Compose's name.** "Compose screen" already names the empty chat home (`ComposeHome.tsx`). If chat starts from an entry, that home may go away and free the name; otherwise one of them is renamed.
-- **Can a draft go to chat or an image too, or only an entry?** Any text to any destination is simpler to explain; entries only is simpler to build.
-- **Does Fn dictation that pastes into another app still create an entry?** Decision 2 suggests yes.
+- **The refining tool's name.** "Compose" is a working name; "Compose screen" already names the empty chat home (`ComposeHome.tsx`). Editor was considered and is too broad.
+- **Whether the tool's saved work needs its own name.** "Draft" is a placeholder from these notes, not a decision.
+- **Can a draft go to chat or an image too, or only a prompt?** Any text to any destination is simpler to explain; prompts only is simpler to build.
 
 ## Size today
 
@@ -51,7 +52,7 @@ Non-test lines, CSS included, at `pre-lean`.
 | Settings | 7.4k | 0.6k | Shrink to Voice, Models and keys, a little General |
 | Chat | 8.6k | 2.2k | Keep for now |
 | Memory (conversation store, titles, search, Claude import) | - | 3.1k | Keep with chat |
-| Images | 1.9k | 2.2k | Rework: generate from an entry or draft |
+| Images | 1.9k | 2.2k | Rework: generate from a prompt or draft |
 | Sync | 0.6k | 3.2k | Untouched until iOS is decided |
 | Demo, layoutDebug, dev | 3.0k | - | Keep only what is still used |
 | Sidebar, search, ui, browser shell | 6.8k | - | Keep, trimmed |
@@ -64,7 +65,7 @@ Patterns already explored. Each row says where it lives at `pre-lean` so nothing
 |---|---|---|
 | Dictation controls: mic, wave, timer, cancel, finish, one set everywhere | `recording/DictationControls.tsx`, `DictationWave.tsx` | Keep |
 | Floating pill when the take's surface is off screen | `recording/DictationPill.tsx` | Keep |
-| Take pinned to its landing, keeps running across views | `recording/dictationTake.ts` | Keep; a take now produces an entry, which may open in Compose or a note |
+| Take pinned to its landing, keeps running across views | `recording/dictationTake.ts` | Keep; a take now produces a prompt, which may open in Compose or a note |
 | Dictate over a selection to edit it | notes editor, commit `eb25460` | Keep; likely belongs in Compose |
 | Refine panel: alternatives and Tighten, compared across providers | `notes/NoteRefinePanel.tsx`, `useNoteRefine.ts`, `src-tauri/src/notes/refine.rs`, commit `e15ebae` | Move toward Compose |
 | Note right-click menu | `notes/NoteContextMenu.tsx` | |
@@ -85,7 +86,7 @@ Patterns already explored. Each row says where it lives at `pre-lean` so nothing
 | Menus, modals, tooltips, Storybook stories | `ui/` | Keep |
 | Dictation timing timeline | `settings/dictationTimeline.ts`, `DictationTimingBody.tsx` | Keep |
 | Spelling suggestions from recent dictations | `settings/SpellingSuggestions.tsx`, `src-tauri/src/recording/glossary_suggest.rs` | Keep |
-| Image canvas | `images/ImageCanvasView.tsx` | Rework around generating from an entry or draft |
+| Image canvas | `images/ImageCanvasView.tsx` | Rework around generating from a prompt or draft |
 
 ## Order of work
 
@@ -94,5 +95,5 @@ One slice and one commit each. Removals go first so the new surfaces are built o
 1. Settle the open questions.
 2. Design Compose in `npm run dev:browser`, starting from Sentence and the refine panel.
 3. Remove what the decisions rule out (demo and debug surfaces, unused Settings), smallest first.
-4. Add entries to the sidebar list, then build Compose as its own feature folder and make it a landing for dictation.
+4. Add prompts to the sidebar list, then build Compose as its own feature folder and make it a landing for dictation.
 5. Shrink Settings to what is left.
