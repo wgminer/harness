@@ -5,7 +5,7 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
-import { Check, Copy, StickyNote } from "../ui/icons";
+import { Check, Copy, NotebookText, StickyNote } from "../ui/icons";
 import ReactMarkdown, { defaultUrlTransform, type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeHighlight from "rehype-highlight";
@@ -521,7 +521,7 @@ export function SaveToNotesButton({
       title={justSaved ? "Open saved note" : "Save as note"}
       aria-label={justSaved ? "Open saved note" : "Save message as note"}
     >
-      {justSaved ? <Check size={14} strokeWidth={1.75} /> : <StickyNote size={14} strokeWidth={1.75} />}
+      {justSaved ? <Check size={14} strokeWidth={1.75} /> : <NotebookText size={14} strokeWidth={1.75} />}
     </button>
   );
 }
