@@ -9,21 +9,23 @@ Text comes in one way and gets reworked three ways.
 - **In: dictation.** Fn dictation, Parakeet, Tidy, Clarify, paste, glossary and timing stay exactly as they work today. A typed first prompt is the other way in.
 - **Compose.** A tool for refining a specific line of text. Getting from a raw dictation to Compose should take one step. Draws on `~/Projects/sentence`: one editable surface, alternatives tried in place, Clarity marks, Tighten.
 - **Notes.** For capturing and expanding, not refining. Separate from Compose for now. Later, notes may borrow parts of Compose.
-- **Images.** Possibly reworked as another way to transform the text, rather than a separate library.
+- **Images.** Generated from a take or draft, as another way to rework the text.
+
+## Decisions
+
+Answered by Will on 2026-12-05.
+
+1. **Takes are visible.** Raw dictations show up as a list you can browse and open into Compose or a note.
+2. **Copy, with a link.** Sending a take to Compose, or a draft to a note, copies the text. The take stays as it was, and the copy remembers where it came from.
+3. **Compose keeps drafts**, like Sentence's pads.
+4. **One mixed list in the sidebar.** Takes, drafts, notes and conversations sit in one list ordered by time, each marked by kind as today.
+5. **Images are generated from text.** A take or draft becomes the prompt for an image.
+6. **Chat stays as it is** for now.
+7. **iOS is decided later.** Sync and the shared contracts stay untouched during the desktop rework.
 
 ## Open questions
 
-Not decided. Answer these before building Compose.
-
-1. Is a raw dictation something you can see in the app (a list of takes), or does it only exist on its way into Compose or a paste?
-2. When a dictation goes to Compose, and Compose text goes to a note, is it copied or moved? Does the Compose version keep a link back to the dictation?
-3. Does Compose keep its work (like Sentence's pads), or is it a short-lived editor that ends in copy or paste?
-4. How do Compose and Notes sit together in the window and sidebar?
-5. What does "rework into an image" mean in practice: an image generated from the text, or the text laid out as an image?
-6. Does chat survive in any form, for example as asking about a note or a Compose draft?
-7. iOS: companion (sync and contracts stay) or a standalone field recorder (most of sync can go)?
-
-"Compose screen" already names the empty chat home (`ComposeHome.tsx`). Pick which one keeps the name before building.
+- **Naming.** "Compose screen" already names the empty chat home (`ComposeHome.tsx`). Names for the take, the refining tool, its drafts, and the chat home are being chosen as one set.
 
 ## Size today
 
@@ -35,10 +37,10 @@ Non-test lines, CSS included, at `pre-lean`.
 | Providers / LLM | - | 2.1k | Keep |
 | Notes and refine | 4.0k | 1.4k | Keep; refine moves toward Compose |
 | Settings | 7.4k | 0.6k | Shrink to Voice, Models and keys, a little General |
-| Chat | 8.6k | 2.2k | Depends on question 6 |
-| Memory (conversation store, titles, search, Claude import) | - | 3.1k | Follows chat; search may carry over to notes |
-| Images | 1.9k | 2.2k | Rework per question 5 |
-| Sync | 0.6k | 3.2k | Depends on question 7 |
+| Chat | 8.6k | 2.2k | Keep for now |
+| Memory (conversation store, titles, search, Claude import) | - | 3.1k | Keep with chat |
+| Images | 1.9k | 2.2k | Rework: generate from a take or draft |
+| Sync | 0.6k | 3.2k | Untouched until iOS is decided |
 | Demo, layoutDebug, dev | 3.0k | - | Keep only what is still used |
 | Sidebar, search, ui, browser shell | 6.8k | - | Keep, trimmed |
 
@@ -71,14 +73,14 @@ Patterns already explored. Each row says where it lives at `pre-lean` so nothing
 | Menus, modals, tooltips, Storybook stories | `ui/` | Keep |
 | Dictation timing timeline | `settings/dictationTimeline.ts`, `DictationTimingBody.tsx` | Keep |
 | Spelling suggestions from recent dictations | `settings/SpellingSuggestions.tsx`, `src-tauri/src/recording/glossary_suggest.rs` | Keep |
-| Image canvas | `images/ImageCanvasView.tsx` | Depends on question 5 |
+| Image canvas | `images/ImageCanvasView.tsx` | Rework around generating from a take or draft |
 
 ## Order of work
 
 One slice and one commit each. Removals go first so the new surfaces are built on the lean base.
 
-1. Answer the open questions above.
+1. Settle the names.
 2. Design Compose in `npm run dev:browser`, starting from Sentence and the refine panel.
-3. Remove what the answers rule out, smallest first. Chat and memory last: removing them touches the take's landings and the sidebar.
-4. Build Compose as its own feature folder, `src/renderer/compose/`, and make it a landing for dictation.
+3. Remove what the decisions rule out (demo and debug surfaces, unused Settings), smallest first.
+4. Add the takes list to the sidebar, then build Compose as its own feature folder and make it a landing for dictation.
 5. Shrink Settings to what is left.
