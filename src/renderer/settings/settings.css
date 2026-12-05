@@ -196,6 +196,21 @@
   align-self: stretch;
 }
 
+.settings-key-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 400px;
+}
+
+.settings-key-actions .btn {
+  margin-left: auto;
+}
+
+.settings-key-actions:empty {
+  display: none;
+}
+
 /* iOS-style settings switches */
 .settings-switch-row {
   display: flex;

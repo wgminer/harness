@@ -71,7 +71,6 @@ export const SETTINGS_NAV: Array<{
       "claude",
       "anthropic",
       "gemini",
-      "openrouter",
       "local",
       "ollama",
       "lm studio",

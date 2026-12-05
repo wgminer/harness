@@ -180,7 +180,7 @@ pub async fn tighten(input: &RefineInput) -> Result<Vec<RefineOption>, String> {
 /// the user picked it.
 fn version_label(provider: &Provider) -> String {
     let named = provider.has_model_override()
-        || matches!(provider.kind, ProviderKind::OpenRouter | ProviderKind::Local);
+        || provider.kind == ProviderKind::Local;
     if named {
         format!("{} · {}", provider.kind.label(), provider.model(ModelTier::Small))
     } else {

@@ -7,8 +7,8 @@ import {
 } from "./chatProviders";
 
 describe("chatProviders contract", () => {
-  it("lists OpenAI, Claude, Google, OpenRouter, and local with models", () => {
-    expect(CHAT_PROVIDERS.map((p) => p.id)).toEqual(["openai", "claude", "google", "openrouter", "local"]);
+  it("lists OpenAI, Claude, Google, and local with models", () => {
+    expect(CHAT_PROVIDERS.map((p) => p.id)).toEqual(["openai", "claude", "google", "local"]);
     for (const provider of CHAT_PROVIDERS) {
       expect(provider.chatModel.length).toBeGreaterThan(0);
       expect(provider.smallModel.length).toBeGreaterThan(0);

@@ -1,5 +1,5 @@
 import { useId, useState, type ChangeEvent, type ReactNode } from "react";
-import { ChevronRight } from "../ui/icons";
+import { Check, ChevronRight } from "../ui/icons";
 import { useSettingsSwitchAnimationsReady } from "./SettingsSwitchContext";
 
 export interface SettingsPaneProps {
@@ -155,9 +155,14 @@ export function SettingsDisclosure({ label, description, defaultOpen = false, ch
 
 export type SettingsPillTone = "ok" | "attention" | "idle";
 
-/** Small status label for a row's right side. */
+/** Small status label for a row's right side; "ok" leads with a check. */
 export function SettingsPill({ tone, children }: { tone: SettingsPillTone; children: ReactNode }) {
-  return <span className={`settings-pill settings-pill--${tone}`}>{children}</span>;
+  return (
+    <span className={`settings-pill settings-pill--${tone}`}>
+      {tone === "ok" ? <Check size={12} /> : null}
+      {children}
+    </span>
+  );
 }
 
 /** Muted small text inside a block: status lines, help, inline errors. */

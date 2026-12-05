@@ -53,7 +53,7 @@ pub(super) fn genai_tools(tools: &Value, kind: ProviderKind) -> Vec<Tool> {
                         "description": description,
                         "input_schema": parameters
                     })),
-                    ProviderKind::Google | ProviderKind::OpenRouter | ProviderKind::Local => None,
+                    ProviderKind::Google | ProviderKind::Local => None,
                 };
                 if let Some(own) = own {
                     tool = tool.with_config(ToolConfig::Custom(own));

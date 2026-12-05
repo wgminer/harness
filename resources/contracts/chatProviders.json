@@ -58,23 +58,6 @@
       "imageModel": "gemini-nano-banana-2.1"
     },
     {
-      "id": "openrouter",
-      "label": "OpenRouter",
-      "description": "Models from many labs on one key",
-      "apiKey": {
-        "credential": "openrouter.apiKey",
-        "env": "OPENROUTER_API_KEY",
-        "name": "OpenRouter",
-        "url": "https://openrouter.ai/keys"
-      },
-      "chatModel": "openrouter/auto",
-      "smallModel": "openrouter/auto",
-      "defaultBaseUrl": "https://openrouter.ai/api/v1/",
-      "models": [
-        "openrouter/auto"
-      ]
-    },
-    {
       "id": "local",
       "label": "Local",
       "description": "A model running on this Mac in Ollama or LM Studio, with no key",

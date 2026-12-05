@@ -34,7 +34,6 @@ const BROWSER_PROVIDER_SECRET = {
   openai: "openaiApiKey",
   claude: "anthropicApiKey",
   google: "googleApiKey",
-  openrouter: "openRouterApiKey",
 } as const satisfies Record<HostedProviderId, keyof BrowserSecrets>;
 
 function browserProviderKeys(store: ReturnType<typeof createBrowserStore>): Record<HostedProviderId, string> {
@@ -50,7 +49,6 @@ function mapProviderKeys<A, B>(
     openai: fn(keys.openai),
     claude: fn(keys.claude),
     google: fn(keys.google),
-    openrouter: fn(keys.openrouter),
   };
 }
 

@@ -3,7 +3,6 @@ import {
   DEFAULT_CHAT_PROVIDER,
   DEFAULT_LOCAL_BASE_URL,
   DEFAULT_LOCAL_MODEL,
-  DEFAULT_OPENROUTER_MODEL,
   normalizeChatProvider,
   type ChatProviderId,
   type HostedProviderId,
@@ -14,8 +13,8 @@ import type { Settings } from "../../shared/types";
 
 type ModelSettings = NonNullable<Settings["model"]>;
 
-const NO_KEYS: Record<HostedProviderId, string> = { openai: "", claude: "", google: "", openrouter: "" };
-const NO_STATUS: Record<HostedProviderId, boolean> = { openai: false, claude: false, google: false, openrouter: false };
+const NO_KEYS: Record<HostedProviderId, string> = { openai: "", claude: "", google: "" };
+const NO_STATUS: Record<HostedProviderId, boolean> = { openai: false, claude: false, google: false };
 
 /** Drops blank models so a task falls back to its provider's usual one. */
 function trimTasks(tasks: ModelTaskSettings): ModelTaskSettings {
@@ -27,12 +26,11 @@ function trimTasks(tasks: ModelTaskSettings): ModelTaskSettings {
   return out;
 }
 
-/** Settings > Connections: provider choice, local endpoint, OpenRouter model, and every provider's key. Saves on its own. */
+/** Settings > Connections: provider choice, local endpoint, and every provider's key. Saves on its own. */
 export function useModelSettings({ onSaved }: { onSaved?: () => void }) {
   const [provider, setProvider] = useState<ChatProviderId>(DEFAULT_CHAT_PROVIDER);
   const [localBaseUrl, setLocalBaseUrl] = useState(DEFAULT_LOCAL_BASE_URL);
   const [localModel, setLocalModel] = useState(DEFAULT_LOCAL_MODEL);
-  const [openRouterModel, setOpenRouterModel] = useState(DEFAULT_OPENROUTER_MODEL);
   const [tasks, setTasks] = useState<ModelTaskSettings>({});
   /** Saved keys, as edited. */
   const [apiKeys, setApiKeys] = useState(NO_KEYS);
@@ -52,7 +50,6 @@ export function useModelSettings({ onSaved }: { onSaved?: () => void }) {
       setProvider(normalizeChatProvider(settings.model?.provider));
       setLocalBaseUrl(settings.model?.localBaseUrl || DEFAULT_LOCAL_BASE_URL);
       setLocalModel(settings.model?.localModel || DEFAULT_LOCAL_MODEL);
-      setOpenRouterModel(settings.model?.openRouterModel || DEFAULT_OPENROUTER_MODEL);
       setTasks(settings.model?.tasks ?? {});
       setApiKeys({ ...NO_KEYS, ...secrets.providerApiKeys });
       setKeyAvailable({ ...NO_STATUS, ...status.providerKeys });
@@ -76,10 +73,9 @@ export function useModelSettings({ onSaved }: { onSaved?: () => void }) {
       provider,
       localBaseUrl: localBaseUrl.trim() || DEFAULT_LOCAL_BASE_URL,
       localModel: localModel.trim() || DEFAULT_LOCAL_MODEL,
-      openRouterModel: openRouterModel.trim() || DEFAULT_OPENROUTER_MODEL,
       tasks: trimTasks(tasks),
     }),
-    [provider, localBaseUrl, localModel, openRouterModel, tasks],
+    [provider, localBaseUrl, localModel, tasks],
   );
 
   /** Point a task at a provider ("" for the default). Its model resets to that provider's usual one. */
@@ -114,7 +110,6 @@ export function useModelSettings({ onSaved }: { onSaved?: () => void }) {
     const next = current();
     setLocalBaseUrl(next.localBaseUrl);
     setLocalModel(next.localModel);
-    setOpenRouterModel(next.openRouterModel ?? DEFAULT_OPENROUTER_MODEL);
     setTasks(next.tasks ?? {});
     void saveModel(next);
   }, [current, saveModel]);
@@ -123,9 +118,11 @@ export function useModelSettings({ onSaved }: { onSaved?: () => void }) {
     setApiKeys((prev) => ({ ...prev, [id]: value }));
   }, []);
 
+  /** Saves the key as edited, or `value` when given ("" removes it). */
   const saveApiKey = useCallback(
-    async (id: HostedProviderId) => {
-      await window.harness.credentials.setProviderApiKey(id, apiKeys[id].trim());
+    async (id: HostedProviderId, value?: string) => {
+      if (value != null) setApiKeys((prev) => ({ ...prev, [id]: value }));
+      await window.harness.credentials.setProviderApiKey(id, (value ?? apiKeys[id]).trim());
       const status = await window.harness.credentials.getStatus();
       setKeyAvailable({ ...NO_STATUS, ...status.providerKeys });
       onSaved?.();
@@ -142,8 +139,6 @@ export function useModelSettings({ onSaved }: { onSaved?: () => void }) {
     localModel,
     setLocalModel,
     saveLocal,
-    openRouterModel,
-    setOpenRouterModel,
     tasks,
     setTaskProvider,
     setTaskModel,

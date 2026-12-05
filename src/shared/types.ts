@@ -5,7 +5,6 @@ import {
   DEFAULT_CHAT_PROVIDER,
   DEFAULT_LOCAL_BASE_URL,
   DEFAULT_LOCAL_MODEL,
-  DEFAULT_OPENROUTER_MODEL,
   type ChatProviderId,
   type ModelTaskSettings,
 } from "./chatProviders";
@@ -171,8 +170,6 @@ export interface Settings {
     localBaseUrl: string;
     /** Model name as the local server lists it, e.g. `qwen3:4b`. */
     localModel: string;
-    /** OpenRouter model slug, e.g. `openrouter/auto` or `anthropic/claude-opus-4.5`. */
-    openRouterModel?: string;
     /** Per-task provider and model; a task left out uses `provider` and its usual model. */
     tasks?: ModelTaskSettings;
   };
@@ -256,7 +253,6 @@ export const DEFAULT_SETTINGS: Settings = {
     provider: DEFAULT_CHAT_PROVIDER,
     localBaseUrl: DEFAULT_LOCAL_BASE_URL,
     localModel: DEFAULT_LOCAL_MODEL,
-    openRouterModel: DEFAULT_OPENROUTER_MODEL,
     tasks: {},
   },
   appearance: {

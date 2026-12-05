@@ -25,32 +25,12 @@ export function ModelPane({ model }: { model: ReturnType<typeof useModelSettings
         />
       </SettingsRow>
 
-      {missingKey && model.provider !== "openrouter" ? (
+      {missingKey ? (
         <SettingsPanelBlock>
           <SettingsNote>Add the {missingKey} key under Services.</SettingsNote>
         </SettingsPanelBlock>
       ) : null}
 
-      {model.provider === "openrouter" ? (
-        <SettingsPanelBlock>
-          <SettingsField label="Model" htmlFor="settings-openrouter-model">
-            <input
-              id="settings-openrouter-model"
-              type="text"
-              value={model.openRouterModel}
-              onChange={(e) => model.setOpenRouterModel(e.target.value)}
-              onBlur={model.saveLocal}
-              autoComplete="off"
-              spellCheck={false}
-            />
-          </SettingsField>
-          <SettingsNote>
-            The model slug from OpenRouter&apos;s list, for every task that doesn&apos;t name its own.
-            openrouter/auto picks one per request.
-            {missingKey ? ` Add the ${missingKey} key under Services.` : null}
-          </SettingsNote>
-        </SettingsPanelBlock>
-      ) : null}
       {model.provider === "local" ? (
         <SettingsPanelBlock>
           <div className="settings-field-grid">

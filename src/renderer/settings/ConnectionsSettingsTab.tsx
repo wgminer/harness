@@ -16,13 +16,17 @@ interface ProviderKeyRowProps {
   required?: boolean;
   /** A key comes from this environment variable while none is saved. */
   envKey?: string;
+  /** A key is saved or comes from the environment. Defaults to a non-empty value. */
+  connected?: boolean;
   value: string;
   onChange: (value: string) => void;
   onCommit: () => void;
+  /** Deletes the saved key. */
+  onRemove?: () => void;
   secretsLoaded: boolean;
 }
 
-/** One provider: its state, and the key field revealed on demand. */
+/** One provider: whether it is connected, and the key field revealed on demand. */
 function ProviderKeyRow({
   id,
   name,
@@ -30,37 +34,50 @@ function ProviderKeyRow({
   keyUrl,
   required = false,
   envKey,
+  connected,
   value,
   onChange,
   onCommit,
+  onRemove,
   secretsLoaded,
 }: ProviderKeyRowProps) {
   const [editing, setEditing] = useState(false);
   const hasKey = value.trim().length > 0;
   const fromEnv = !hasKey && envKey != null;
-  const open = editing || (secretsLoaded && required && !hasKey && !fromEnv);
+  const isConnected = connected ?? (hasKey || fromEnv);
+  const missing = required && !isConnected;
+  const open = editing || (secretsLoaded && missing);
 
   return (
     <>
       <SettingsRow
         label={name}
-        description={fromEnv ? `${description}. Using ${envKey}` : description}
+        description={fromEnv ? `${description}. Key from ${envKey}` : description}
         testId={`settings-provider-${id}`}
       >
-        {!secretsLoaded ? null : required && !hasKey && !fromEnv ? (
-          <SettingsPill tone="attention">Required</SettingsPill>
-        ) : (
-          <button
-            type="button"
-            className="btn btn-sm"
-            aria-expanded={open}
-            onClick={() => {
-              if (editing) onCommit();
-              setEditing((v) => !v);
-            }}
-          >
-            {editing ? "Done" : hasKey ? "Replace" : "Add key"}
-          </button>
+        {!secretsLoaded ? null : (
+          <>
+            {isConnected ? (
+              <SettingsPill tone="ok">Connected</SettingsPill>
+            ) : missing ? (
+              <SettingsPill tone="attention">Required</SettingsPill>
+            ) : (
+              <SettingsPill tone="idle">Not connected</SettingsPill>
+            )}
+            {missing ? null : (
+              <button
+                type="button"
+                className={`btn btn-sm${!isConnected && !editing ? " btn-primary" : ""}`}
+                aria-expanded={open}
+                onClick={() => {
+                  if (editing) onCommit();
+                  setEditing((v) => !v);
+                }}
+              >
+                {editing ? "Done" : hasKey ? "Change key" : "Add key"}
+              </button>
+            )}
+          </>
         )}
       </SettingsRow>
       {open ? (
@@ -74,11 +91,25 @@ function ProviderKeyRow({
             ariaLabel={`${name} API key`}
             placeholder="Paste a key"
           />
-          {keyUrl ? (
-            <a className="settings-row__desc" href={keyUrl} target="_blank" rel="noreferrer noopener">
-              Get a key
-            </a>
-          ) : null}
+          <div className="settings-key-actions">
+            {keyUrl ? (
+              <a className="settings-row__desc" href={keyUrl} target="_blank" rel="noreferrer noopener">
+                Get a key
+              </a>
+            ) : null}
+            {hasKey && onRemove ? (
+              <button
+                type="button"
+                className="btn btn-sm btn-ghost"
+                onClick={() => {
+                  onRemove();
+                  setEditing(false);
+                }}
+              >
+                Remove key
+              </button>
+            ) : null}
+          </div>
         </SettingsPanelBlock>
       ) : null}
     </>
@@ -118,9 +149,11 @@ export function ConnectionsSettingsTab({
             keyUrl={provider.apiKey.url}
             required={model.provider === provider.id}
             envKey={model.keyAvailable[provider.id] ? provider.apiKey.env : undefined}
+            connected={model.keyAvailable[provider.id]}
             value={model.apiKeys[provider.id]}
             onChange={(value) => model.setApiKey(provider.id, value)}
             onCommit={() => void model.saveApiKey(provider.id)}
+            onRemove={() => void model.saveApiKey(provider.id, "")}
             secretsLoaded={model.loaded}
           />
         ))}

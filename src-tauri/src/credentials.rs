@@ -13,7 +13,6 @@ pub const SERVICE: &str = "com.harness.credentials";
 
 pub const KEY_OPENAI_API_KEY: &str = "openai.apiKey";
 pub const KEY_ANTHROPIC_API_KEY: &str = "anthropic.apiKey";
-pub const KEY_OPENROUTER_API_KEY: &str = "openrouter.apiKey";
 pub const KEY_TAVILY_API_KEY: &str = "search.tavilyApiKey";
 pub const KEY_R2_SECRET_ACCESS_KEY: &str = "r2.secretAccessKey";
 pub const KEY_GOOGLE_API_KEY: &str = "google.apiKey";
@@ -27,7 +26,6 @@ pub const KEY_EXTERNAL_BUTTON_KEY: &str = "externalButton.encryptionKey";
 pub enum CredentialKey {
     OpenAiApiKey,
     AnthropicApiKey,
-    OpenRouterApiKey,
     TavilyApiKey,
     R2SecretAccessKey,
     GoogleApiKey,
@@ -43,7 +41,6 @@ impl CredentialKey {
         match self {
             Self::OpenAiApiKey => KEY_OPENAI_API_KEY,
             Self::AnthropicApiKey => KEY_ANTHROPIC_API_KEY,
-            Self::OpenRouterApiKey => KEY_OPENROUTER_API_KEY,
             Self::TavilyApiKey => KEY_TAVILY_API_KEY,
             Self::R2SecretAccessKey => KEY_R2_SECRET_ACCESS_KEY,
             Self::GoogleApiKey => KEY_GOOGLE_API_KEY,
@@ -59,7 +56,6 @@ impl CredentialKey {
         match key {
             KEY_OPENAI_API_KEY => Some(Self::OpenAiApiKey),
             KEY_ANTHROPIC_API_KEY => Some(Self::AnthropicApiKey),
-            KEY_OPENROUTER_API_KEY => Some(Self::OpenRouterApiKey),
             KEY_TAVILY_API_KEY => Some(Self::TavilyApiKey),
             KEY_R2_SECRET_ACCESS_KEY => Some(Self::R2SecretAccessKey),
             KEY_GOOGLE_API_KEY => Some(Self::GoogleApiKey),
@@ -144,7 +140,6 @@ fn migrate_keyring_to_file_once() {
         for key in [
             CredentialKey::OpenAiApiKey,
             CredentialKey::AnthropicApiKey,
-            CredentialKey::OpenRouterApiKey,
             CredentialKey::TavilyApiKey,
             CredentialKey::R2SecretAccessKey,
             CredentialKey::GoogleApiKey,

@@ -25,9 +25,8 @@ function fallbackProvider(task: ModelTaskDefinition, model: ModelSettings): Chat
   return providerById(model.keyAvailable.google || !model.keyAvailable.openai ? "google" : "openai");
 }
 
-/** The model a provider uses for a task when none is named; OpenRouter and Local use their own field. */
+/** The model a provider uses for a task when none is named; Local uses its own field. */
 function usualModel(provider: ChatProviderDefinition, task: ModelTaskDefinition, model: ModelSettings): string | null {
-  if (task.tier !== "image" && provider.id === "openrouter") return model.openRouterModel;
   if (task.tier !== "image" && provider.id === "local") return model.localModel;
   return defaultTaskModel(provider, task);
 }

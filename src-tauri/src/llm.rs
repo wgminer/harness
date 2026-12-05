@@ -36,8 +36,8 @@ const ANTHROPIC_BASE_URL: &str = "https://api.anthropic.com/v1/";
 fn genai_client(provider: &Provider, streaming_chat: bool, timeout: Duration) -> Result<Client, OpenAIError> {
     let adapter = match provider.kind {
         ProviderKind::OpenAi if streaming_chat => AdapterKind::OpenAIResp,
-        // Gemini and OpenRouter both serve OpenAI-compatible Chat Completions.
-        ProviderKind::OpenAi | ProviderKind::Google | ProviderKind::OpenRouter | ProviderKind::Local => {
+        // Gemini serves OpenAI-compatible Chat Completions.
+        ProviderKind::OpenAi | ProviderKind::Google | ProviderKind::Local => {
             AdapterKind::OpenAI
         }
         ProviderKind::Claude => AdapterKind::Anthropic,

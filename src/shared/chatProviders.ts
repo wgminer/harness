@@ -4,7 +4,7 @@
 
 import contract from "../../resources/contracts/chatProviders.json";
 
-export type ChatProviderId = "openai" | "claude" | "google" | "openrouter" | "local";
+export type ChatProviderId = "openai" | "claude" | "google" | "local";
 
 /** Providers that need an API key: every one but local. */
 export type HostedProviderId = Exclude<ChatProviderId, "local">;
@@ -27,7 +27,7 @@ export interface ChatProviderDefinition {
   apiKey?: ProviderApiKeySpec;
   chatModel: string;
   smallModel: string;
-  /** OpenAI-compatible endpoint: Ollama for local, the hosted one for Google and OpenRouter. */
+  /** OpenAI-compatible endpoint: Ollama for local, the hosted one for Google. */
   defaultBaseUrl?: string;
   /** Known model ids, offered as suggestions; any other id the provider takes works too. */
   models: string[];
@@ -90,8 +90,6 @@ const LOCAL = CHAT_PROVIDERS.find((p) => p.id === "local");
 export const DEFAULT_LOCAL_BASE_URL = LOCAL?.defaultBaseUrl ?? "";
 
 export const DEFAULT_LOCAL_MODEL = LOCAL?.chatModel ?? "";
-
-export const DEFAULT_OPENROUTER_MODEL = CHAT_PROVIDERS.find((p) => p.id === "openrouter")?.chatModel ?? "";
 
 export function normalizeChatProvider(raw: unknown): ChatProviderId {
   return CHAT_PROVIDERS.some((p) => p.id === raw) ? (raw as ChatProviderId) : DEFAULT_CHAT_PROVIDER;
