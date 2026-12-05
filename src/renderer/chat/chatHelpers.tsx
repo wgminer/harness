@@ -493,7 +493,7 @@ export function CopyButton({
       title={justCopied ? "Copied!" : "Copy"}
       aria-label={justCopied ? "Copied!" : "Copy message"}
     >
-      {justCopied ? <Check size={12} /> : <Copy size={12} />}
+      {justCopied ? <Check size={16} /> : <Copy size={16} />}
     </button>
   );
 }
@@ -521,7 +521,7 @@ export function SaveToNotesButton({
       title={justSaved ? "Open saved note" : "Save as note"}
       aria-label={justSaved ? "Open saved note" : "Save message as note"}
     >
-      {justSaved ? <Check size={12} /> : <StickyNote size={12} />}
+      {justSaved ? <Check size={16} /> : <StickyNote size={16} />}
     </button>
   );
 }
