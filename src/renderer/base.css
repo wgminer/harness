@@ -248,7 +248,7 @@
   --titlebar-traffic-light-size: 12px;
   --titlebar-toggle-size: 16px;
   --titlebar-toggle-gap: 16px;
-  --titlebar-controls-inset: 76px;
+  --titlebar-controls-inset: 73px;
   --sidebar-width: calc(var(--grid) * 70);
   --content-width: calc(var(--grid) * 150);
   --shell-pad-inline: var(--space-4);
