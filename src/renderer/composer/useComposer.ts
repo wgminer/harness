@@ -17,6 +17,15 @@ function loadText(): string {
   }
 }
 
+/** Replace the Composer's text, so the next time it opens it starts from `text`. */
+export function loadIntoComposer(text: string): void {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, text);
+  } catch {
+    // Storage full or blocked; the Composer keeps its old text.
+  }
+}
+
 export type ComposerStatus = "idle" | "loading" | "error";
 
 /**

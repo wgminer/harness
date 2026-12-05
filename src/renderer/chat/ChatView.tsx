@@ -54,6 +54,7 @@ interface ChatViewProps {
   /** Parent increments when the chat input should be focused. */
   focusChatInputNonce?: number;
   onOpenNotesView?: (noteId: string) => void;
+  onOpenInComposer?: (content: string) => void;
   onOpenConversation?: (conversationId: string) => void;
   onOpenImage?: (imageId: string) => void;
   /** Refresh the notes library after agent tools create/update/delete notes. */
@@ -87,6 +88,7 @@ export function ChatView({
   onChatActivityChange,
   focusChatInputNonce,
   onOpenNotesView,
+  onOpenInComposer,
   onOpenConversation,
   onOpenImage,
   onNotesChanged,
@@ -1017,6 +1019,7 @@ export function ChatView({
         savedNoteIds={savedNoteIds}
         onCopied={setCopiedId}
         onSaveToNotes={saveMessageToNotes}
+        onOpenInComposer={onOpenInComposer}
         streamingContent={streamingContent}
         polishHintAfterDictation={polishHintAfterDictation}
         llmActionsEnabled={openAIConfigured}

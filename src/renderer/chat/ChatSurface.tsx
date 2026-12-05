@@ -20,6 +20,7 @@ interface ChatSurfaceProps {
   savedNoteIds: Record<string, string>;
   onCopied: (id: string | null) => void;
   onSaveToNotes: (id: string, content: string, messageTimestamp?: number) => void | Promise<void>;
+  onOpenInComposer?: (content: string) => void;
   streamingContent: string;
   sending: boolean;
   polishHintAfterDictation: boolean;
@@ -71,6 +72,7 @@ export function ChatSurface({
   savedNoteIds,
   onCopied,
   onSaveToNotes,
+  onOpenInComposer,
   streamingContent,
   sending,
   polishHintAfterDictation,
@@ -159,6 +161,7 @@ export function ChatSurface({
             savedNoteIds={savedNoteIds}
             onCopied={onCopied}
             onSaveToNotes={onSaveToNotes}
+            onOpenInComposer={onOpenInComposer}
             streamingContent={streamingContent}
             sending={sending}
             polishHintAfterDictation={polishHintAfterDictation}

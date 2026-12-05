@@ -12,6 +12,7 @@ import { ImageCanvasView } from "./images/ImageCanvasView";
 import { Sidebar } from "./sidebar/Sidebar";
 import { DevChatView, DevDictationView, DevPlaceholderView } from "./dev/devPlayground";
 import { ComposerView } from "./composer/ComposerView";
+import { loadIntoComposer } from "./composer/useComposer";
 import { isTauriRuntime } from "./browser/isTauriRuntime";
 import { SetupNoticeModal } from "./setup/SetupNoticeModal";
 import { DictationPill } from "./recording/DictationPill";
@@ -361,6 +362,12 @@ export default function App() {
     setView(devView);
   }, []);
 
+  /** Load text into the Composer and switch to it, like Save as note does for notes. */
+  const openInComposer = useCallback((content: string) => {
+    loadIntoComposer(content.trim());
+    setView("dev-composer");
+  }, []);
+
   const chatTitlePending =
     view === "chat" &&
     activeChatConversation != null &&
@@ -489,6 +496,7 @@ export default function App() {
                   onOpenNotesView={(noteId) =>
                     openNoteInMain(noteId, { fromConversationId: conversationId })
                   }
+                  onOpenInComposer={isTauriRuntime() ? undefined : openInComposer}
                   onOpenConversation={openConversation}
                   chatInputDraft={chatInputDraft}
                   onChatInputDraftConsumed={() => setChatInputDraft(null)}

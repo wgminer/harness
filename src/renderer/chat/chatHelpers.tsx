@@ -5,7 +5,7 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
-import { Check, Copy, NotebookText, StickyNote } from "../ui/icons";
+import { Check, Copy, Diamond, NotebookText, StickyNote } from "../ui/icons";
 import ReactMarkdown, { defaultUrlTransform, type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeHighlight from "rehype-highlight";
@@ -522,6 +522,27 @@ export function SaveToNotesButton({
       aria-label={justSaved ? "Open saved note" : "Save message as note"}
     >
       {justSaved ? <Check size={18} strokeWidth={1.5} /> : <NotebookText size={18} strokeWidth={1.5} />}
+    </button>
+  );
+}
+
+export function OpenInComposerButton({
+  content,
+  onOpenInComposer,
+}: {
+  content: string;
+  onOpenInComposer: (content: string) => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="message-footer-icon-btn"
+      onClick={() => onOpenInComposer(content)}
+      disabled={!content.trim()}
+      title="Open in Composer"
+      aria-label="Open message in Composer"
+    >
+      <Diamond size={18} strokeWidth={1.5} />
     </button>
   );
 }
