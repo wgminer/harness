@@ -989,7 +989,6 @@ export function ChatView({
           <NewPromptCornerMeta />
           <div className="new-chat-center">
             <div className="new-chat-center-stack">
-              <NewPromptHeaderQuote />
               <div
                 ref={chatInputRef}
                 className="new-chat-input"
@@ -1000,6 +999,7 @@ export function ChatView({
               >
                 <ChatInput {...chatInputProps} />
               </div>
+              <NewPromptHeaderQuote />
             </div>
           </div>
         </div>

@@ -7,7 +7,7 @@ import {
 } from "../../shared/headerQuote";
 
 /**
- * Quote above the New prompt screen's chat input, set as an epigraph. Mounts only on an empty New prompt screen and
+ * Quote under the New prompt screen's chat input. Mounts only on an empty New prompt screen and
  * draws once per visit from the shuffle bag. Clicking it reveals the attribution
  * and note in place.
  */

@@ -25,7 +25,7 @@
   width: 100%;
 }
 
-/* New prompt screen: chat input a little above center with the quote over it, no chat header. */
+/* New prompt screen: chat input a little above center with the quote under it, no chat header. */
 .new-chat-pane {
   position: relative;
   flex: 1;
@@ -116,13 +116,13 @@
 }
 
 /*
- * Quote over the chat input, set as an epigraph. Anchored to the chat input's top
- * edge and out of flow, so quotes of any length (and the opened note) grow upward
- * and the chat input stays put.
+ * Quote under the chat input. Anchored to the chat input's bottom edge and out of
+ * flow, so quotes of any length (and the opened note) grow downward and the
+ * chat input stays put.
  */
 .new-chat-quote {
   position: absolute;
-  bottom: calc(100% + var(--space-6));
+  top: calc(100% + var(--space-5));
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -207,7 +207,7 @@ html[data-appearance="light"] .new-chat-quote__note {
   }
 }
 
-/* Too short to fit the quote over the chat input without clipping. */
+/* Too short to fit the quote under the chat input without clipping. */
 @media (max-height: 480px) {
   .new-chat-quote {
     display: none;
