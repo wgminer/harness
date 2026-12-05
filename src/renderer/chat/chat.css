@@ -1187,16 +1187,17 @@ html[data-appearance="light"] .tool-card-search-item__meta {
    - reply -> next turn: a wider gap, with the row tucked up under the text. */
 .message-block {
   position: relative;
+  --message-toolbar-size: var(--space-7);
 }
 
 .message-block.user {
-  --message-gap: var(--space-8);
-  --message-toolbar-bottom: calc((var(--message-gap) - var(--space-6)) / 2);
+  --message-gap: calc(var(--space-8) + var(--space-1));
+  --message-toolbar-bottom: calc((var(--message-gap) - var(--message-toolbar-size)) / 2);
 }
 
 .message-block.assistant {
-  --message-gap: var(--space-10);
-  --message-toolbar-bottom: calc(var(--message-gap) - var(--space-6) - var(--space-1));
+  --message-gap: calc(var(--space-10) + var(--space-1));
+  --message-toolbar-bottom: calc(var(--message-gap) - var(--message-toolbar-size) - var(--space-1));
 }
 
 .message-block.user,
@@ -1234,7 +1235,7 @@ html[data-appearance="light"] .tool-card-search-item__meta {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: var(--space-6);
+  min-height: var(--message-toolbar-size);
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--motion-duration-ui) var(--motion-ease-standard);
@@ -1304,14 +1305,14 @@ html[data-appearance="light"] .tool-card-search-item__meta {
 .message-block-footer-actions {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
   flex-shrink: 0;
 }
 
 .message-footer-icon-btn,
 .message-copy-btn {
-  width: var(--space-6);
-  height: var(--space-6);
+  width: var(--message-toolbar-size);
+  height: var(--message-toolbar-size);
   padding: 0;
   display: inline-flex;
   align-items: center;
