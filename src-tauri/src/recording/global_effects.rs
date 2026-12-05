@@ -12,7 +12,6 @@ use crate::recording::external_button::ExternalButton;
 use crate::recording::dictation_index;
 use crate::env_util::is_harness_e2e;
 use crate::recording::global_capture::{NativeCapture, TARGET_SAMPLE_RATE};
-use crate::recording::cursor_stream::CursorStream;
 use crate::recording::speech_service::LiveTranscript;
 use crate::recording::global_session::GlobalRecordingEffect;
 use crate::memory::{append_message, create_conversation, AppendMessageMeta};
@@ -187,11 +186,11 @@ fn keep_cancelled_take(runtime: &Arc<GlobalRecordingRuntime>, cap: NativeCapture
     });
 }
 
-async fn recording_flag(runtime: &GlobalRecordingRuntime, key: &str) -> bool {
+async fn bring_to_front_setting(runtime: &GlobalRecordingRuntime) -> bool {
     let settings = get_settings(&runtime.app_state.write_chains).await;
     settings
         .get("recording")
-        .and_then(|v| v.get(key))
+        .and_then(|v| v.get("bringToFrontOnBackgroundDictation"))
         .and_then(|v| v.as_bool())
         .unwrap_or(false)
 }
@@ -204,21 +203,6 @@ async fn deliver_unfocused(
     paste_target_pid: Option<i32>,
 ) -> Result<(String, PasteTarget), String> {
     // Save before pasting so a blocked paste (no Accessibility) never loses the transcript.
-    let conversation_id = save_unfocused(app, app_state, text, recording_path).await?;
-    let mut paste_timer = crate::dictation_timing::StepTimer::start("Paste", "");
-    let target = paste_text_impl(app, text, paste_target_pid).await?;
-    paste_timer.set_detail(target.label());
-    paste_timer.ok();
-    Ok((conversation_id, target))
-}
-
-/// Keep an unfocused take as its own conversation.
-async fn save_unfocused(
-    app: &AppHandle,
-    app_state: &crate::state::AppState,
-    text: &str,
-    recording_path: Option<&Path>,
-) -> Result<String, String> {
     let conversation_id = create_conversation(app_state)
         .await
         .map_err(|e| e.to_string())?;
@@ -242,7 +226,11 @@ async fn save_unfocused(
     if let Some(path) = recording_path {
         let _ = dictation_index::link(&conversation_id, path);
     }
-    Ok(conversation_id)
+    let mut paste_timer = crate::dictation_timing::StepTimer::start("Paste", "");
+    let target = paste_text_impl(app, text, paste_target_pid).await?;
+    paste_timer.set_detail(target.label());
+    paste_timer.ok();
+    Ok((conversation_id, target))
 }
 
 /// Run stop/transcribe pipeline; `existing_path` skips re-saving when retrying.
@@ -253,95 +241,16 @@ pub async fn run_stop_pipeline_from_path(
     was_focused: bool,
     wav: Vec<u8>,
     live: Option<LiveTranscript>,
-    cursor: Option<CursorStream>,
     existing_path: Option<PathBuf>,
     paste_target_pid: Option<i32>,
     clarify: bool,
 ) {
     let audio_ms = crate::dictation_timing::wav_duration_ms(&wav);
-    if let Some(cursor) = cursor {
-        crate::dictation_timing::track(
-            audio_ms,
-            cursor_pipeline(app, runtime, wav, live, cursor, existing_path),
-        )
-        .await;
-        return;
-    }
     crate::dictation_timing::track(
         audio_ms,
         stop_pipeline(app, runtime, was_focused, wav, live, existing_path, paste_target_pid, clarify),
     )
     .await;
-}
-
-/// Prototype stop path for a take typed at the cursor: reconcile what was typed
-/// with the raw transcript. No cleanup pass, since rewriting typed text would
-/// mean erasing it; no paste, since the text is already there.
-async fn cursor_pipeline(
-    app: AppHandle,
-    runtime: Arc<GlobalRecordingRuntime>,
-    wav: Vec<u8>,
-    live: Option<LiveTranscript>,
-    cursor: CursorStream,
-    existing_path: Option<PathBuf>,
-) {
-    *runtime.transcribing.lock().await = true;
-    register_escape_cancel(&app, &runtime);
-    set_tray_state(&app, &runtime, TrayIconState::Processing).await;
-
-    let recording_path = match existing_path {
-        Some(path) => Some(path),
-        None => save_wav(&wav).await,
-    };
-    if let Some(ref path) = recording_path {
-        runtime.remember_recording(path.clone());
-    }
-
-    let (cancel_tx, mut cancel_rx) = tokio::sync::watch::channel(false);
-    *runtime.transcription_cancel.lock().await = Some(cancel_tx);
-    let result = crate::recording::speech::transcribe_take(&wav, live, &mut cancel_rx).await;
-    *runtime.transcription_cancel.lock().await = None;
-    let still_running = *runtime.transcribing.lock().await;
-
-    match result.map(|t| t.trim().to_string()) {
-        Ok(text) if still_running && !text.is_empty() => {
-            let timer = crate::dictation_timing::StepTimer::start("Type at cursor", "");
-            cursor.finish(text.clone()).await;
-            timer.ok();
-            crate::recording::word_count::add_words_dictated(&text);
-            runtime.remember_transcript(text.clone());
-            match save_unfocused(&app, &runtime.app_state, &text, recording_path.as_deref()).await {
-                Ok(conversation_id) => {
-                    chime::play(Chime::Done);
-                    ExternalButton::show_success(&app);
-                    let _ = app.emit(
-                        "global-transcript-delivered",
-                        serde_json::json!({ "conversationId": conversation_id }),
-                    );
-                }
-                Err(err) => emit_recording_error(&app, &err, recording_path.as_deref()),
-            }
-        }
-        Ok(_) if !still_running => cursor.abort(),
-        Ok(_) => {
-            cursor.abort();
-            emit_recording_error(&app, "No speech was detected in the recording.", recording_path.as_deref());
-        }
-        Err(err) => {
-            cursor.abort();
-            if is_transcription_cancelled(&err) {
-                if still_running {
-                    emit_recording_cancelled(&app);
-                }
-            } else {
-                emit_recording_error(&app, &err, recording_path.as_deref());
-            }
-        }
-    }
-
-    *runtime.transcribing.lock().await = false;
-    unregister_escape(&app, &runtime);
-    set_tray_state(&app, &runtime, TrayIconState::Ready).await;
 }
 
 async fn stop_pipeline(
@@ -493,26 +402,13 @@ pub async fn run_recording_effects(
 
                 match capture_result {
                     Ok(()) => {
+                        let source = runtime.capture.lock().unwrap().as_ref().map(|c| c.live_source());
+                        if let Some((samples, rate)) = source {
+                            *runtime.live.lock().unwrap() = Some(LiveTranscript::start(samples, rate));
+                        }
                         // Snapshot now — bring-to-front / tray clicks must not flip the paste path.
                         let focused = is_main_window_focused(app);
                         *runtime.started_focused.lock().await = focused;
-                        // Typing at the cursor rules out bringing Harness forward: the keys would land here.
-                        let type_at_cursor =
-                            cfg!(target_os = "macos") && !focused && recording_flag(runtime, "typeAtCursor").await;
-                        let bring_to_front = !focused
-                            && !type_at_cursor
-                            && recording_flag(runtime, "bringToFrontOnBackgroundDictation").await;
-                        let partials = if type_at_cursor {
-                            let (cursor, tx) = CursorStream::start();
-                            *runtime.cursor.lock().unwrap() = Some(cursor);
-                            Some(tx)
-                        } else {
-                            None
-                        };
-                        let source = runtime.capture.lock().unwrap().as_ref().map(|c| c.live_source());
-                        if let Some((samples, rate)) = source {
-                            *runtime.live.lock().unwrap() = Some(LiveTranscript::start(samples, rate, partials));
-                        }
                         #[cfg(target_os = "macos")]
                         {
                             *runtime.paste_target_pid.lock().await = if focused {
@@ -530,7 +426,7 @@ pub async fn run_recording_effects(
                             focused,
                             *runtime.paste_target_pid.lock().await
                         );
-                        if bring_to_front {
+                        if !focused && bring_to_front_setting(runtime).await {
                             show_and_focus_main(app);
                         }
                         register_escape_cancel(app, runtime);
@@ -567,7 +463,6 @@ pub async fn run_recording_effects(
                 }
 
                 let live = runtime.live.lock().unwrap().take();
-                let cursor = runtime.cursor.lock().unwrap().take();
                 let wav_result = if is_harness_e2e() {
                     Ok(Vec::new())
                 } else {
@@ -588,7 +483,6 @@ pub async fn run_recording_effects(
                                 was_focused,
                                 wav,
                                 live,
-                                cursor,
                                 None,
                                 paste_target_pid,
                                 clarify,
@@ -600,9 +494,6 @@ pub async fn run_recording_effects(
                         if let Some(live) = live {
                             live.cancel();
                         }
-                        if let Some(cursor) = cursor {
-                            cursor.abort();
-                        }
                         unregister_escape(app, runtime);
                         emit_recording_error(app, &err, None);
                         set_tray_state(app, runtime, TrayIconState::Ready).await;
@@ -613,9 +504,6 @@ pub async fn run_recording_effects(
                 unregister_escape(app, runtime);
                 if let Some(live) = runtime.live.lock().unwrap().take() {
                     live.cancel();
-                }
-                if let Some(cursor) = runtime.cursor.lock().unwrap().take() {
-                    cursor.abort();
                 }
                 let cancelled = runtime.capture.lock().unwrap().take();
                 if let Some(cap) = cancelled {

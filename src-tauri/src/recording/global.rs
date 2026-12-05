@@ -53,8 +53,6 @@ pub struct GlobalRecordingRuntime {
     pub(crate) capture: StdMutex<Option<NativeCapture>>,
     /// Transcribes the current take while it records.
     pub(crate) live: StdMutex<Option<LiveTranscript>>,
-    /// Prototype: types the current take at the cursor as it's spoken.
-    pub(crate) cursor: StdMutex<Option<crate::recording::cursor_stream::CursorStream>>,
     /// Focus at *start* (not stop). Stop-time focus is wrong after bring-to-front.
     pub(crate) started_focused: Mutex<bool>,
     /// Frontmost foreign app when an unfocused take began — paste target after transcribe.
@@ -88,7 +86,6 @@ impl GlobalRecordingRuntime {
             transcription_cancel: Mutex::new(None),
             capture: StdMutex::new(None),
             live: StdMutex::new(None),
-            cursor: StdMutex::new(None),
             started_focused: Mutex::new(true),
             paste_target_pid: Mutex::new(None),
             last_recording: StdMutex::new(None),
@@ -444,7 +441,7 @@ async fn retry_recording(
         .await
         .map_err(|e| format!("Could not read recording: {e}"))?;
     tauri::async_runtime::spawn(async move {
-        run_stop_pipeline_from_path(app, runtime, focused, wav, None, None, Some(path), paste_target_pid, false)
+        run_stop_pipeline_from_path(app, runtime, focused, wav, None, Some(path), paste_target_pid, false)
             .await;
     });
     Ok(())

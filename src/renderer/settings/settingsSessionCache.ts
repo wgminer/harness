@@ -26,7 +26,6 @@ export type NonSecretSettingsHydration = {
   autoSend: boolean;
   globalFnHotkey: boolean;
   bringToFrontOnBackgroundDictation: boolean;
-  typeAtCursor: boolean;
   openToComposeOnLaunch: boolean;
   selectionImageLookup: boolean;
   cleanupEnabled: boolean;
@@ -125,7 +124,6 @@ export function nonSecretHydrationFromSettings(S: Settings): NonSecretSettingsHy
     bringToFrontOnBackgroundDictation:
       S.recording?.bringToFrontOnBackgroundDictation ??
       D.recording!.bringToFrontOnBackgroundDictation,
-    typeAtCursor: S.recording?.typeAtCursor ?? D.recording!.typeAtCursor,
     openToComposeOnLaunch:
       S.chat?.openToComposeOnLaunch ??
       (S.chat as { composeFirst?: boolean } | undefined)?.composeFirst ??

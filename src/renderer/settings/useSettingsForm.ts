@@ -40,7 +40,6 @@ type PersistedFormState = {
   autoSend: boolean;
   globalFnHotkey: boolean;
   bringToFrontOnBackgroundDictation: boolean;
-  typeAtCursor: boolean;
   openToComposeOnLaunch: boolean;
   selectionImageLookup: boolean;
   cleanupEnabled: boolean;
@@ -114,9 +113,6 @@ export function useSettingsForm({
     initialNonSecret?.bringToFrontOnBackgroundDictation ??
       D.recording!.bringToFrontOnBackgroundDictation,
   );
-  const [typeAtCursor, setTypeAtCursor] = useState(
-    initialNonSecret?.typeAtCursor ?? D.recording!.typeAtCursor,
-  );
   const [openToComposeOnLaunch, setOpenToComposeOnLaunch] = useState(
     initialNonSecret?.openToComposeOnLaunch ?? D.chat!.openToComposeOnLaunch,
   );
@@ -175,7 +171,6 @@ export function useSettingsForm({
       autoSend,
       globalFnHotkey,
       bringToFrontOnBackgroundDictation,
-      typeAtCursor,
       openToComposeOnLaunch,
       selectionImageLookup,
       cleanupEnabled,
@@ -199,7 +194,6 @@ export function useSettingsForm({
       autoSend,
       globalFnHotkey,
       bringToFrontOnBackgroundDictation,
-      typeAtCursor,
       openToComposeOnLaunch,
       selectionImageLookup,
       cleanupEnabled,
@@ -259,7 +253,6 @@ export function useSettingsForm({
         autoSend: nonSecret.autoSend,
         globalFnHotkey: nonSecret.globalFnHotkey,
         bringToFrontOnBackgroundDictation: nonSecret.bringToFrontOnBackgroundDictation,
-        typeAtCursor: nonSecret.typeAtCursor,
         openToComposeOnLaunch: nonSecret.openToComposeOnLaunch,
         selectionImageLookup: nonSecret.selectionImageLookup,
         cleanupEnabled: nonSecret.cleanupEnabled,
@@ -285,7 +278,6 @@ export function useSettingsForm({
       setAutoSend(hydrated.autoSend);
       setGlobalFnHotkey(hydrated.globalFnHotkey);
       setBringToFrontOnBackgroundDictation(hydrated.bringToFrontOnBackgroundDictation);
-      setTypeAtCursor(hydrated.typeAtCursor);
       setOpenToComposeOnLaunch(hydrated.openToComposeOnLaunch);
       setSelectionImageLookup(hydrated.selectionImageLookup);
       setCleanupEnabled(hydrated.cleanupEnabled);
@@ -426,7 +418,6 @@ export function useSettingsForm({
           autoSend: next.autoSend,
           globalFnHotkey: next.globalFnHotkey,
           bringToFrontOnBackgroundDictation: next.bringToFrontOnBackgroundDictation,
-          typeAtCursor: next.typeAtCursor,
         },
         chat: {
           openToComposeOnLaunch: next.openToComposeOnLaunch,
@@ -541,7 +532,6 @@ export function useSettingsForm({
     autoSend,
     globalFnHotkey,
     bringToFrontOnBackgroundDictation,
-    typeAtCursor,
     openToComposeOnLaunch,
     selectionImageLookup,
     cleanupEnabled,
@@ -587,7 +577,6 @@ export function useSettingsForm({
     autoSend, setAutoSend,
     globalFnHotkey, setGlobalFnHotkey,
     bringToFrontOnBackgroundDictation, setBringToFrontOnBackgroundDictation,
-    typeAtCursor, setTypeAtCursor,
     openToComposeOnLaunch, setOpenToComposeOnLaunch,
     selectionImageLookup, setSelectionImageLookup,
     accent, setAccent,

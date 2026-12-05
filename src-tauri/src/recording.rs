@@ -1,6 +1,5 @@
 pub mod chime;
 pub mod clarify;
-pub mod cursor_stream;
 pub mod dictation_index;
 pub mod external_button;
 pub mod external_trigger;
