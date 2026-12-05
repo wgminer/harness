@@ -1310,8 +1310,8 @@ html[data-appearance="light"] .tool-card-search-item__meta {
 
 .message-footer-icon-btn,
 .message-copy-btn {
-  width: var(--space-7);
-  height: var(--space-7);
+  width: var(--space-6);
+  height: var(--space-6);
   padding: 0;
   display: inline-flex;
   align-items: center;
