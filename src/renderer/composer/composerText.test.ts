@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countComposerWords, spanForSelection, stepPreview, wordRangeAt } from "./composerText";
+import { countComposerWords, diffWords, spanForSelection, stepPreview, wordRangeAt } from "./composerText";
 
 describe("wordRangeAt", () => {
   const doc = "We can't ship it -- not yet.";
@@ -57,5 +57,25 @@ describe("countComposerWords", () => {
   it("counts words and ignores extra whitespace", () => {
     expect(countComposerWords("  two   words ")).toBe(2);
     expect(countComposerWords("   ")).toBe(0);
+  });
+});
+
+describe("diffWords", () => {
+  it("marks cut and added words and keeps the rest", () => {
+    const parts = diffWords("we should basically move it", "we should move it now");
+    expect(parts).toEqual([
+      { kind: "same", text: "we should " },
+      { kind: "del", text: "basically " },
+      { kind: "same", text: "move it" },
+      { kind: "ins", text: " now" },
+    ]);
+  });
+
+  it("rebuilds both texts from its parts", () => {
+    const before = "Hey, so I think we should move the review.";
+    const after = "Let's move the review to Thursday.";
+    const parts = diffWords(before, after);
+    expect(parts.filter((p) => p.kind !== "ins").map((p) => p.text).join("")).toBe(before);
+    expect(parts.filter((p) => p.kind !== "del").map((p) => p.text).join("")).toBe(after);
   });
 });

@@ -14,7 +14,7 @@ import { emitBrowserEvent, onBrowserEvent } from "./browserEvents";
 import { browserContextPreview, browserSystemPromptPreview } from "./browserPrompt";
 import { createBrowserStore, type BrowserSecrets } from "./browserStore";
 import type { HostedProviderId } from "../../shared/chatProviders";
-import { demoAlternatives, demoTighten } from "./browserRefine";
+import { demoAlternatives, demoClarifyVersion, demoTighten, demoTightenVersion } from "./browserRefine";
 
 const WEB_UNSUPPORTED = "This action is desktop-only. The browser shell keeps chat, notes, and settings in localStorage.";
 const externalButtonStub: ExternalButtonStatus = {
@@ -290,7 +290,8 @@ export function createBrowserAdapter(): HarnessAPI {
               { text: demoTighten(selectedText), label: "OpenAI" },
               { text: demoTighten(selectedText).replace(/\bvery\b\s*/gi, ""), label: "Claude" },
             ]
-          : [{ text: demoTighten(selectedText) }],
+          : demoTightenVersion(selectedText),
+      clarify: async ({ selectedText }) => demoClarifyVersion(selectedText),
       print: async () => ({ success: false }),
       openSticky: async () => {
         throw new Error(WEB_UNSUPPORTED);

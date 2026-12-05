@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { NoteRefineOption } from "../../shared/writing";
 import { spanForSelection, stepPreview, type RefineRange } from "./composerText";
+import { useComposerRewrite } from "./useComposerRewrite";
 
 const STORAGE_KEY = "harness.composer.dev.v1";
 
@@ -18,16 +19,10 @@ function loadText(): string {
 
 export type ComposerStatus = "idle" | "loading" | "error";
 
-export interface ComposerTighten {
-  status: ComposerStatus;
-  /** The shorter version, once it arrives. */
-  text: string | null;
-  error: string | null;
-}
-
 /**
  * State for the Composer: the text, the span open in the wheel, its options
- * and the one being tried, and a Tighten suggestion for the whole text.
+ * and the one being tried, plus whole-text rewrites and versions
+ * (`useComposerRewrite`).
  * Edits go through the textarea's own insertText so native undo covers them.
  */
 export function useComposer() {
@@ -40,7 +35,6 @@ export function useComposer() {
   const [error, setError] = useState<string | null>(null);
   /** -1 shows the original words; 0..n-1 tries that option in place. */
   const [preview, setPreview] = useState(-1);
-  const [tighten, setTighten] = useState<ComposerTighten>({ status: "idle", text: null, error: null });
   const cache = useRef(new Map<string, NoteRefineOption[]>());
   const requestId = useRef(0);
 
@@ -110,6 +104,8 @@ export function useComposer() {
   const replaceRange = useCallback((start: number, end: number, replacement: string) => {
     const area = areaRef.current;
     if (!area) return;
+    // Previews make the textarea read-only; insertText needs it writable.
+    area.readOnly = false;
     area.focus();
     area.setSelectionRange(start, end);
     const inserted = document.execCommand("insertText", false, replacement);
@@ -120,14 +116,25 @@ export function useComposer() {
     requestAnimationFrame(() => area.setSelectionRange(caret, caret));
   }, []);
 
+  const replaceAll = useCallback(
+    (next: string) => replaceRange(0, areaRef.current?.value.length ?? 0, next),
+    [replaceRange],
+  );
+
+  const rewrite = useComposerRewrite(text, replaceAll);
+  const { recordVersion, dismissRewrite } = rewrite;
+
   const commit = useCallback(
     (index: number) => {
       if (!span) return;
       const option = options[index];
       close();
-      if (option) replaceRange(span.start, span.end, option.text);
+      if (!option) return;
+      const next = text.slice(0, span.start) + option.text + text.slice(span.end);
+      recordVersion(text, next, `${span.text} \u2192 ${option.text}`);
+      replaceRange(span.start, span.end, option.text);
     },
-    [close, options, replaceRange, span],
+    [close, options, recordVersion, replaceRange, span, text],
   );
 
   const step = useCallback(
@@ -142,31 +149,10 @@ export function useComposer() {
     (next: string) => {
       setText(next);
       if (span) close();
-      setTighten((t) => (t.status === "idle" && t.text == null ? t : { status: "idle", text: null, error: null }));
+      dismissRewrite();
     },
-    [close, span],
+    [close, dismissRewrite, span],
   );
-
-  const runTighten = useCallback(async () => {
-    if (!text.trim()) return;
-    close();
-    setTighten({ status: "loading", text: null, error: null });
-    try {
-      const [first] = await notesApi.tighten({ selectedText: text, beforeText: "", afterText: "" });
-      setTighten({ status: "idle", text: first?.text ?? null, error: first ? null : "No shorter version came back." });
-    } catch (e) {
-      setTighten({ status: "error", text: null, error: e instanceof Error ? e.message : String(e) });
-    }
-  }, [close, notesApi, text]);
-
-  const applyTightened = useCallback(() => {
-    if (tighten.text == null) return;
-    const next = tighten.text;
-    setTighten({ status: "idle", text: null, error: null });
-    replaceRange(0, text.length, next);
-  }, [replaceRange, text.length, tighten.text]);
-
-  const dismissTighten = useCallback(() => setTighten({ status: "idle", text: null, error: null }), []);
 
   return {
     areaRef,
@@ -176,7 +162,6 @@ export function useComposer() {
     status,
     error,
     preview,
-    tighten,
     open,
     openAtSelection,
     close,
@@ -184,8 +169,6 @@ export function useComposer() {
     step,
     resetPreview,
     onTextChange,
-    runTighten,
-    applyTightened,
-    dismissTighten,
+    ...rewrite,
   };
 }

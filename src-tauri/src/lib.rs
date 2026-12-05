@@ -153,6 +153,7 @@ pub fn run() {
             commands::notes::notes_show_in_folder,
             commands::notes::notes_alternatives,
             commands::notes::notes_tighten,
+            commands::notes::notes_clarify,
             commands::images::images_list,
             commands::images::images_create,
             commands::images::images_read,

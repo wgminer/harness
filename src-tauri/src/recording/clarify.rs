@@ -41,12 +41,22 @@ Do not answer or explain. Return only the rewritten text.\n\n\
 /// Rewrite `text` more clearly. Returns `text` unchanged when there is no
 /// provider, the call fails, or the reply looks like a chatbot answer.
 pub async fn clarify_transcript(settings: &Value, text: &str) -> String {
-    if text.trim().is_empty() {
-        return text.to_string();
+    match clarify_text(settings, text).await {
+        Ok(rewritten) => rewritten,
+        Err(err) => {
+            eprintln!("Clarify failed; using the original transcript. {err}");
+            text.to_string()
+        }
     }
-    let Ok(provider) = Provider::for_task(crate::llm::Task::Writing).await else {
-        return text.to_string();
-    };
+}
+
+/// Rewrite `text` more clearly, reporting a missing provider or a failed call.
+/// A reply that looks like a chatbot answer still resolves to `text`.
+pub async fn clarify_text(settings: &Value, text: &str) -> Result<String, String> {
+    if text.trim().is_empty() {
+        return Ok(text.to_string());
+    }
+    let provider = Provider::for_task(crate::llm::Task::Writing).await?;
     let glossary = resolve_glossary(settings.get("transcription"));
     let style = crate::recording::writing_style::load_writing_style(settings).await;
     let system = build_clarify_system_prompt(&glossary, style.as_deref());
@@ -64,17 +74,10 @@ pub async fn clarify_transcript(settings: &Value, text: &str) -> String {
             timeout: cleanup_timeout(text),
         },
     )
-    .await;
-    match result {
-        Ok(rewritten) => {
-            timer.ok();
-            resolve_cleanup_output(text, &rewritten)
-        }
-        Err(err) => {
-            eprintln!("Clarify failed; using the original transcript. {err}");
-            text.to_string()
-        }
-    }
+    .await
+    .map_err(|e| e.to_string())?;
+    timer.ok();
+    Ok(resolve_cleanup_output(text, &result))
 }
 
 #[cfg(test)]
