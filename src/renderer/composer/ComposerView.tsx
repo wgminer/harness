@@ -1,15 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { countComposerWords } from "./composerText";
-import {
-  DiffText,
-  loadPreviewStyle,
-  PreviewStyleJig,
-  RewriteBar,
-  savePreviewStyle,
-  shownCandidate,
-  VersionStrip,
-  type RewritePreviewStyle,
-} from "./ComposerRewrite";
+import { RewriteBar, shownCandidate, VersionStrip } from "./ComposerRewrite";
 import { Flap } from "./Flap";
 import { useComposer } from "./useComposer";
 import "./composer.css";
@@ -26,19 +17,17 @@ interface WheelPos {
  * selection. Select a word or phrase (or press Esc on one) and a wheel of
  * alternatives opens on it, set in the same type; up and down try each one in
  * place, Enter keeps it, Esc puts the words back. ⌥T and ⌥C rewrite the whole
- * text (Tighten, Clarify) as a preview; ⌥[ and ⌥] roll through saved versions.
+ * text (Shorten, Clarify) in place, as a preview; hold ⌥ to see the original; ⌥[ and ⌥] roll through saved versions.
  */
 export function ComposerView() {
   const c = useComposer();
   const surfaceRef = useRef<HTMLDivElement>(null);
   const [wheelPos, setWheelPos] = useState<WheelPos | null>(null);
-  const [previewStyle, setPreviewStyle] = useState<RewritePreviewStyle>(loadPreviewStyle);
-  /** Holding ⌥ during an in-place preview shows the original. */
+  /** Holding ⌥ during a preview shows the original. */
   const [peeking, setPeeking] = useState(false);
   const candidate = shownCandidate(c.rewrite);
   /** The rewrite is drawn in the text itself, which is read-only until it is used or reverted. */
-  const previewInText = c.rewrite != null && candidate != null && (previewStyle === "diff" || previewStyle === "inplace");
-  const sideBySide = c.rewrite != null && previewStyle === "side";
+  const previewInText = c.rewrite != null && candidate != null;
   const tried = c.span && c.preview >= 0 ? c.options[c.preview] : null;
 
   useLayoutEffect(() => {
@@ -66,7 +55,7 @@ export function ComposerView() {
   }, [c.span]);
 
   useEffect(() => {
-    if (!c.rewrite || previewStyle !== "inplace") {
+    if (!c.rewrite) {
       setPeeking(false);
       return;
     }
@@ -85,13 +74,7 @@ export function ComposerView() {
       window.removeEventListener("keyup", up);
       window.removeEventListener("blur", blur);
     };
-  }, [c.rewrite, previewStyle]);
-
-  const changePreviewStyle = (style: RewritePreviewStyle) => {
-    setPreviewStyle(style);
-    savePreviewStyle(style);
-    c.areaRef.current?.focus();
-  };
+  }, [c.rewrite]);
 
   const startRewrite = (kind: "tighten" | "clarify") => {
     c.close();
@@ -181,16 +164,13 @@ export function ComposerView() {
 
   let mirror;
   if (previewInText && c.rewrite && candidate != null) {
-    mirror =
-      previewStyle === "diff" ? (
-        <DiffText before={c.rewrite.source} after={candidate} />
-      ) : peeking ? (
-        <span className="composer-peek">{c.rewrite.source}</span>
-      ) : (
-        <span key={candidate} className="composer-inplace">
-          {candidate}
-        </span>
-      );
+    mirror = peeking ? (
+      <span className="composer-peek">{c.rewrite.source}</span>
+    ) : (
+      <span key={candidate} className="composer-inplace">
+        {candidate}
+      </span>
+    );
   } else {
     mirror = (
       <>
@@ -208,7 +188,7 @@ export function ComposerView() {
   return (
     <div className="workspace-page composer-page" data-testid="composer">
       <div className="composer-scroll">
-        <div className={["composer-column", sideBySide ? "composer-column--side" : ""].filter(Boolean).join(" ")}>
+        <div className="composer-column">
           <div className="composer-stage">
             <div
               ref={surfaceRef}
@@ -290,59 +270,45 @@ export function ComposerView() {
                 </div>
               ) : null}
             </div>
-            {sideBySide && c.rewrite ? (
-              <div
-                className={["composer-side", candidate == null ? "composer-side--waiting" : ""].filter(Boolean).join(" ")}
-                aria-label="New version"
-              >
-                <span key={candidate ?? "waiting"} className="composer-inplace">
-                  {candidate ?? c.rewrite.source}
-                </span>
-              </div>
-            ) : null}
           </div>
 
-          <div className="composer-below">
-            {c.rewrite ? (
-              <RewriteBar
-                rewrite={c.rewrite}
-                onCycle={c.cycleCandidate}
-                onRegenerate={c.regenerate}
-                onRevert={c.dismissRewrite}
-                onUse={c.applyRewrite}
-              />
-            ) : null}
-            {c.rewrite && previewStyle === "below" && candidate != null ? (
-              <p key={candidate} className="composer-suggestion__text composer-inplace">
-                {candidate}
-              </p>
-            ) : null}
-            <div className="composer-footer">
-              <VersionStrip versions={c.versions} versionAt={c.versionAt} onGo={c.goToVersion} />
-              <span className="composer-count">
-                {words} word{words === 1 ? "" : "s"}
-              </span>
-              <button
-                type="button"
-                className="btn btn-compact btn-ghost"
-                onClick={() => startRewrite("clarify")}
-                disabled={!c.text.trim()}
-              >
-                Clarify <kbd className="composer-kbd">⌥C</kbd>
-              </button>
-              <button
-                type="button"
-                className="btn btn-compact btn-ghost"
-                onClick={() => startRewrite("tighten")}
-                disabled={!c.text.trim()}
-              >
-                Tighten <kbd className="composer-kbd">⌥T</kbd>
-              </button>
-            </div>
-          </div>
+          <div className="composer-below" />
         </div>
       </div>
-      <PreviewStyleJig value={previewStyle} onChange={changePreviewStyle} />
+      <aside className="composer-rail" aria-label="Composer tools">
+        {c.rewrite ? (
+          <RewriteBar
+            rewrite={c.rewrite}
+            onCycle={c.cycleCandidate}
+            onRegenerate={c.regenerate}
+            onRevert={c.dismissRewrite}
+            onUse={c.applyRewrite}
+          />
+        ) : (
+          <div className="composer-rail__row">
+            <button
+              type="button"
+              className="btn btn-compact btn-ghost"
+              onClick={() => startRewrite("clarify")}
+              disabled={!c.text.trim()}
+            >
+              Clarify
+            </button>
+            <button
+              type="button"
+              className="btn btn-compact btn-ghost"
+              onClick={() => startRewrite("tighten")}
+              disabled={!c.text.trim()}
+            >
+              Shorten
+            </button>
+          </div>
+        )}
+        <VersionStrip versions={c.versions} versionAt={c.versionAt} onGo={c.goToVersion} />
+        <span className="composer-count">
+          {words} word{words === 1 ? "" : "s"}
+        </span>
+      </aside>
     </div>
   );
 }

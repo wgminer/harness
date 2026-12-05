@@ -3,9 +3,9 @@ import type { NoteRefineInput, NoteRefineOption } from "../../shared/writing";
 
 export type RewriteKind = "tighten" | "clarify";
 
-export const REWRITE_LABELS: Record<RewriteKind, { verb: string; done: string; busy: string }> = {
-  tighten: { verb: "Tighten", done: "Tightened", busy: "Tightening" },
-  clarify: { verb: "Clarify", done: "Clarified", busy: "Clarifying" },
+export const REWRITE_LABELS: Record<RewriteKind, { verb: string; done: string }> = {
+  tighten: { verb: "Shorten", done: "Shortened" },
+  clarify: { verb: "Clarify", done: "Clarified" },
 };
 
 /** A whole-text rewrite being previewed: every version asked for so far, and the one showing. */
@@ -26,7 +26,7 @@ export interface ComposerVersion {
 }
 
 /**
- * Whole-text rewrites (Tighten, Clarify) with regenerate, and a version history
+ * Whole-text rewrites (Shorten, Clarify) with regenerate, and a version history
  * the user can step back and forth through. A version is saved for every
  * applied change; typing in between is saved as "Edited" before the next one,
  * so stepping back never loses words.

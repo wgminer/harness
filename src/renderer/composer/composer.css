@@ -4,6 +4,7 @@
  * identically, so they share every type and box property below.
  */
 .composer-page {
+  position: relative;
   display: flex;
   flex-direction: column;
   flex: 1;
@@ -20,8 +21,8 @@
 
 /*
  * Centered like a single-message dictation: equal flexible space above the text
- * and below it. The footer and the Tighten suggestion live in the lower space,
- * so the text stays put when they change.
+ * and below it. The controls sit in the rail at the top right, so the length
+ * of the text never pushes them around.
  */
 .composer-column {
   flex: 1 0 auto;
@@ -220,61 +221,32 @@
   }
 }
 
-.composer-footer {
+/* Controls float at the top right, like the Notes toolbar. */
+.composer-rail {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+  max-width: 280px;
+}
+
+.composer-rail__row {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  margin-top: var(--space-6);
+  gap: var(--space-1);
 }
 
 .composer-count {
-  flex: 1;
   font-size: var(--font-size-caption);
   color: var(--fg-muted);
   font-variant-numeric: tabular-nums;
 }
 
-.composer-kbd {
-  margin-left: var(--space-1);
-  font-family: inherit;
-  font-size: var(--font-size-caption);
-  color: var(--fg-faint);
-}
-
 /* ---- rewrite previews --------------------------------------------------- */
-
-/* Side by side: the column widens and the stage splits into original | new. */
-.composer-column--side {
-  width: min(1120px, 100%);
-}
-
-.composer-column--side .composer-stage {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-10);
-  align-items: start;
-}
-
-.composer-column--side .composer-surface {
-  color: var(--fg-muted);
-}
-
-.composer-side {
-  font-family: var(--font-family);
-  font-size: 22px;
-  line-height: 1.5;
-  color: var(--fg);
-  white-space: pre-wrap;
-  overflow-wrap: break-word;
-  padding-left: var(--space-10);
-  border-left: 1px solid var(--border-light);
-  margin-left: calc(-1 * var(--space-10));
-}
-
-.composer-side--waiting {
-  color: var(--fg-faint);
-  animation: composer-pulse 1.2s ease-in-out infinite;
-}
 
 /* The text is the preview: no caret, no selection, until it is used or reverted. */
 .composer-surface--previewing .composer-area {
@@ -288,20 +260,6 @@
 
 .composer-surface--waiting .composer-mirror {
   animation: composer-pulse 1.2s ease-in-out infinite;
-}
-
-.composer-diff--del {
-  color: var(--fg-faint);
-  text-decoration: line-through;
-  text-decoration-color: var(--fg-muted);
-}
-
-.composer-diff--ins {
-  color: var(--accent-readable);
-  background: var(--accent-tint);
-  border-radius: var(--radius-xs);
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
 }
 
 /* Each new version fades in, so cycling and regenerating read as a change. */
@@ -319,28 +277,12 @@
   color: var(--fg-muted);
 }
 
-.composer-suggestion__text {
-  margin: var(--space-5) 0 0;
-  padding-top: var(--space-5);
-  border-top: 1px solid var(--border-light);
-  font-size: 18px;
-  line-height: 1.5;
-  color: var(--fg);
-  white-space: pre-wrap;
-}
-
 .composer-rewrite-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
-  margin-top: var(--space-6);
-}
-
-.composer-rewrite-bar__title {
-  flex: 1;
-  font-size: var(--font-size-ui);
-  color: var(--fg);
+  justify-content: flex-end;
+  gap: var(--space-1);
 }
 
 .composer-rewrite-bar__error {
@@ -429,88 +371,11 @@
   color: var(--fg-muted);
 }
 
-/* ---- design jig: a small tag mid right edge ------------------------------ */
-
-.composer-page {
-  position: relative;
-}
-
-.composer-jig {
-  position: absolute;
-  right: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 3;
-  display: flex;
-  flex-direction: row-reverse;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.composer-jig__tag {
-  writing-mode: vertical-rl;
-  padding: var(--space-3) var(--space-1);
-  border: 1px solid var(--border-input);
-  border-right: 0;
-  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
-  background: var(--bg-elevated);
-  color: var(--fg-muted);
-  font: inherit;
-  font-size: var(--font-size-caption);
-  cursor: pointer;
-}
-
-.composer-jig__tag:hover,
-.composer-jig.is-open .composer-jig__tag {
-  color: var(--fg);
-}
-
-.composer-jig__list {
-  list-style: none;
-  margin: 0;
-  padding: var(--space-1);
-  width: 220px;
-  border: 1px solid var(--border-input);
-  border-radius: var(--radius-md);
-  background: var(--bg-elevated);
-  box-shadow: 0 var(--space-2) var(--space-6) var(--shadow-drop);
-}
-
-.composer-jig__option {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  width: 100%;
-  padding: var(--space-2);
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  text-align: left;
-  font: inherit;
-  cursor: pointer;
-}
-
-.composer-jig__option:hover,
-.composer-jig__option.is-current {
-  background: var(--overlay-subtle);
-}
-
-.composer-jig__option-label {
-  font-size: var(--font-size-ui);
-  color: var(--fg);
-}
-
-.composer-jig__option-hint {
-  font-size: var(--font-size-caption);
-  color: var(--fg-muted);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .composer-wheel,
   .composer-run,
   .composer-flap__face,
   .composer-inplace,
-  .composer-side--waiting,
   .composer-surface--waiting .composer-mirror {
     transition: none;
     animation: none;
