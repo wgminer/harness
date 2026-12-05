@@ -166,7 +166,8 @@ html[data-appearance="light"] .new-chat-quote__note {
   font-size: var(--font-size-ui);
   line-height: 1.5;
   color: var(--fg-muted);
-  text-wrap: pretty;
+  /* Even line lengths when a quote wraps; bindQuoteWords() handles orphans. */
+  text-wrap: balance;
 }
 
 /* Attribution and note, revealed on click, set apart from the quote. */

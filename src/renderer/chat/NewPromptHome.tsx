@@ -5,6 +5,7 @@ import {
   nextHomeHeaderQuote,
   type HomeHeaderQuote,
 } from "../../shared/headerQuote";
+import { bindQuoteWords } from "./quoteWrap";
 
 /**
  * Quote under the New prompt screen's chat input. Mounts only on an empty New prompt screen and
@@ -25,7 +26,7 @@ export function NewPromptHeaderQuote() {
       disabled={!hasDetail}
       onClick={() => setNoteOpen((open) => !open)}
     >
-      <span className="new-chat-quote__text">{quote.full}</span>
+      <span className="new-chat-quote__text">{bindQuoteWords(quote.full)}</span>
       {noteOpen && hasDetail ? (
         <span className="new-chat-quote__detail">
           {attribution ? <span className="new-chat-quote__attr">{attribution}</span> : null}
