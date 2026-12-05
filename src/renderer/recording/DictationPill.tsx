@@ -16,7 +16,7 @@ interface DictationPillProps {
 
 /**
  * Floating controls for a take whose own surface is not on screen: the user moved
- * to another view mid-take, or it is an Fn take with no composer to show it.
+ * to another view mid-take, or it is an Fn take with no chat input to show it.
  * Never blocks the app underneath.
  */
 export function DictationPill({ currentLanding }: DictationPillProps) {

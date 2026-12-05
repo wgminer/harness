@@ -220,7 +220,7 @@ export function VoiceSettingsTab({
             {
               targetId: SECTION.deliver,
               label: "Deliver",
-              value: autoSend ? "Auto-send" : "Composer",
+              value: autoSend ? "Auto-send" : "Chat input",
             },
           ]}
         />
@@ -246,7 +246,7 @@ export function VoiceSettingsTab({
               ) : null}
             </>
           ) : (
-            <SettingsRow label="Mic button" description="In the composer, click the mic to start and stop." />
+            <SettingsRow label="Mic button" description="In the chat input, click the mic to start and stop." />
           )}
         </SettingsPane>
 
@@ -373,7 +373,7 @@ export function VoiceSettingsTab({
             id="autoSendToggle"
             testId="settings-auto-send"
             label="Send after dictation"
-            description="When off, the text stays in the composer so you can edit it."
+            description="When off, the text stays in the chat input so you can edit it."
             checked={autoSend}
             onChange={(e) => setAutoSend(e.target.checked)}
           />

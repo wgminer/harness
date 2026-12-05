@@ -8,17 +8,17 @@ import {
 } from "./icons";
 import { useState } from "react";
 import { AttachmentCard } from "../chat/AttachmentCard";
-import { ChatComposer } from "../chat/ChatComposer";
+import { ChatInput } from "../chat/ChatInput";
 import { DictationControls } from "../recording/DictationControls";
 import { StreamingAssistantContent } from "../chat/StreamingAssistantContent";
 import { MessageContent, Section } from "./storyHelpers";
 
-function ComposerIdle() {
+function ChatInputIdle() {
   const [input, setInput] = useState("");
   const [attachedAudioName, setAttachedAudioName] = useState<string | null>(null);
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
   return (
-    <ChatComposer
+    <ChatInput
       input={input}
       onInputChange={setInput}
       onSend={() => {}}
@@ -47,11 +47,11 @@ function ComposerIdle() {
   );
 }
 
-function ComposerRecording() {
+function ChatInputRecording() {
   return (
-    <div className="chat-composer-inner" style={{ maxWidth: 640 }}>
-      <div className="chat-composer-row">
-        <textarea className="chat-input" rows={1} disabled placeholder="Recording…" />
+    <div className="chat-input-inner" style={{ maxWidth: 640 }}>
+      <div className="chat-input-row">
+        <textarea className="chat-input-field" rows={1} disabled placeholder="Recording…" />
         <div className="input-actions">
           <div className="input-actions-spacer" />
           <DictationControls
@@ -68,11 +68,11 @@ function ComposerRecording() {
   );
 }
 
-function ComposerProcessing() {
+function ChatInputProcessing() {
   return (
-    <div className="chat-composer-inner" style={{ maxWidth: 640 }}>
-      <div className="chat-composer-row">
-        <textarea className="chat-input" rows={1} disabled />
+    <div className="chat-input-inner" style={{ maxWidth: 640 }}>
+      <div className="chat-input-row">
+        <textarea className="chat-input-field" rows={1} disabled />
         <div className="input-actions">
           <div className="input-actions-spacer" />
           <DictationControls
@@ -88,11 +88,11 @@ function ComposerProcessing() {
   );
 }
 
-function ComposerSending() {
+function ChatInputSending() {
   return (
-    <div className="chat-composer-inner" style={{ maxWidth: 640 }}>
-      <div className="chat-composer-row">
-        <textarea className="chat-input" rows={1} defaultValue="Summarize the notes above" />
+    <div className="chat-input-inner" style={{ maxWidth: 640 }}>
+      <div className="chat-input-row">
+        <textarea className="chat-input-field" rows={1} defaultValue="Summarize the notes above" />
         <div className="input-actions">
           <div className="input-actions-spacer" />
           <button type="button" className="btn chat-pane-btn input-actions-stop">
@@ -107,20 +107,20 @@ function ComposerSending() {
 function ChatGallery() {
   return (
     <div>
-      <Section title="Composer · idle" stack>
-        <ComposerIdle />
+      <Section title="Chat input · idle" stack>
+        <ChatInputIdle />
       </Section>
 
-      <Section title="Composer · recording" stack>
-        <ComposerRecording />
+      <Section title="Chat input · recording" stack>
+        <ChatInputRecording />
       </Section>
 
-      <Section title="Composer · processing" stack>
-        <ComposerProcessing />
+      <Section title="Chat input · processing" stack>
+        <ChatInputProcessing />
       </Section>
 
-      <Section title="Composer · sending" stack>
-        <ComposerSending />
+      <Section title="Chat input · sending" stack>
+        <ChatInputSending />
       </Section>
 
       <Section title="Attachment strip" stack>

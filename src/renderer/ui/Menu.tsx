@@ -203,7 +203,7 @@ export function Menu({
     const list = items();
     const index = list.indexOf(document.activeElement as HTMLElement);
     const focusAt = (i: number) => list[(i + list.length) % list.length]?.focus({ preventScroll: true });
-    // Portaled content still bubbles through React ancestors (e.g. the composer's Shift+Tab), so
+    // Portaled content still bubbles through React ancestors (e.g. the chat input's Shift+Tab), so
     // keys the menu handles stop here; everything else (app shortcuts) passes through.
     const handled = () => {
       e.preventDefault();

@@ -1,25 +1,25 @@
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import {
-  COMPOSER_RIM_PATTERNS,
-  COMPOSER_RIM_COLORS,
-  COMPOSER_RIM_RANGES,
-  COMPOSER_RIM_WHEN,
-  DEFAULT_COMPOSER_RIM,
-  composerRimCssSnippet,
-  composerRimStyle,
-  readComposerRimSettings,
-  writeComposerRimSettings,
-  type ComposerRimColor,
-  type ComposerRimPattern,
-  type ComposerRimSettings,
-  type ComposerRimWhen,
-} from "./composerRim";
-import "./composerRim.css";
-import "./composerRimJig.css";
+  INPUT_RIM_PATTERNS,
+  INPUT_RIM_COLORS,
+  INPUT_RIM_RANGES,
+  INPUT_RIM_WHEN,
+  DEFAULT_INPUT_RIM,
+  inputRimCssSnippet,
+  inputRimStyle,
+  readInputRimSettings,
+  writeInputRimSettings,
+  type InputRimColor,
+  type InputRimPattern,
+  type InputRimSettings,
+  type InputRimWhen,
+} from "./inputRim";
+import "./inputRim.css";
+import "./inputRimJig.css";
 
 /** Flip to false once a look is picked and baked into the defaults. */
-export const COMPOSER_RIM_JIG_ENABLED = true;
+export const INPUT_RIM_JIG_ENABLED = true;
 
 const PANEL_OPEN_KEY = "harness.composer-rim.jig-open";
 
@@ -31,14 +31,14 @@ function readPanelOpen(): boolean {
   }
 }
 
-/** Rim settings for the compose-mode composer, plus host props to spread on it. */
-export function useComposerRim() {
-  const [settings, setSettings] = useState<ComposerRimSettings>(() =>
-    COMPOSER_RIM_JIG_ENABLED ? readComposerRimSettings() : { ...DEFAULT_COMPOSER_RIM },
+/** Rim settings for the New prompt chat input, plus host props to spread on it. */
+export function useInputRim() {
+  const [settings, setSettings] = useState<InputRimSettings>(() =>
+    INPUT_RIM_JIG_ENABLED ? readInputRimSettings() : { ...DEFAULT_INPUT_RIM },
   );
 
   useEffect(() => {
-    if (COMPOSER_RIM_JIG_ENABLED) writeComposerRimSettings(settings);
+    if (INPUT_RIM_JIG_ENABLED) writeInputRimSettings(settings);
   }, [settings]);
 
   return {
@@ -48,17 +48,17 @@ export function useComposerRim() {
       "data-rim": settings.pattern,
       "data-rim-when": settings.when,
       "data-rim-color": settings.color,
-      style: composerRimStyle(settings),
+      style: inputRimStyle(settings),
     },
   };
 }
 
-export function ComposerRimJig({
+export function InputRimJig({
   settings,
   onChange,
 }: {
-  settings: ComposerRimSettings;
-  onChange: (next: ComposerRimSettings) => void;
+  settings: InputRimSettings;
+  onChange: (next: InputRimSettings) => void;
 }) {
   const [open, setOpen] = useState(readPanelOpen);
   const [copied, setCopied] = useState(false);
@@ -72,13 +72,13 @@ export function ComposerRimJig({
   }, [open]);
 
   const patch = useCallback(
-    (partial: Partial<ComposerRimSettings>) => onChange({ ...settings, ...partial }),
+    (partial: Partial<InputRimSettings>) => onChange({ ...settings, ...partial }),
     [onChange, settings],
   );
 
   const copyCss = useCallback(async () => {
     try {
-      await navigator.clipboard.writeText(composerRimCssSnippet(settings));
+      await navigator.clipboard.writeText(inputRimCssSnippet(settings));
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1200);
     } catch {
@@ -86,7 +86,7 @@ export function ComposerRimJig({
     }
   }, [settings]);
 
-  if (!COMPOSER_RIM_JIG_ENABLED) return null;
+  if (!INPUT_RIM_JIG_ENABLED) return null;
 
   if (!open) {
     return createPortal(
@@ -98,23 +98,23 @@ export function ComposerRimJig({
   }
 
   return createPortal(
-    <aside className="rim-jig" aria-label="Composer rim jig">
+    <aside className="rim-jig" aria-label="Chat input rim jig">
       <header className="rim-jig__header">
-        <h2 className="rim-jig__title">Composer rim</h2>
+        <h2 className="rim-jig__title">Chat input rim</h2>
         <button type="button" className="rim-jig__link" onClick={() => setOpen(false)}>
           Hide
         </button>
       </header>
 
       <div className="rim-jig__chips" role="radiogroup" aria-label="Pattern">
-        {COMPOSER_RIM_PATTERNS.map((pattern) => (
+        {INPUT_RIM_PATTERNS.map((pattern) => (
           <button
             key={pattern}
             type="button"
             role="radio"
             aria-checked={settings.pattern === pattern}
             className={`rim-jig__chip${settings.pattern === pattern ? " rim-jig__chip--on" : ""}`}
-            onClick={() => patch({ pattern: pattern as ComposerRimPattern })}
+            onClick={() => patch({ pattern: pattern as InputRimPattern })}
           >
             {pattern === "off" ? "No effect" : pattern}
           </button>
@@ -125,9 +125,9 @@ export function ComposerRimJig({
         <span className="rim-jig__label">Show</span>
         <select
           value={settings.when}
-          onChange={(e) => patch({ when: e.target.value as ComposerRimWhen })}
+          onChange={(e) => patch({ when: e.target.value as InputRimWhen })}
         >
-          {COMPOSER_RIM_WHEN.map((when) => (
+          {INPUT_RIM_WHEN.map((when) => (
             <option key={when} value={when}>
               {when === "always" ? "Always" : when === "idle" ? "Until focused" : "While focused"}
             </option>
@@ -139,9 +139,9 @@ export function ComposerRimJig({
         <span className="rim-jig__label">Color</span>
         <select
           value={settings.color}
-          onChange={(e) => patch({ color: e.target.value as ComposerRimColor })}
+          onChange={(e) => patch({ color: e.target.value as InputRimColor })}
         >
-          {COMPOSER_RIM_COLORS.map((color) => (
+          {INPUT_RIM_COLORS.map((color) => (
             <option key={color} value={color}>
               {color === "accent" ? "App accent" : "Custom"}
             </option>
@@ -150,7 +150,7 @@ export function ComposerRimJig({
       </label>
 
       <div className="rim-jig__sliders">
-        {COMPOSER_RIM_RANGES.filter((range) => !range.customOnly || settings.color === "custom").map((range) => (
+        {INPUT_RIM_RANGES.filter((range) => !range.customOnly || settings.color === "custom").map((range) => (
           <label key={range.key} className="rim-jig__row">
             <span className="rim-jig__label">{range.label}</span>
             <input
@@ -160,7 +160,7 @@ export function ComposerRimJig({
               step={range.step}
               value={settings[range.key]}
               onChange={(e) => patch({ [range.key]: Number(e.target.value) })}
-              onDoubleClick={() => patch({ [range.key]: DEFAULT_COMPOSER_RIM[range.key] })}
+              onDoubleClick={() => patch({ [range.key]: DEFAULT_INPUT_RIM[range.key] })}
             />
             <span className="rim-jig__value">
               {settings[range.key]}
@@ -171,7 +171,7 @@ export function ComposerRimJig({
       </div>
 
       <footer className="rim-jig__footer">
-        <button type="button" className="rim-jig__link" onClick={() => onChange({ ...DEFAULT_COMPOSER_RIM })}>
+        <button type="button" className="rim-jig__link" onClick={() => onChange({ ...DEFAULT_INPUT_RIM })}>
           Reset
         </button>
         <button type="button" className="rim-jig__link" onClick={() => void copyCss()}>

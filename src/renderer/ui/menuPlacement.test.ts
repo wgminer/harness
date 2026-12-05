@@ -6,7 +6,7 @@ const viewport = { width: 1200, height: 800 };
 const gap = 8;
 
 describe("placeMenu", () => {
-  it("opens below a vertically centered composer, right-aligned", () => {
+  it("opens below a vertically centered chat input, right-aligned", () => {
     const anchor = { top: 360, bottom: 396, left: 784, right: 820 };
     const pos = placeMenu(anchor, menu, viewport, "bottom-end", gap);
     expect(pos.side).toBe("bottom");
@@ -14,7 +14,7 @@ describe("placeMenu", () => {
     expect(pos.left).toBe(anchor.right - menu.width);
   });
 
-  it("flips above a bottom-docked composer", () => {
+  it("flips above a bottom-docked chat input", () => {
     const anchor = { top: 748, bottom: 784, left: 784, right: 820 };
     const pos = placeMenu(anchor, menu, viewport, "bottom-end", gap);
     expect(pos.side).toBe("top");

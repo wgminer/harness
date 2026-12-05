@@ -28,7 +28,7 @@ struct ConversationListView: View {
     let onSelect: (String) -> Void
 
     @State private var createError: String?
-    @State private var showComposeSheet = false
+    @State private var showNewPromptSheet = false
     @State private var searchQuery = ""
     @State private var visibleLimit = ConversationListWindow.pageSize
     @State private var conversationToRename: ConversationListItem?
@@ -71,7 +71,7 @@ struct ConversationListView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
-                    showComposeSheet = true
+                    showNewPromptSheet = true
                 } label: {
                     Image(systemName: "square.and.pencil")
                         .foregroundStyle(HarnessPalette.textMuted)
@@ -102,9 +102,9 @@ struct ConversationListView: View {
                 conversationToRename = nil
             }
         }
-        .sheet(isPresented: $showComposeSheet) {
-            ComposeChatView(app: app) { conversationId in
-                showComposeSheet = false
+        .sheet(isPresented: $showNewPromptSheet) {
+            NewPromptView(app: app) { conversationId in
+                showNewPromptSheet = false
                 onSelect(conversationId)
             }
         }

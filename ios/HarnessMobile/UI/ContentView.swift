@@ -68,7 +68,7 @@ struct ContentView: View {
         }
     }
 
-    /// Captures, chats, tasks, and settings; a thread's composer mic records in its own sheet.
+    /// Captures, chats, tasks, and settings; a thread's chat input mic records in its own sheet.
     private var listSheet: some View {
         NavigationStack {
             // Equatable isolation: chatRouter route changes must not rebuild the list.

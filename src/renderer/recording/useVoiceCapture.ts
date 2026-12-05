@@ -30,7 +30,7 @@ export interface UseVoiceCaptureOptions {
 }
 
 /**
- * Voice chrome for one surface (chat composer, writing-surface toolbar). The take
+ * Voice chrome for one surface (chat input, writing-surface toolbar). The take
  * itself lives in `dictationTake`, so it survives this surface unmounting.
  */
 export function useVoiceCapture({ onTranscript, landing }: UseVoiceCaptureOptions) {

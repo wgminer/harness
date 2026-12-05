@@ -19,7 +19,7 @@ const DESKTOP = { width: 1200, height: 750 };
 /** Whole windows at laptop-ish 4:3, so text wraps the way it does on a real screen. */
 const WINDOW = { width: 1040, height: 780 };
 
-const composeHome: Partial<UiSession> = { view: "chat", conversationId: null };
+const newPromptHome: Partial<UiSession> = { view: "chat", conversationId: null };
 
 const openLibrary = (d: DemoRuntime) => d.click({ label: "Show sidebar" }, { instant: true });
 
@@ -96,7 +96,7 @@ export const DEMO_SCENES: DemoScene[] = [
     kind: "clip",
     viewport: DESKTOP,
     desktop: { mail: MAIL, terminal: { cwd: "~/projects/harness", branch: "main" } },
-    session: composeHome,
+    session: newPromptHome,
     run: async (d) => {
       d.suggest("Breakdown");
       d.reply({ text: AGENT_BREAKDOWN, thinkMs: 1300 });
@@ -134,11 +134,11 @@ export const DEMO_SCENES: DemoScene[] = [
   },
   {
     // One whole take: Fn, a long stretch of talking, Fn again, transcription, and the
-    // cleaned-up text in the composer.
+    // cleaned-up text in the chat input.
     id: "dictation",
     kind: "clip",
     viewport: WINDOW,
-    session: composeHome,
+    session: newPromptHome,
     run: async (d) => {
       // A focused take sends itself, so give it an answer and the loop closes.
       d.reply({ text: DICTATION_REPLY, thinkMs: 900 });

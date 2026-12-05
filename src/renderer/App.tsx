@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { ChatView } from "./chat/ChatView";
-import type { ComposerDraft } from "./chat/useChatComposer";
+import type { ChatInputDraft } from "./chat/useChatInput";
 import { ChatLayoutDebugHost } from "./layoutDebug/ChatLayoutDebugHost";
 import { AppTitlebar } from "./AppTitlebar";
 import { SidebarTitlebarActions, TitlebarSettingsButton } from "./sidebar/SidebarTitlebarActions";
@@ -40,11 +40,11 @@ export default function App() {
   const [searchOpen, setSearchOpen] = useState(false);
   const viewRef = useRef(view);
   useEffect(() => { viewRef.current = view; }, [view]);
-  /** Incremented when the chat composer should be focused. */
-  const [focusComposerNonce, setFocusComposerNonce] = useState(0);
+  /** Incremented when the chat input should be focused. */
+  const [focusChatInputNonce, setFocusChatInputNonce] = useState(0);
   /** Incremented when the window title is clicked to open conversation details. */
   const [openTitleModalNonce, setOpenTitleModalNonce] = useState(0);
-  /** True while the open chat is waiting on / streaming from the chat model (not composer voice). */
+  /** True while the open chat is waiting on / streaming from the chat model (not chat input voice). */
   const [activeChatProcessing, setActiveChatProcessing] = useState(false);
   const [uiSessionReady, setUiSessionReady] = useState(false);
   const [settingsInitialTab, setSettingsInitialTab] = useState<SettingsTabId | undefined>();
@@ -55,7 +55,7 @@ export default function App() {
   const [pendingHotkeyText, setPendingHotkeyText] = useState<string | null>(null);
   /** When true, hotkey text is always pre-filled (never auto-sent). Used for global recording while the app was unfocused. */
   const [pendingHotkeyDraftOnly, setPendingHotkeyDraftOnly] = useState(false);
-  const [composerDraft, setComposerDraft] = useState<ComposerDraft | null>(null);
+  const [chatInputDraft, setChatInputDraft] = useState<ChatInputDraft | null>(null);
   const [pendingNoteHotkeyText, setPendingNoteHotkeyText] = useState<string | null>(null);
 
   const layout = useLayoutOptions();
@@ -139,7 +139,7 @@ export default function App() {
     openImageInMain(id);
   }, [consumeArrival, openImageInMain]);
 
-  /** Restore the last view (or open to compose) from the persisted UI session. */
+  /** Restore the last view (or open to New prompt) from the persisted UI session. */
   const loadConversations = useCallback(async () => {
     const [list, session, settings] = await Promise.all([
       window.harness.memory.listConversations(),
@@ -220,13 +220,13 @@ export default function App() {
   }, [refreshLibraryAfterSync, refreshSetupState]);
   useBackgroundSync(handleSyncChanged);
 
-  /** Initial window focus should land in the chat composer, not a sidebar control. */
+  /** Initial window focus should land in the chat input, not a sidebar control. */
   useEffect(() => {
-    setFocusComposerNonce((n) => n + 1);
+    setFocusChatInputNonce((n) => n + 1);
   }, []);
 
   /**
-   * Refocus the chat composer when the app window regains focus, unless the
+   * Refocus the chat input when the app window regains focus, unless the
    * user was last typing in some other field (note editor, settings, a modal).
    */
   useEffect(() => {
@@ -236,9 +236,9 @@ export default function App() {
       const editingElsewhere =
         active != null &&
         active !== document.body &&
-        !active.classList.contains("chat-input") &&
+        !active.classList.contains("chat-input-field") &&
         (active.isContentEditable || active.matches("input, textarea, select"));
-      if (!editingElsewhere) setFocusComposerNonce((n) => n + 1);
+      if (!editingElsewhere) setFocusChatInputNonce((n) => n + 1);
     };
     window.addEventListener("focus", onWindowFocus);
     return () => window.removeEventListener("focus", onWindowFocus);
@@ -262,7 +262,7 @@ export default function App() {
 
   /**
    * Continue the most recent chat linked to the note (or start one) with the
-   * note linked in the composer. A selection rides along as a note excerpt card.
+   * note linked in the chat input. A selection rides along as a note excerpt card.
    */
   const discussNote = useCallback(
     (note: { id: string; title: string }, quote?: string) => {
@@ -274,7 +274,7 @@ export default function App() {
       setView("chat");
       const title = note.title.trim() || "Untitled note";
       const excerpt = quote?.trim();
-      setComposerDraft(
+      setChatInputDraft(
         excerpt
           ? { text: "", noteExcerpt: { note: { id: note.id, title }, text: excerpt }, nonce: Date.now() }
           : { text: `[${title.replace(/[[\]]/g, "")}](/n/${note.id}) `, nonce: Date.now() },
@@ -286,7 +286,7 @@ export default function App() {
   const createNew = useCallback(() => {
     setConversationId(null);
     setView("chat");
-    setFocusComposerNonce((n) => n + 1);
+    setFocusChatInputNonce((n) => n + 1);
   }, [setConversationId]);
 
   useEffect(() => {
@@ -323,7 +323,7 @@ export default function App() {
       setGlobalHotkeyError: hotkey.setError,
       setView,
       setConversationId,
-      setFocusComposerNonce,
+      setFocusChatInputNonce,
       setPendingHotkeyText,
       setPendingHotkeyDraftOnly,
       setPendingNoteHotkeyText,
@@ -481,13 +481,13 @@ export default function App() {
                     setPendingHotkeyDraftOnly(false);
                   }}
                   onChatActivityChange={setActiveChatProcessing}
-                  focusComposerNonce={focusComposerNonce}
+                  focusChatInputNonce={focusChatInputNonce}
                   onOpenNotesView={(noteId) =>
                     openNoteInMain(noteId, { fromConversationId: conversationId })
                   }
                   onOpenConversation={openConversation}
-                  composerDraft={composerDraft}
-                  onComposerDraftConsumed={() => setComposerDraft(null)}
+                  chatInputDraft={chatInputDraft}
+                  onChatInputDraftConsumed={() => setChatInputDraft(null)}
                   onOpenImage={(imageId) => openImageInMain(imageId)}
                   onNotesChanged={() => {
                     void loadNotesList();

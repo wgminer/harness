@@ -1,5 +1,5 @@
 /**
- * Non-audio composer attachments. Text-like files are read in the renderer and
+ * Non-audio chat input attachments. Text-like files are read in the renderer and
  * staged as named text blocks (same wire format as large pastes); anything that
  * is not valid UTF-8 text is rejected.
  */

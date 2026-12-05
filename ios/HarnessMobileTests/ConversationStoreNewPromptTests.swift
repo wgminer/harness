@@ -2,7 +2,7 @@ import XCTest
 @testable import HarnessMobile
 
 @MainActor
-final class ConversationStoreComposeTests: XCTestCase {
+final class ConversationStoreNewPromptTests: XCTestCase {
     private var tempDir: URL!
 
     override func setUp() async throws {

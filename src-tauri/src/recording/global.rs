@@ -425,7 +425,7 @@ pub async fn recording_signal_frontend_ready(
     Ok(())
 }
 
-/// Re-run transcription on a saved wav. `focused` lands in the composer; otherwise
+/// Re-run transcription on a saved wav. `focused` lands in the chat input; otherwise
 /// the transcript pastes back into `paste_target_pid`.
 async fn retry_recording(
     app: AppHandle,
@@ -477,7 +477,7 @@ fn copy_last_transcript(app: &AppHandle) {
     }
 }
 
-/// Tray retry: deliver wherever the user is now (composer if Harness is focused,
+/// Tray retry: deliver wherever the user is now (chat input if Harness is focused,
 /// else paste into the frontmost app).
 async fn retry_last_recording(app: &AppHandle) {
     let Some(runtime) = app.try_state::<Arc<GlobalRecordingRuntime>>() else {
@@ -518,7 +518,7 @@ pub async fn recording_cancel_global_transcription(
     Ok(())
 }
 
-/// Cancel active global recording or in-flight transcription (composer Cancel / Escape).
+/// Cancel active global recording or in-flight transcription (chat input Cancel / Escape).
 #[tauri::command(rename_all = "camelCase")]
 pub async fn recording_cancel_global_session(
     app: AppHandle,
@@ -528,7 +528,7 @@ pub async fn recording_cancel_global_session(
     Ok(())
 }
 
-/// Stop an active global recording (composer checkmark while Fn is mirrored).
+/// Stop an active global recording (chat input checkmark while Fn is mirrored).
 #[tauri::command(rename_all = "camelCase")]
 pub async fn recording_stop_global_recording(
     app: AppHandle,

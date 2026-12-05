@@ -36,15 +36,15 @@ struct ChatThreadView: View {
     @State private var lastLiveEdgeFollowAt = Date.distantPast
     @State private var dictationReplyAction: String?
     @State private var dictationReplyActionLoading = false
-    @FocusState private var isComposerFocused: Bool
+    @FocusState private var isChatInputFocused: Bool
 
-    private let autofocusComposer: Bool
+    private let autofocusChatInput: Bool
 
     init(app: AppModel, conversationId: String) {
         self.app = app
         self.chatService = app.chatService
         self.conversationId = conversationId
-        autofocusComposer = false
+        autofocusChatInput = false
     }
 
     private var isStreamingThisThread: Bool {
@@ -151,7 +151,7 @@ struct ChatThreadView: View {
             followLiveEdgeIfPinned(animated: true)
         }
         .onDisappear {
-            app.flushComposerDrafts()
+            app.flushChatInputDrafts()
         }
         .alert("Error", isPresented: .constant(loadError != nil)) {
             Button("OK") { loadError = nil }
@@ -222,7 +222,7 @@ struct ChatThreadView: View {
                 }
                 .frame(maxWidth: 600)
                 .frame(maxWidth: .infinity)
-                // Centered landing (1:1 free-space split) — matches compose home.
+                // Centered landing (1:1 free-space split) — matches the New prompt screen.
                 // Spacers do not expand inside a LazyVStack, so center via the frame instead.
                 .frame(minHeight: centerSingleMessage ? minScrollHeight : nil, alignment: centerSingleMessage ? .center : .top)
                 .padding(.horizontal, ChatThreadLayout.horizontalInset)
@@ -231,7 +231,7 @@ struct ChatThreadView: View {
                 .contentShape(Rectangle())
                 .simultaneousGesture(
                     TapGesture().onEnded {
-                        isComposerFocused = false
+                        isChatInputFocused = false
                     }
                 )
             }
@@ -263,7 +263,7 @@ struct ChatThreadView: View {
                     }
             )
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                composerDock
+                chatInputDock
             }
             .onAppear {
                 scrollProxy = proxy
@@ -287,23 +287,23 @@ struct ChatThreadView: View {
         UIScreen.main.bounds.height * 0.7
     }
 
-    private var composerDock: some View {
-        ChatComposerView(
+    private var chatInputDock: some View {
+        ChatInputView(
             conversationId: conversationId,
             isStreaming: isStreamingThisThread,
-            autofocusOnAppear: autofocusComposer,
+            autofocusOnAppear: autofocusChatInput,
             startsExpanded: app.hasPendingOutboundMessage(conversationId: conversationId),
             allowsCollapse: true,
-            initialDraft: app.cachedComposerDraft(conversationId: conversationId),
+            initialDraft: app.cachedChatInputDraft(conversationId: conversationId),
             pendingImage: pendingImage,
-            onDraftChange: { app.cacheComposerDraft($0, conversationId: conversationId) },
-            onClearDraft: { app.clearComposerDraft(conversationId: conversationId) },
+            onDraftChange: { app.cacheChatInputDraft($0, conversationId: conversationId) },
+            onClearDraft: { app.clearChatInputDraft(conversationId: conversationId) },
             onClearPendingImage: { pendingImage = nil },
             onSend: { payload in Task { await send(text: payload.text, imageJPEG: payload.imageJPEG) } },
             onStop: { chatService.stop() },
             onDictate: { app.beginThreadDictation(conversationId: conversationId) },
             onCamera: { showCamera = true },
-            isFocused: $isComposerFocused
+            isFocused: $isChatInputFocused
         )
         .padding(.horizontal, ChatThreadLayout.horizontalInset)
         .padding(.bottom, BottomBarMetrics.bottomInset)
@@ -559,7 +559,7 @@ struct ChatThreadView: View {
     private func deleteConversation() {
         do {
             HapticFeedback.warning()
-            app.clearComposerDraft(conversationId: conversationId)
+            app.clearChatInputDraft(conversationId: conversationId)
             try app.deleteConversation(id: conversationId)
         } catch {
             loadError = error.localizedDescription

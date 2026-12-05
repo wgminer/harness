@@ -1,6 +1,6 @@
 /**
  * Q&A choice payload embedded in assistant markdown as a `::::options` fence.
- * The UI strips this from the bubble and shows choices in the composer dock.
+ * The UI strips this from the bubble and shows choices in the chat input dock.
  */
 
 const OPTIONS_BLOCK_RE =

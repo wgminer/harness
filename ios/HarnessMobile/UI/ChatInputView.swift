@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-private enum ComposerLayout {
+private enum ChatInputLayout {
     static let textAreaMinHeight: CGFloat = 52
     static let pendingThumbnailSize: CGFloat = 72
     /// One line of body text plus collapsed vertical padding.
@@ -11,8 +11,8 @@ private enum ComposerLayout {
     }
 }
 
-/// Message composer for chat threads.
-struct ChatComposerView: View {
+/// Chat input for chat threads.
+struct ChatInputView: View {
     let conversationId: String
     let isStreaming: Bool
     let autofocusOnAppear: Bool
@@ -24,7 +24,7 @@ struct ChatComposerView: View {
     let onDraftChange: (String) -> Void
     let onClearDraft: () -> Void
     let onClearPendingImage: () -> Void
-    let onSend: (ComposerSendPayload) -> Void
+    let onSend: (ChatInputSendPayload) -> Void
     let onStop: () -> Void
     let onDictate: (() -> Void)?
     let onCamera: (() -> Void)?
@@ -46,7 +46,7 @@ struct ChatComposerView: View {
         onDraftChange: @escaping (String) -> Void,
         onClearDraft: @escaping () -> Void,
         onClearPendingImage: @escaping () -> Void = {},
-        onSend: @escaping (ComposerSendPayload) -> Void,
+        onSend: @escaping (ChatInputSendPayload) -> Void,
         onStop: @escaping () -> Void,
         onDictate: (() -> Void)? = nil,
         onCamera: (() -> Void)? = nil,
@@ -80,7 +80,7 @@ struct ChatComposerView: View {
     }
 
     private var isCollapsed: Bool {
-        ComposerCollapsePolicy.isCollapsed(
+        ChatInputCollapsePolicy.isCollapsed(
             allowsCollapse: allowsCollapse,
             heldExpanded: heldExpanded,
             isFocused: isFocused
@@ -112,7 +112,7 @@ struct ChatComposerView: View {
         .onChange(of: isFocused) { _, focused in
             if focused {
                 heldExpanded = true
-            } else if ComposerCollapsePolicy.shouldReleaseExpanded(isFocused: focused) {
+            } else if ChatInputCollapsePolicy.shouldReleaseExpanded(isFocused: focused) {
                 heldExpanded = false
             }
         }
@@ -162,7 +162,7 @@ struct ChatComposerView: View {
                                 .font(.system(size: 14, weight: .medium))
                                 .foregroundStyle(HarnessPalette.textMuted)
                         }
-                        Text(ComposerCollapsePolicy.collapsedLabel(draft: draft))
+                        Text(ChatInputCollapsePolicy.collapsedLabel(draft: draft))
                             .font(.body)
                             .foregroundStyle(canSend ? HarnessPalette.text : HarnessPalette.textFaint)
                             .lineLimit(1)
@@ -180,7 +180,7 @@ struct ChatComposerView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .frame(height: ComposerLayout.collapsedHeight, alignment: .center)
+        .frame(height: ChatInputLayout.collapsedHeight, alignment: .center)
         .padding(.horizontal, BottomBarMetrics.collapsedInnerHorizontal)
     }
 
@@ -243,7 +243,7 @@ struct ChatComposerView: View {
                 .font(.body)
                 .foregroundStyle(HarnessPalette.text)
                 .textFieldStyle(.plain)
-                .frame(maxWidth: .infinity, minHeight: ComposerLayout.textAreaMinHeight, alignment: .topLeading)
+                .frame(maxWidth: .infinity, minHeight: ChatInputLayout.textAreaMinHeight, alignment: .topLeading)
                 .disabled(isStreaming)
                 .padding(.horizontal, 18)
                 .padding(.top, pendingImage == nil ? 18 : 10)
@@ -280,7 +280,7 @@ struct ChatComposerView: View {
             Image(uiImage: image)
                 .resizable()
                 .scaledToFill()
-                .frame(width: ComposerLayout.pendingThumbnailSize, height: ComposerLayout.pendingThumbnailSize)
+                .frame(width: ChatInputLayout.pendingThumbnailSize, height: ChatInputLayout.pendingThumbnailSize)
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
 
             Button {
@@ -299,7 +299,7 @@ struct ChatComposerView: View {
     }
 
     private func releaseExpandedIfIdle() {
-        guard ComposerCollapsePolicy.shouldReleaseExpanded(isFocused: isFocused) else { return }
+        guard ChatInputCollapsePolicy.shouldReleaseExpanded(isFocused: isFocused) else { return }
         heldExpanded = false
     }
 
@@ -319,18 +319,18 @@ struct ChatComposerView: View {
         draft = ""
         onClearDraft()
         onClearPendingImage()
-        onSend(ComposerSendPayload(text: trimmed, imageJPEG: jpeg))
+        onSend(ChatInputSendPayload(text: trimmed, imageJPEG: jpeg))
     }
 }
 
-#Preview("Composer streaming collapsed") {
+#Preview("Chat input streaming collapsed") {
     struct Host: View {
         @FocusState private var isFocused: Bool
 
         var body: some View {
             VStack {
                 Spacer()
-                ChatComposerView(
+                ChatInputView(
                     conversationId: "preview",
                     isStreaming: true,
                     autofocusOnAppear: false,
@@ -352,14 +352,14 @@ struct ChatComposerView: View {
     return Host()
 }
 
-#Preview("Composer collapsed") {
+#Preview("Chat input collapsed") {
     struct Host: View {
         @FocusState private var isFocused: Bool
 
         var body: some View {
             VStack {
                 Spacer()
-                ChatComposerView(
+                ChatInputView(
                     conversationId: "preview",
                     isStreaming: false,
                     autofocusOnAppear: false,
@@ -381,14 +381,14 @@ struct ChatComposerView: View {
     return Host()
 }
 
-#Preview("Composer expanded") {
+#Preview("Chat input expanded") {
     struct Host: View {
         @FocusState private var isFocused: Bool
 
         var body: some View {
             VStack {
                 Spacer()
-                ChatComposerView(
+                ChatInputView(
                     conversationId: "preview",
                     isStreaming: false,
                     autofocusOnAppear: true,

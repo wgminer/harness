@@ -19,7 +19,7 @@ interface AttachmentCardProps {
   removeDisabled?: boolean;
 }
 
-/** One staged attachment in the composer strip (pasted text, text file, or audio). */
+/** One staged attachment in the chat input strip (pasted text, text file, or audio). */
 export function AttachmentCard({
   icon,
   title,

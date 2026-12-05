@@ -152,7 +152,7 @@ describe("turn parking", () => {
   });
 });
 
-describe("composer padding compensation", () => {
+describe("chat input padding compensation", () => {
   it("returns positive delta when dock grows", () => {
     expect(scrollTopDeltaForPaddingChange(140, 180)).toBe(40);
   });

@@ -60,7 +60,7 @@ Concretely, the hotkey flow should be something like:
 - setActiveConversation(targetId)
 - ensureChatPaneVisible()
 - scrollMessageIntoView(lastMessageId)
-- optionally focusComposer()
+- optionally focusChatInput()
 
 That ordering matters. If append happens without updating the visible target, you get exactly the bug you described.
 

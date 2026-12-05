@@ -62,7 +62,7 @@ interface NotesViewProps {
   /** Looks up a conversation title for the linked-chat chips. */
   resolveConversationTitle?: (conversationId: string) => string | null;
   onOpenConversation?: (conversationId: string) => void;
-  /** Continue (or start) a chat about this note, with the note linked in the composer. */
+  /** Continue (or start) a chat about this note, with the note linked in the chat input. */
   onDiscussNote?: (note: { id: string; title: string }, quote?: string) => void;
 }
 

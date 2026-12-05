@@ -3,12 +3,12 @@ import SwiftUI
 enum DictationRecordingMode: Equatable {
     /// Home record button or record-on-launch: save the take as a dictation session.
     case createSession
-    /// Composer mic: send transcript into an existing conversation.
+    /// Chat input mic: send transcript into an existing conversation.
     case sendToConversation(conversationId: String)
 }
 
 enum DictationRecordingStyle {
-    /// Modal sheet with navigation chrome; used from a thread's composer.
+    /// Modal sheet with navigation chrome; used from a thread's chat input.
     case sheet
     /// Chromeless, drawn straight onto the capture home so recording starts with no transition.
     case immersive

@@ -1,10 +1,10 @@
 import XCTest
 @testable import HarnessMobile
 
-final class ComposerCollapsePolicyTests: XCTestCase {
+final class ChatInputCollapsePolicyTests: XCTestCase {
     func testCollapsedWhenUnfocusedAndNotHeld() {
         XCTAssertTrue(
-            ComposerCollapsePolicy.isCollapsed(
+            ChatInputCollapsePolicy.isCollapsed(
                 allowsCollapse: true,
                 heldExpanded: false,
                 isFocused: false
@@ -14,7 +14,7 @@ final class ComposerCollapsePolicyTests: XCTestCase {
 
     func testExpandedWhileFocusedEvenWithHeldFalse() {
         XCTAssertFalse(
-            ComposerCollapsePolicy.isCollapsed(
+            ChatInputCollapsePolicy.isCollapsed(
                 allowsCollapse: true,
                 heldExpanded: false,
                 isFocused: true
@@ -24,7 +24,7 @@ final class ComposerCollapsePolicyTests: XCTestCase {
 
     func testExpandedDuringFocusBridge() {
         XCTAssertFalse(
-            ComposerCollapsePolicy.isCollapsed(
+            ChatInputCollapsePolicy.isCollapsed(
                 allowsCollapse: true,
                 heldExpanded: true,
                 isFocused: false
@@ -34,7 +34,7 @@ final class ComposerCollapsePolicyTests: XCTestCase {
 
     func testNeverCollapsedWhenCollapseDisallowed() {
         XCTAssertFalse(
-            ComposerCollapsePolicy.isCollapsed(
+            ChatInputCollapsePolicy.isCollapsed(
                 allowsCollapse: false,
                 heldExpanded: false,
                 isFocused: false
@@ -43,16 +43,16 @@ final class ComposerCollapsePolicyTests: XCTestCase {
     }
 
     func testCollapsedLabelShowsPlaceholderWhenEmpty() {
-        XCTAssertEqual(ComposerCollapsePolicy.collapsedLabel(draft: ""), "Write a message…")
-        XCTAssertEqual(ComposerCollapsePolicy.collapsedLabel(draft: "   "), "Write a message…")
+        XCTAssertEqual(ChatInputCollapsePolicy.collapsedLabel(draft: ""), "Write a message…")
+        XCTAssertEqual(ChatInputCollapsePolicy.collapsedLabel(draft: "   "), "Write a message…")
     }
 
     func testCollapsedLabelShowsDraftPreview() {
-        XCTAssertEqual(ComposerCollapsePolicy.collapsedLabel(draft: "  hello world  "), "hello world")
+        XCTAssertEqual(ChatInputCollapsePolicy.collapsedLabel(draft: "  hello world  "), "hello world")
     }
 
     func testReleaseExpandedWheneverUnfocused() {
-        XCTAssertTrue(ComposerCollapsePolicy.shouldReleaseExpanded(isFocused: false))
-        XCTAssertFalse(ComposerCollapsePolicy.shouldReleaseExpanded(isFocused: true))
+        XCTAssertTrue(ChatInputCollapsePolicy.shouldReleaseExpanded(isFocused: false))
+        XCTAssertFalse(ChatInputCollapsePolicy.shouldReleaseExpanded(isFocused: true))
     }
 }

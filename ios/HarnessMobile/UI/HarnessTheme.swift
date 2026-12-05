@@ -9,7 +9,7 @@ enum HarnessPalette {
     static let surface = Color(hex: 0x1C1C1C)
     /// `--btn-bg`: neutral control fill.
     static let control = Color(hex: 0x2E3033)
-    /// `--border-input`: hairlines around composer, cards, chips.
+    /// `--border-input`: hairlines around chat input, cards, chips.
     static let hairline = Color(hex: 0x2C2C2C)
     /// Blockquote rule: visible but quieter than text.
     static let rule = Color(hex: 0x3A3A3A)
@@ -58,7 +58,7 @@ extension Color {
     }
 }
 
-/// Round icon control in the composer and bottom bar.
+/// Round icon control in the chat input and bottom bar.
 struct HarnessIconButtonLabel: View {
     enum Role {
         /// Neutral fill (`--btn-bg`).

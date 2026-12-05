@@ -31,7 +31,7 @@ export function useGlobalHotkeyOverlay() {
 
   const retry = useCallback(() => {
     if (!recordingPath) return;
-    // No overlay session means the take started focused — land it in the composer again.
+    // No overlay session means the take started focused — land it in the chat input again.
     const focused = !overlaySessionRef.current;
     setPhase("transcribing");
     setError(null, recordingPath);

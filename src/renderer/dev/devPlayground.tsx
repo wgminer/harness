@@ -39,7 +39,7 @@ function DevDictationTest({
   resetRef: MutableRefObject<(() => void) | null>;
 }) {
   const chatAreaRef = useRef<HTMLDivElement>(null);
-  const composerRef = useRef<HTMLDivElement>(null);
+  const chatInputRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const [messages, setMessages] = useState<Message[]>(() => [
     {
@@ -99,7 +99,7 @@ function DevDictationTest({
 
   const awaitingReply =
     messages.length === 1 && messages[0]?.role === "user" && !isStreaming;
-  const hideComposer = awaitingReply;
+  const hideChatInput = awaitingReply;
 
   useEffect(() => {
     onShowResetChange(!awaitingReply);
@@ -113,7 +113,7 @@ function DevDictationTest({
     <div className="dev-chat-panel">
       <ChatSurface
         chatAreaRef={chatAreaRef}
-        composerRef={composerRef}
+        chatInputRef={chatInputRef}
         displayMessages={messages}
         copiedId={copiedId}
         savedNoteIds={{}}
@@ -141,9 +141,9 @@ function DevDictationTest({
         onAttachAudio={() => {}}
         onRemoveAttachedAudio={() => {}}
         messagesTestId="dev-dictation-messages"
-        composerTestId="dev-dictation-composer"
+        chatInputTestId="dev-dictation-input"
         inputRef={inputRef}
-        hideComposer={hideComposer}
+        hideChatInput={hideChatInput}
       />
     </div>
   );
@@ -161,7 +161,7 @@ function DevChatStreamTest({
   onStreamingChange: (streaming: boolean) => void;
 }) {
   const chatAreaRef = useRef<HTMLDivElement>(null);
-  const composerRef = useRef<HTMLDivElement>(null);
+  const chatInputRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -279,7 +279,7 @@ function DevChatStreamTest({
     <div className="dev-chat-panel">
       <ChatSurface
         chatAreaRef={chatAreaRef}
-        composerRef={composerRef}
+        chatInputRef={chatInputRef}
         displayMessages={messages}
         copiedId={copiedId}
         savedNoteIds={{}}
@@ -306,7 +306,7 @@ function DevChatStreamTest({
         onAttachAudio={() => {}}
         onRemoveAttachedAudio={() => {}}
         messagesTestId="dev-chat-messages"
-        composerTestId="dev-chat-composer"
+        chatInputTestId="dev-chat-input"
         inputRef={inputRef}
       />
     </div>

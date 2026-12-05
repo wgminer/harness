@@ -13,7 +13,7 @@ export type DemoRuntime = {
   moveTo: (target: DemoTarget | DemoPoint, options?: { durationMs?: number }) => Promise<void>;
   click: (target: DemoTarget, options?: { durationMs?: number; instant?: boolean }) => Promise<void>;
   type: (text: string, options?: { charsPerSecond?: number }) => Promise<void>;
-  /** Fn dictation from another app: the full-screen field, then transcription, then the composer. */
+  /** Fn dictation from another app: the full-screen field, then transcription, then the chat input. */
   dictate: (text: string, options?: { speakMs?: number; transcribeMs?: number }) => Promise<void>;
   /**
    * Fn dictation while another app has focus (desktop scenes): the tray shows the take,

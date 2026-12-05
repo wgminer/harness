@@ -56,7 +56,7 @@ export function parkContentHeight(scrollHeight: number, waitSlotHeight: number):
 
 /**
  * Turn parking: put the newest turn near the top of the scrollport so the streaming reply
- * owns the readable area down to the composer. `spacer` is the trailing space the thread
+ * owns the readable area down to the chat input. `spacer` is the trailing space the thread
  * needs before that offset is reachable.
  */
 export function turnParkPlan(args: {
@@ -82,7 +82,7 @@ export function trailingSpacerForOffset(args: {
   return Math.max(0, args.scrollTop + args.clientHeight - args.contentHeight);
 }
 
-/** When composer dock padding grows/shrinks, keep visible content stable while pinned. */
+/** When chat input dock padding grows/shrinks, keep visible content stable while pinned. */
 export function scrollTopDeltaForPaddingChange(prevPaddingPx: number, nextPaddingPx: number): number {
   return nextPaddingPx - prevPaddingPx;
 }

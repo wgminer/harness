@@ -20,26 +20,26 @@ struct PendingOutboundMessage {
     let imageJPEG: Data?
 }
 
-struct ComposerSendPayload {
+struct ChatInputSendPayload {
     let text: String
     let imageJPEG: Data?
 }
 
-enum ComposerDraftStorage {
-    static let composeDraftKey = HarnessStorageKeys.composeDraft
+enum ChatInputDraftStorage {
+    static let newPromptDraftKey = HarnessStorageKeys.newPromptDraft
     static let threadDraftsKey = HarnessStorageKeys.threadDrafts
     static var userDefaults: UserDefaults = .standard
 
-    static func loadComposeDraft() -> String {
-        userDefaults.string(forKey: composeDraftKey) ?? ""
+    static func loadNewPromptDraft() -> String {
+        userDefaults.string(forKey: newPromptDraftKey) ?? ""
     }
 
-    static func saveComposeDraft(_ draft: String) {
+    static func saveNewPromptDraft(_ draft: String) {
         let trimmed = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty {
-            userDefaults.removeObject(forKey: composeDraftKey)
+            userDefaults.removeObject(forKey: newPromptDraftKey)
         } else {
-            userDefaults.set(draft, forKey: composeDraftKey)
+            userDefaults.set(draft, forKey: newPromptDraftKey)
         }
     }
 
@@ -73,9 +73,9 @@ final class AppModel: ObservableObject {
 
     @Published var syncStatus = SyncStatusSnapshot(kind: .idle, title: "", detail: nil, occurredAt: nil)
     @Published var isSyncing = false
-    var composeDraft = ""
+    var newPromptDraft = ""
     private var pendingOutboundMessages: [String: PendingOutboundMessage] = [:]
-    private var composerDraftCache: [String: String] = [:]
+    private var chatInputDraftCache: [String: String] = [:]
     @Published var syncNotConfigured = false
     @Published var needsAPIKey = false
     @Published var showSetupNotice = false
@@ -116,8 +116,8 @@ final class AppModel: ObservableObject {
         syncEngine.store = store
         lastSuccessfulSyncAt = UserDefaults.standard.object(forKey: Self.lastSuccessfulSyncAtKey) as? Date
         setupNoticeDismissed = UserDefaults.standard.bool(forKey: Self.setupNoticeDismissedKey)
-        composeDraft = ComposerDraftStorage.loadComposeDraft()
-        composerDraftCache = ComposerDraftStorage.loadThreadDrafts()
+        newPromptDraft = ChatInputDraftStorage.loadNewPromptDraft()
+        chatInputDraftCache = ChatInputDraftStorage.loadThreadDrafts()
         wireContentChangeHandlers()
         chatService.onStreamingEnded = { [weak self] in self?.runDeferredSyncIfIdle() }
     }
@@ -138,7 +138,7 @@ final class AppModel: ObservableObject {
 
     private var scheduledSyncTask: Task<Void, Never>?
     private var threadDraftPersistTask: Task<Void, Never>?
-    private var composeDraftPersistTask: Task<Void, Never>?
+    private var newPromptDraftPersistTask: Task<Void, Never>?
     private var syncBackgroundTask: UIBackgroundTaskIdentifier = .invalid
     private var didEnterBackground = false
     @Published private(set) var hasScheduledSync = false
@@ -215,42 +215,42 @@ final class AppModel: ObservableObject {
         pendingAutoGenerateReply.remove(conversationId) != nil
     }
 
-    func cachedComposerDraft(conversationId: String) -> String {
-        composerDraftCache[conversationId] ?? ""
+    func cachedChatInputDraft(conversationId: String) -> String {
+        chatInputDraftCache[conversationId] ?? ""
     }
 
-    func cacheComposerDraft(_ draft: String, conversationId: String) {
+    func cacheChatInputDraft(_ draft: String, conversationId: String) {
         let trimmed = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty {
-            composerDraftCache.removeValue(forKey: conversationId)
+            chatInputDraftCache.removeValue(forKey: conversationId)
         } else {
-            composerDraftCache[conversationId] = draft
+            chatInputDraftCache[conversationId] = draft
         }
         scheduleThreadDraftPersist()
     }
 
-    func clearComposerDraft(conversationId: String) {
-        composerDraftCache.removeValue(forKey: conversationId)
+    func clearChatInputDraft(conversationId: String) {
+        chatInputDraftCache.removeValue(forKey: conversationId)
         threadDraftPersistTask?.cancel()
-        ComposerDraftStorage.saveThreadDrafts(composerDraftCache)
+        ChatInputDraftStorage.saveThreadDrafts(chatInputDraftCache)
     }
 
-    func cacheComposeDraft(_ draft: String) {
-        composeDraft = draft
-        scheduleComposeDraftPersist()
+    func cacheNewPromptDraft(_ draft: String) {
+        newPromptDraft = draft
+        scheduleNewPromptDraftPersist()
     }
 
-    func clearComposeDraft() {
-        composeDraft = ""
-        composeDraftPersistTask?.cancel()
-        ComposerDraftStorage.saveComposeDraft("")
+    func clearNewPromptDraft() {
+        newPromptDraft = ""
+        newPromptDraftPersistTask?.cancel()
+        ChatInputDraftStorage.saveNewPromptDraft("")
     }
 
-    func flushComposerDrafts() {
+    func flushChatInputDrafts() {
         threadDraftPersistTask?.cancel()
-        composeDraftPersistTask?.cancel()
-        ComposerDraftStorage.saveThreadDrafts(composerDraftCache)
-        ComposerDraftStorage.saveComposeDraft(composeDraft)
+        newPromptDraftPersistTask?.cancel()
+        ChatInputDraftStorage.saveThreadDrafts(chatInputDraftCache)
+        ChatInputDraftStorage.saveNewPromptDraft(newPromptDraft)
     }
 
     private func scheduleThreadDraftPersist() {
@@ -262,20 +262,20 @@ final class AppModel: ObservableObject {
                 return
             }
             guard !Task.isCancelled, let self else { return }
-            ComposerDraftStorage.saveThreadDrafts(self.composerDraftCache)
+            ChatInputDraftStorage.saveThreadDrafts(self.chatInputDraftCache)
         }
     }
 
-    private func scheduleComposeDraftPersist() {
-        composeDraftPersistTask?.cancel()
-        composeDraftPersistTask = Task { [weak self] in
+    private func scheduleNewPromptDraftPersist() {
+        newPromptDraftPersistTask?.cancel()
+        newPromptDraftPersistTask = Task { [weak self] in
             do {
                 try await Task.sleep(nanoseconds: Self.draftPersistDelayNs)
             } catch {
                 return
             }
             guard !Task.isCancelled, let self else { return }
-            ComposerDraftStorage.saveComposeDraft(self.composeDraft)
+            ChatInputDraftStorage.saveNewPromptDraft(self.newPromptDraft)
         }
     }
 
@@ -364,7 +364,7 @@ final class AppModel: ObservableObject {
         refreshSetupFlags()
         maybePresentSetupNotice()
 
-        // Warm mic category once after first paint path — not on every list/compose/thread appear.
+        // Warm mic category once after first paint path — not on every list/New prompt/thread appear.
         Task(priority: .utility) { [weak self] in
             try? await Task.sleep(nanoseconds: 300_000_000)
             guard !Task.isCancelled else { return }
@@ -400,7 +400,7 @@ final class AppModel: ObservableObject {
 
     func markEnteredBackground() {
         didEnterBackground = true
-        flushComposerDrafts()
+        flushChatInputDrafts()
         beginSyncBackgroundTaskIfNeeded()
     }
 

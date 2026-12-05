@@ -1,6 +1,6 @@
 import Foundation
 
-enum ComposerCollapsePolicy {
+enum ChatInputCollapsePolicy {
     static func isCollapsed(
         allowsCollapse: Bool,
         heldExpanded: Bool,

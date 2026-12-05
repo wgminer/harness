@@ -24,7 +24,7 @@ export const SETTINGS_NAV: Array<{
       "color",
       "cursor",
       "launch",
-      "compose",
+      "new prompt",
       "font",
       "reply",
     ],

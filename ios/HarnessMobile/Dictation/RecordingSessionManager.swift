@@ -26,7 +26,7 @@ final class RecordingSessionManager: ObservableObject {
         }
     }
 
-    /// Warm mic permission status + audio category (no capture). Safe from home/compose appear.
+    /// Warm mic permission status + audio category (no capture). Safe from home/New prompt appear.
     func prepareForDictation() {
         recorder.prepare()
     }

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import type { MutableRefObject, ReactNode, RefObject } from "react";
-import { ChatComposer } from "./ChatComposer";
+import { ChatInput } from "./ChatInput";
 import type { PastedTextBlock } from "./pastedText";
 import { ChatMessageList } from "./ChatMessageList";
 import {
@@ -14,7 +14,7 @@ export type { LiveNoteStream } from "./chatHelpers";
 
 interface ChatSurfaceProps {
   chatAreaRef: RefObject<HTMLDivElement>;
-  composerRef: RefObject<HTMLDivElement>;
+  chatInputRef: RefObject<HTMLDivElement>;
   displayMessages: Message[];
   copiedId: string | null;
   savedNoteIds: Record<string, string>;
@@ -52,20 +52,20 @@ interface ChatSurfaceProps {
   onPasteLarge?: (text: string) => void;
   onRemovePastedBlock?: (id: string) => void;
   onInlinePastedBlock?: (id: string) => void;
-  focusComposerNonce?: number;
+  focusChatInputNonce?: number;
   messagesTestId: string;
-  composerTestId: string;
+  chatInputTestId: string;
   inputRef: MutableRefObject<HTMLTextAreaElement | null>;
   placeholder?: string;
   /** Hide the dock while dictation reply actions (Run / vocab) own the continue path. */
-  hideComposer?: boolean;
+  hideChatInput?: boolean;
   /** Conversation id so the scroll controller can land on the live edge once. */
   threadKey?: string;
 }
 
 export function ChatSurface({
   chatAreaRef,
-  composerRef,
+  chatInputRef,
   displayMessages,
   copiedId,
   savedNoteIds,
@@ -102,12 +102,12 @@ export function ChatSurface({
   onPasteLarge,
   onRemovePastedBlock,
   onInlinePastedBlock,
-  focusComposerNonce,
+  focusChatInputNonce,
   messagesTestId,
-  composerTestId,
+  chatInputTestId,
   inputRef,
   placeholder,
-  hideComposer = false,
+  hideChatInput = false,
   threadKey,
 }: ChatSurfaceProps) {
   const chatPaneRef = useRef<HTMLDivElement>(null);
@@ -115,12 +115,12 @@ export function ChatSurface({
   const centerSingleMessage =
     displayMessages.length === 1 && !sending && !streamingContent;
   const showDictationActions =
-    hideComposer && (polishHintAfterDictation || !!replyModeControl);
+    hideChatInput && (polishHintAfterDictation || !!replyModeControl);
 
   const { onScroll, onKeyDown } = useChatScrollController({
     scrollRef: chatAreaRef,
     chatPaneRef,
-    composerDockRef: composerRef,
+    chatInputDockRef: chatInputRef,
     scrollEnabled: !centerSingleMessage,
     sending,
     threadKey,
@@ -128,19 +128,19 @@ export function ChatSurface({
   });
 
   useLayoutEffect(() => {
-    if (focusComposerNonce == null || focusComposerNonce < 1) return;
-    if (hideComposer) {
+    if (focusChatInputNonce == null || focusChatInputNonce < 1) return;
+    if (hideChatInput) {
       chatPaneRef.current
         ?.querySelector<HTMLButtonElement>(".dictation-suggested-prompts__chip:not(:disabled)")
         ?.focus();
       return;
     }
-    composerRef.current?.querySelector<HTMLTextAreaElement>(".chat-input")?.focus();
-  }, [composerRef, focusComposerNonce, hideComposer]);
+    chatInputRef.current?.querySelector<HTMLTextAreaElement>(".chat-input-field")?.focus();
+  }, [chatInputRef, focusChatInputNonce, hideChatInput]);
 
   /*
    * `.chat-pane` is `position: relative`. `.chat-scroll` fills it and scrolls; bottom inset
-   * padding matches the overlay `.chat-composer-dock` via `--chat-composer-dock-height`.
+   * padding matches the overlay `.chat-input-dock` via `--chat-input-dock-height`.
    * Keep an empty dock shell when hidden so ResizeObserver can collapse the inset to 0.
    */
   return (
@@ -169,7 +169,7 @@ export function ChatSurface({
             onOpenNoteInEditor={onOpenNoteInEditor}
             onOpenConversation={onOpenConversation}
             onOpenImage={onOpenImage}
-            dockSecondaryActions={hideComposer}
+            dockSecondaryActions={hideChatInput}
           />
           <div id="chat-live-edge" className="chat-live-edge" aria-hidden />
         </div>
@@ -193,17 +193,17 @@ export function ChatSurface({
         </div>
       ) : null}
       <div
-        ref={composerRef}
+        ref={chatInputRef}
         className={
-          hideComposer ? "chat-composer-dock chat-composer-dock--hidden" : "chat-composer-dock"
+          hideChatInput ? "chat-input-dock chat-input-dock--hidden" : "chat-input-dock"
         }
-        data-testid={composerTestId}
+        data-testid={chatInputTestId}
         role="group"
-        aria-label="Message composer"
-        aria-hidden={hideComposer || undefined}
+        aria-label="Chat input"
+        aria-hidden={hideChatInput || undefined}
       >
-        {hideComposer ? null : (
-          <ChatComposer
+        {hideChatInput ? null : (
+          <ChatInput
             input={input}
             onInputChange={onInputChange}
             onSend={onSend}
@@ -226,7 +226,7 @@ export function ChatSurface({
             onPasteLarge={onPasteLarge}
             onRemovePastedBlock={onRemovePastedBlock}
             onInlinePastedBlock={onInlinePastedBlock}
-            focusComposerNonce={focusComposerNonce}
+            focusChatInputNonce={focusChatInputNonce}
             inputRef={inputRef}
             placeholder={placeholder}
           />

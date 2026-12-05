@@ -1,5 +1,5 @@
 /**
- * Large clipboard pastes in the composer become "pasted text" attachments instead of
+ * Large clipboard pastes in the chat input become "pasted text" attachments instead of
  * flooding the textarea. On send they are inlined into the message body inside a
  * `<pasted_text>` wrapper so the model sees the full text with clear boundaries, and
  * the user message card can render them back as collapsed attachments.

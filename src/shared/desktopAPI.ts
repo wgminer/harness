@@ -369,7 +369,7 @@ export interface HarnessAPI {
     playChime: (kind: RecordingChime) => Promise<void>;
     pasteText: (text: string) => Promise<void>;
     getGlobalStatus: () => Promise<GlobalRecordingStatus>;
-    /** `focused` lands the transcript in the composer instead of pasting it back. */
+    /** `focused` lands the transcript in the chat input instead of pasting it back. */
     retryGlobalTranscription: (path: string, options?: { focused?: boolean }) => Promise<void>;
     cancelGlobalTranscription: () => Promise<void>;
     cancelGlobalSession: () => Promise<void>;

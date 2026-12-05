@@ -1,7 +1,7 @@
 /**
  * Chat scroll contract:
  * - Park the new turn near the top of the scrollport once when the user sends a message, so the
- *   streaming reply owns the readable area between the turn and the composer dock.
+ *   streaming reply owns the readable area between the turn and the chat input dock.
  * - No auto-follow during streaming — the thread stays where it was parked until the user scrolls
  *   or explicitly jumps to the bottom.
  * - User scroll of the thread is never overridden programmatically except explicit scrollToBottom
@@ -83,7 +83,7 @@ function trimTurnSpacer(scroll: HTMLDivElement): void {
 export function useChatScrollController(args: {
   scrollRef: RefObject<HTMLDivElement | null>;
   chatPaneRef: RefObject<HTMLDivElement | null>;
-  composerDockRef: RefObject<HTMLDivElement | null>;
+  chatInputDockRef: RefObject<HTMLDivElement | null>;
   /** False when single-message centered landing disables follow behavior. */
   scrollEnabled: boolean;
   sending: boolean;
@@ -124,10 +124,10 @@ export function useChatScrollController(args: {
     if (justEnded) trimTurnSpacer(scroll);
   }, [args.sending, args.scrollEnabled, args.scrollRef, runProgrammaticScroll]);
 
-  /** Sync composer dock height into scroll inset CSS vars. */
+  /** Sync chat input dock height into scroll inset CSS vars. */
   useLayoutEffect(() => {
     const pane = args.chatPaneRef.current;
-    const dock = args.composerDockRef.current;
+    const dock = args.chatInputDockRef.current;
     const scroll = args.scrollRef.current;
     if (!pane || !dock || !scroll) return;
 
@@ -137,8 +137,8 @@ export function useChatScrollController(args: {
       const h = Math.ceil(dock.getBoundingClientRect().height);
       const snapped = snapToGrid(h);
       const wasNearEdge = isNearLiveEdge(scroll);
-      pane.style.setProperty("--chat-composer-dock-height", `${snapped}px`);
-      scroll.style.setProperty("--chat-composer-dock-height", `${snapped}px`);
+      pane.style.setProperty("--chat-input-dock-height", `${snapped}px`);
+      scroll.style.setProperty("--chat-input-dock-height", `${snapped}px`);
       const nextPadding = readPaddingBottom(scroll);
       const delta = scrollTopDeltaForPaddingChange(prevPadding, nextPadding);
       prevPadding = nextPadding;
@@ -157,7 +157,7 @@ export function useChatScrollController(args: {
       ro?.disconnect();
       window.removeEventListener("resize", sync);
     };
-  }, [args.chatPaneRef, args.composerDockRef, args.scrollRef, args.scrollEnabled]);
+  }, [args.chatPaneRef, args.chatInputDockRef, args.scrollRef, args.scrollEnabled]);
 
   /** Opened thread: once history overflows, sit on the live edge (latest Q&A question). */
   useLayoutEffect(() => {

@@ -28,7 +28,7 @@ private struct ContinuousGlassShape: InsettableShape {
     }
 }
 
-/// Floating bottom-bar surface: desktop composer box (page-dark fill, hairline edge)
+/// Floating bottom-bar surface: desktop chat input box (page-dark fill, hairline edge)
 /// with a light blur so scrolled content reads as underneath.
 struct LiquidGlassSurface: ViewModifier {
     var cornerRadius: CGFloat

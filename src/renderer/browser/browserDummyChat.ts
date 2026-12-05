@@ -48,7 +48,7 @@ const DUMMY_BODIES: Record<DummyReplyKind, string> = {
     "",
     "- The wait string should occupy the first-line slot, then give way without a jump.",
     "- Early lines should read like the start of a normal assistant message, not a status chip.",
-    "- As paragraphs accumulate, the latest line should stay clear of the composer.",
+    "- As paragraphs accumulate, the latest line should stay clear of the chat input.",
     "- Stopping mid-stream should leave a partial reply instead of snapping back to empty.",
     "",
     "Keep sending if you want another pass. Each dummy turn repeats this shape so you can compare the thinking string, the reveal, and the settled markdown without spending a token.",

@@ -35,10 +35,10 @@ import {
   type PastedTextBlock,
 } from "./pastedText";
 
-/** Dropped text files read through the backend share the composer's text attach cap. */
+/** Dropped text files read through the backend share the chat input's text attach cap. */
 const MAX_DROP_TEXT_CHARS = 512 * 1024;
 
-interface ChatComposerProps {
+interface ChatInputProps {
   input: string;
   onInputChange: (value: string) => void;
   onSend: () => void;
@@ -65,7 +65,7 @@ interface ChatComposerProps {
   onPasteLarge?: (text: string) => void;
   onRemovePastedBlock?: (id: string) => void;
   onInlinePastedBlock?: (id: string) => void;
-  focusComposerNonce?: number;
+  focusChatInputNonce?: number;
   inputRef?: MutableRefObject<HTMLTextAreaElement | null>;
   placeholder?: string;
   /**
@@ -83,7 +83,7 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 }
 
-export function ChatComposer({
+export function ChatInput({
   input,
   onInputChange,
   onSend,
@@ -107,11 +107,11 @@ export function ChatComposer({
   onPasteLarge,
   onRemovePastedBlock,
   onInlinePastedBlock,
-  focusComposerNonce,
+  focusChatInputNonce,
   inputRef: externalInputRef,
   placeholder = "Write a message…",
   layout = "inline",
-}: ChatComposerProps) {
+}: ChatInputProps) {
   const inputRef = useRef<HTMLTextAreaElement | null>(null) as MutableRefObject<HTMLTextAreaElement | null>;
   const innerRef = useRef<HTMLDivElement>(null);
   const actionsRef = useRef<HTMLDivElement>(null);
@@ -184,9 +184,9 @@ export function ChatComposer({
   }, [inline]);
 
   useEffect(() => {
-    if (focusComposerNonce == null || focusComposerNonce < 1) return;
+    if (focusChatInputNonce == null || focusChatInputNonce < 1) return;
     inputRef.current?.focus();
-  }, [focusComposerNonce]);
+  }, [focusChatInputNonce]);
 
   const clearDropTarget = useCallback(() => {
     dragDepthRef.current = 0;
@@ -294,7 +294,7 @@ export function ChatComposer({
       )}
       <div
         ref={innerRef}
-        className={`chat-composer-inner${inline ? " chat-composer-inner--inline" : ""}${dropTargetActive ? " chat-composer-inner--drop-target" : ""}`}
+        className={`chat-input-inner${inline ? " chat-input-inner--inline" : ""}${dropTargetActive ? " chat-input-inner--drop-target" : ""}`}
         onDragEnter={(e) => {
           if (attachDisabled) return;
           if (![...e.dataTransfer.types].includes("Files")) return;
@@ -391,15 +391,15 @@ export function ChatComposer({
             })}
           </div>
         )}
-        <div className="chat-composer-row">
-          <div className={`chat-input-wrap${voiceState === "recording" ? " chat-input-wrap--recording" : ""}`}>
+        <div className="chat-input-row">
+          <div className={`chat-input-field-wrap${voiceState === "recording" ? " chat-input-field-wrap--recording" : ""}`}>
             <textarea
               ref={(el) => {
                 inputRef.current = el;
                 if (externalInputRef) externalInputRef.current = el;
               }}
-              className="chat-input"
-              data-testid="chat-input"
+              className="chat-input-field"
+              data-testid="chat-input-field"
               value={input}
               onChange={(e) => onInputChange(e.target.value)}
               onPaste={(e) => {
@@ -419,7 +419,7 @@ export function ChatComposer({
               disabled={voiceState === "recording" || voiceState === "processing" || attachmentTranscribing}
               rows={1}
             />
-            {voiceState === "recording" ? <DictationWave className="chat-input-wave" /> : null}
+            {voiceState === "recording" ? <DictationWave className="chat-input-field-wave" /> : null}
           </div>
           <div ref={actionsRef} className="input-actions">
             <div className="input-actions-spacer" />

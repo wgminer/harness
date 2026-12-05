@@ -22,9 +22,9 @@ const data = demoData as DemoData;
 export function seedDemoStore(session: Partial<UiSession>): void {
   const now = Date.now();
   const at = (ageMinutes: number) => now - ageMinutes * 60_000;
-  const compose = (session.view ?? "chat") === "chat" && session.conversationId == null;
+  const newPrompt = (session.view ?? "chat") === "chat" && session.conversationId == null;
   const state = {
-    settings: { chat: { openToComposeOnLaunch: compose } },
+    settings: { chat: { openToComposeOnLaunch: newPrompt } },
     // Any key routes chat through the demo's scripted `/openai` responses.
     secrets: { openaiApiKey: "sk-demo" },
     uiSession: { view: "chat", conversationId: null, setupNoticeDismissed: true, ...session },

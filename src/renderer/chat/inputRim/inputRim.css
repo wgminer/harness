@@ -1,9 +1,9 @@
 /*
- * Animated rim + glow around the compose-mode composer.
- * Host: `.new-chat-composer[data-rim]`. Tuning values come from `composerRimVars()`.
+ * Animated rim + glow around the New prompt chat input.
+ * Host: `.new-chat-input[data-rim]`. Tuning values come from `inputRimVars()`.
  *   ::before — thin gradient ring, masked to the border band.
  *   ::after  — blurred copy of the gradient behind the glass for the halo.
- * `data-rim="off"` keeps the plain composer: no ring, no halo, no animation.
+ * `data-rim="off"` keeps the plain chat input: no ring, no halo, no animation.
  */
 
 @property --rim-angle {
@@ -31,7 +31,7 @@
   initial-value: 1;
 }
 
-.new-chat-composer[data-rim] {
+.new-chat-input[data-rim] {
   --rim-radius: var(--radius-lg);
   --rim-c1: oklch(var(--rim-lightness) var(--rim-chroma) var(--rim-hue));
   --rim-c2: oklch(var(--rim-lightness) var(--rim-chroma) calc(var(--rim-hue) + var(--rim-hue-spread)));
@@ -41,22 +41,22 @@
   position: relative;
   isolation: isolate;
   animation:
-    composer-rim-spin var(--rim-spin-duration) linear infinite var(--rim-spin-state),
-    composer-rim-pulse var(--rim-pulse-duration) ease-in-out infinite var(--rim-pulse-state);
+    input-rim-spin var(--rim-spin-duration) linear infinite var(--rim-spin-state),
+    input-rim-pulse var(--rim-pulse-duration) ease-in-out infinite var(--rim-pulse-state);
   transition: --rim-visible 400ms ease;
 }
 
-.new-chat-composer[data-rim="off"] {
+.new-chat-input[data-rim="off"] {
   animation: none;
 }
 
-.new-chat-composer[data-rim]:not([data-rim="off"]) {
+.new-chat-input[data-rim]:not([data-rim="off"]) {
   /* Drop shadow lives here: the glass below is clip-pathed, which would cut its own. */
   border-radius: var(--rim-radius);
   box-shadow: 0 var(--space-2) var(--space-6) var(--shadow-drop);
 }
 
-.new-chat-composer[data-rim]:not([data-rim="off"]) .chat-composer-inner {
+.new-chat-input[data-rim]:not([data-rim="off"]) .chat-input-inner {
   background: color-mix(in oklab, var(--bg) var(--rim-glass-fill), transparent);
   /*
    * WebKit intermittently drops the border-radius clip on backdrop-filter while the halo
@@ -65,8 +65,8 @@
   clip-path: inset(0 round var(--rim-radius));
 }
 
-.new-chat-composer[data-rim]:not([data-rim="off"])::before,
-.new-chat-composer[data-rim]:not([data-rim="off"])::after {
+.new-chat-input[data-rim]:not([data-rim="off"])::before,
+.new-chat-input[data-rim]:not([data-rim="off"])::after {
   content: "";
   position: absolute;
   pointer-events: none;
@@ -76,7 +76,7 @@
 }
 
 /* Ring: sits over the 1px border and grows outward as it breathes. */
-.new-chat-composer[data-rim]:not([data-rim="off"])::before {
+.new-chat-input[data-rim]:not([data-rim="off"])::before {
   z-index: 1;
   inset: calc(1px - var(--rim-live-width));
   padding: var(--rim-live-width);
@@ -91,8 +91,8 @@
     linear-gradient(#000 0 0);
 }
 
-/* Halo: behind the composer; glass fill controls how much bleeds through. */
-.new-chat-composer[data-rim]:not([data-rim="off"])::after {
+/* Halo: behind the chat input; glass fill controls how much bleeds through. */
+.new-chat-input[data-rim]:not([data-rim="off"])::after {
   z-index: -1;
   inset: calc(var(--rim-glow-spread) * -1);
   border-radius: calc(var(--rim-radius) + var(--rim-glow-spread));
@@ -101,7 +101,7 @@
 }
 
 /* Accent-keyed palette: follows the app accent, hue spread fans out around it. */
-.new-chat-composer[data-rim-color="accent"] {
+.new-chat-input[data-rim-color="accent"] {
   --rim-c1: var(--accent);
   --rim-c2: oklch(from var(--accent) l c calc(h + var(--rim-hue-spread)));
   --rim-c3: oklch(from var(--accent) l c calc(h + var(--rim-hue-spread) / 2));
@@ -109,7 +109,7 @@
 
 /* ---- Patterns ---- */
 
-.new-chat-composer[data-rim="rainbow"] {
+.new-chat-input[data-rim="rainbow"] {
   --rim-fill: conic-gradient(
     from var(--rim-angle),
     oklch(var(--rim-lightness) var(--rim-chroma) calc(var(--rim-hue) + 0)),
@@ -123,7 +123,7 @@
 }
 
 /* A bright head sweeping around a dark track. */
-.new-chat-composer[data-rim="comet"] {
+.new-chat-input[data-rim="comet"] {
   --rim-fill: conic-gradient(
     from var(--rim-angle),
     transparent 0turn,
@@ -135,7 +135,7 @@
 }
 
 /* Two hues chasing each other. */
-.new-chat-composer[data-rim="duo"] {
+.new-chat-input[data-rim="duo"] {
   --rim-fill: conic-gradient(
     from var(--rim-angle),
     var(--rim-c1),
@@ -147,12 +147,12 @@
 }
 
 /* Static wash; motion comes from the pulse only. */
-.new-chat-composer[data-rim="breathe"] {
+.new-chat-input[data-rim="breathe"] {
   --rim-fill: linear-gradient(135deg, var(--rim-c1), var(--rim-c3), var(--rim-c2));
 }
 
 /* Soft bands drifting sideways on the spin clock; 200% position = one full seamless loop. */
-.new-chat-composer[data-rim="aurora"] {
+.new-chat-input[data-rim="aurora"] {
   --rim-fill: linear-gradient(
     90deg,
     var(--rim-c1),
@@ -167,22 +167,22 @@
 
 /* ---- When ---- */
 
-.new-chat-composer[data-rim-when="focus"]:not(:focus-within) {
+.new-chat-input[data-rim-when="focus"]:not(:focus-within) {
   --rim-visible: 0;
 }
 
-.new-chat-composer[data-rim-when="idle"]:focus-within {
+.new-chat-input[data-rim-when="idle"]:focus-within {
   --rim-visible: 0;
 }
 
-@keyframes composer-rim-spin {
+@keyframes input-rim-spin {
   to {
     --rim-angle: 360deg;
     --rim-drift: 200%;
   }
 }
 
-@keyframes composer-rim-pulse {
+@keyframes input-rim-pulse {
   0%,
   100% {
     --rim-breath: 0;
@@ -193,7 +193,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .new-chat-composer[data-rim] {
+  .new-chat-input[data-rim] {
     animation: none;
   }
 }

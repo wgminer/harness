@@ -1,23 +1,23 @@
 import type { CSSProperties } from "react";
 
 /**
- * Animated rim around the compose-mode composer. Values map 1:1 onto the
- * `--rim-*` custom properties consumed by `composerRim.css`.
+ * Animated rim around the New prompt chat input. Values map 1:1 onto the
+ * `--rim-*` custom properties consumed by `inputRim.css`.
  */
-export const COMPOSER_RIM_PATTERNS = ["off", "rainbow", "comet", "duo", "breathe", "aurora"] as const;
-export type ComposerRimPattern = (typeof COMPOSER_RIM_PATTERNS)[number];
+export const INPUT_RIM_PATTERNS = ["off", "rainbow", "comet", "duo", "breathe", "aurora"] as const;
+export type InputRimPattern = (typeof INPUT_RIM_PATTERNS)[number];
 
-export const COMPOSER_RIM_WHEN = ["always", "idle", "focus"] as const;
-export type ComposerRimWhen = (typeof COMPOSER_RIM_WHEN)[number];
+export const INPUT_RIM_WHEN = ["always", "idle", "focus"] as const;
+export type InputRimWhen = (typeof INPUT_RIM_WHEN)[number];
 
-export const COMPOSER_RIM_COLORS = ["accent", "custom"] as const;
-export type ComposerRimColor = (typeof COMPOSER_RIM_COLORS)[number];
+export const INPUT_RIM_COLORS = ["accent", "custom"] as const;
+export type InputRimColor = (typeof INPUT_RIM_COLORS)[number];
 
-export type ComposerRimSettings = {
-  pattern: ComposerRimPattern;
-  when: ComposerRimWhen;
+export type InputRimSettings = {
+  pattern: InputRimPattern;
+  when: InputRimWhen;
   /** `accent` follows `--accent`; `custom` uses hue / chroma / lightness. */
-  color: ComposerRimColor;
+  color: InputRimColor;
   /** Rim thickness at exhale, px. */
   width: number;
   /** Extra thickness at the top of each breath, px. */
@@ -42,13 +42,13 @@ export type ComposerRimSettings = {
   glowBlur: number;
   /** Glow opacity (0-1). */
   glowOpacity: number;
-  /** How far the glow extends past the composer edge, px. */
+  /** How far the glow extends past the chat input edge, px. */
   glowSpread: number;
   /** Opaque tint behind the glass so the glow does not bleed through (0-1). */
   glassFill: number;
 };
 
-export const DEFAULT_COMPOSER_RIM: ComposerRimSettings = {
+export const DEFAULT_INPUT_RIM: InputRimSettings = {
   pattern: "aurora",
   when: "always",
   color: "accent",
@@ -69,10 +69,10 @@ export const DEFAULT_COMPOSER_RIM: ComposerRimSettings = {
 };
 
 type NumericKey = {
-  [K in keyof ComposerRimSettings]: ComposerRimSettings[K] extends number ? K : never;
-}[keyof ComposerRimSettings];
+  [K in keyof InputRimSettings]: InputRimSettings[K] extends number ? K : never;
+}[keyof InputRimSettings];
 
-export type ComposerRimRange = {
+export type InputRimRange = {
   key: NumericKey;
   label: string;
   min: number;
@@ -84,7 +84,7 @@ export type ComposerRimRange = {
 };
 
 /** Slider ranges, in jig display order. */
-export const COMPOSER_RIM_RANGES: ComposerRimRange[] = [
+export const INPUT_RIM_RANGES: InputRimRange[] = [
   { key: "width", label: "Width", min: 0.5, max: 6, step: 0.25, unit: "px" },
   { key: "swell", label: "Swell", min: 0, max: 3, step: 0.25, unit: "px" },
   { key: "rimOpacity", label: "Rim opacity", min: 0, max: 1, step: 0.05 },
@@ -101,53 +101,53 @@ export const COMPOSER_RIM_RANGES: ComposerRimRange[] = [
   { key: "glassFill", label: "Glass fill", min: 0, max: 1, step: 0.05 },
 ];
 
-export const COMPOSER_RIM_STORAGE_KEY = "harness.composer-rim.v3";
+export const INPUT_RIM_STORAGE_KEY = "harness.composer-rim.v3";
 
 function clamp(value: unknown, min: number, max: number, fallback: number): number {
   return typeof value === "number" && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
 }
 
-export function parseComposerRimSettings(raw: string | null): ComposerRimSettings {
-  if (!raw) return { ...DEFAULT_COMPOSER_RIM };
+export function parseInputRimSettings(raw: string | null): InputRimSettings {
+  if (!raw) return { ...DEFAULT_INPUT_RIM };
   try {
-    const parsed = JSON.parse(raw) as Partial<Record<keyof ComposerRimSettings, unknown>>;
-    const next: ComposerRimSettings = { ...DEFAULT_COMPOSER_RIM };
-    if (COMPOSER_RIM_PATTERNS.includes(parsed.pattern as ComposerRimPattern)) {
-      next.pattern = parsed.pattern as ComposerRimPattern;
+    const parsed = JSON.parse(raw) as Partial<Record<keyof InputRimSettings, unknown>>;
+    const next: InputRimSettings = { ...DEFAULT_INPUT_RIM };
+    if (INPUT_RIM_PATTERNS.includes(parsed.pattern as InputRimPattern)) {
+      next.pattern = parsed.pattern as InputRimPattern;
     }
-    if (COMPOSER_RIM_WHEN.includes(parsed.when as ComposerRimWhen)) {
-      next.when = parsed.when as ComposerRimWhen;
+    if (INPUT_RIM_WHEN.includes(parsed.when as InputRimWhen)) {
+      next.when = parsed.when as InputRimWhen;
     }
-    if (COMPOSER_RIM_COLORS.includes(parsed.color as ComposerRimColor)) {
-      next.color = parsed.color as ComposerRimColor;
+    if (INPUT_RIM_COLORS.includes(parsed.color as InputRimColor)) {
+      next.color = parsed.color as InputRimColor;
     }
-    for (const range of COMPOSER_RIM_RANGES) {
-      next[range.key] = clamp(parsed[range.key], range.min, range.max, DEFAULT_COMPOSER_RIM[range.key]);
+    for (const range of INPUT_RIM_RANGES) {
+      next[range.key] = clamp(parsed[range.key], range.min, range.max, DEFAULT_INPUT_RIM[range.key]);
     }
     return next;
   } catch {
-    return { ...DEFAULT_COMPOSER_RIM };
+    return { ...DEFAULT_INPUT_RIM };
   }
 }
 
-export function readComposerRimSettings(): ComposerRimSettings {
+export function readInputRimSettings(): InputRimSettings {
   try {
-    return parseComposerRimSettings(window.localStorage.getItem(COMPOSER_RIM_STORAGE_KEY));
+    return parseInputRimSettings(window.localStorage.getItem(INPUT_RIM_STORAGE_KEY));
   } catch {
-    return { ...DEFAULT_COMPOSER_RIM };
+    return { ...DEFAULT_INPUT_RIM };
   }
 }
 
-export function writeComposerRimSettings(settings: ComposerRimSettings): void {
+export function writeInputRimSettings(settings: InputRimSettings): void {
   try {
-    window.localStorage.setItem(COMPOSER_RIM_STORAGE_KEY, JSON.stringify(settings));
+    window.localStorage.setItem(INPUT_RIM_STORAGE_KEY, JSON.stringify(settings));
   } catch {
     // Ignore quota / private-mode failures.
   }
 }
 
-/** Custom properties for the composer host. Durations of 0 pause that animation. */
-export function composerRimVars(s: ComposerRimSettings): Record<string, string> {
+/** Custom properties for the chat input host. Durations of 0 pause that animation. */
+export function inputRimVars(s: InputRimSettings): Record<string, string> {
   return {
     "--rim-width": `${s.width}px`,
     "--rim-swell": `${s.pulseSeconds > 0 ? s.swell : 0}px`,
@@ -168,12 +168,12 @@ export function composerRimVars(s: ComposerRimSettings): Record<string, string> 
   };
 }
 
-export function composerRimStyle(s: ComposerRimSettings): CSSProperties {
-  return composerRimVars(s) as CSSProperties;
+export function inputRimStyle(s: InputRimSettings): CSSProperties {
+  return inputRimVars(s) as CSSProperties;
 }
 
-/** CSS block to paste back into `composerRim.css` once a look is picked. */
-export function composerRimCssSnippet(s: ComposerRimSettings): string {
-  const lines = Object.entries(composerRimVars(s)).map(([k, v]) => `  ${k}: ${v};`);
-  return `/* pattern: ${s.pattern}, when: ${s.when}, color: ${s.color} */\n.new-chat-composer {\n${lines.join("\n")}\n}`;
+/** CSS block to paste back into `inputRim.css` once a look is picked. */
+export function inputRimCssSnippet(s: InputRimSettings): string {
+  const lines = Object.entries(inputRimVars(s)).map(([k, v]) => `  ${k}: ${v};`);
+  return `/* pattern: ${s.pattern}, when: ${s.when}, color: ${s.color} */\n.new-chat-input {\n${lines.join("\n")}\n}`;
 }

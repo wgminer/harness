@@ -163,7 +163,7 @@ export function GeneralSettingsTab({
         <SettingsSwitchRow
           id="openToComposeOnLaunchToggle"
           testId="settings-open-to-compose-on-launch"
-          label="Open to compose"
+          label="Open to New prompt"
           description="Start on a new chat instead of your last one."
           checked={openToComposeOnLaunch}
           onChange={(e) => setOpenToComposeOnLaunch(e.target.checked)}

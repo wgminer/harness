@@ -1,21 +1,21 @@
 /*
- * Chat column: `--chat-composer-dock-height` is measured from the overlay composer dock.
+ * Chat column: `--chat-input-dock-height` is measured from the overlay chat input dock.
  * `.chat-scroll` is the only scrollport (block, not flex — overflow must include padding)
- * and uses bottom inset padding to keep the latest transcript clear of the composer.
- * Inset clears the measured overlay dock plus one extra base-composer of air
+ * and uses bottom inset padding to keep the latest transcript clear of the chat input.
+ * Inset clears the measured overlay dock plus one extra base chat input height of air
  * (`--space-35`) so the live edge sits above the dock. Extra air does not scale
  * with a tall Q&A chooser — 2× the current dock would park the last question
  * near the top of the viewport.
  * Single-message mode (`.chat-scroll--single-message`) opts out so centered landing
  * is not skewed by that inset.
  *
- * Compose home (`.new-chat-center`) and single-message / dictation
+ * New prompt screen (`.new-chat-center`) and single-message / dictation
  * (`.chat-scroll--single-message .chat-area-inner`) share the same optical placement:
  * free space splits 1:1 above/below so the block sits in the vertical center of the frame.
  */
 .chat-pane {
-  --chat-composer-dock-height: var(--space-35);
-  --chat-composer-scroll-inset: calc(var(--chat-composer-dock-height) + var(--space-35) + var(--space-4));
+  --chat-input-dock-height: var(--space-35);
+  --chat-input-scroll-inset: calc(var(--chat-input-dock-height) + var(--space-35) + var(--space-4));
   position: relative;
   flex: 1;
   display: flex;
@@ -24,7 +24,7 @@
   width: 100%;
 }
 
-/* Compose-first landing: composer vertically centered with the quote under it, no chat header. */
+/* New prompt screen: chat input vertically centered with the quote under it, no chat header. */
 .new-chat-pane {
   position: relative;
   flex: 1;
@@ -111,9 +111,9 @@
 }
 
 /*
- * Quote under the composer. Anchored to the composer's bottom edge and out of
+ * Quote under the chat input. Anchored to the chat input's bottom edge and out of
  * flow, so quotes of any length (and the opened note) grow downward and the
- * composer stays centered.
+ * chat input stays centered.
  */
 .new-chat-quote {
   position: absolute;
@@ -134,7 +134,7 @@
   text-align: center;
   color: var(--fg-muted);
   cursor: var(--cursor-pointer);
-  /* Let the composer land first, then bring the quote in. */
+  /* Let the chat input land first, then bring the quote in. */
   animation: new-chat-quote-in var(--motion-duration-stream-in) var(--motion-ease-out) 600ms both;
 }
 
@@ -202,20 +202,20 @@ html[data-appearance="light"] .new-chat-quote__note {
   }
 }
 
-/* Too short to fit the quote under the composer without clipping. */
+/* Too short to fit the quote under the chat input without clipping. */
 @media (max-height: 480px) {
   .new-chat-quote {
     display: none;
   }
 }
 
-.new-chat-composer {
+.new-chat-input {
   width: 100%;
   max-width: var(--content-width);
 }
 
-/* Centered compose-first composer: rounded on all corners + visible border (not bottom-docked). */
-.new-chat-composer .chat-composer-inner {
+/* Centered New prompt chat input: rounded on all corners + visible border (not bottom-docked). */
+.new-chat-input .chat-input-inner {
   border-radius: var(--radius-lg);
   border: none;
   overflow: hidden;
@@ -223,22 +223,22 @@ html[data-appearance="light"] .new-chat-quote__note {
   box-shadow: 0 var(--space-2) var(--space-6) var(--shadow-drop);
 }
 
-.new-chat-composer .voice-error {
+.new-chat-input .voice-error {
   margin-bottom: var(--space-2);
   text-align: center;
 }
 
 .chat-scroll {
-  --chat-composer-dock-height: var(--space-35);
-  --chat-composer-scroll-inset: calc(var(--chat-composer-dock-height) + var(--space-35) + var(--space-4));
+  --chat-input-dock-height: var(--space-35);
+  --chat-input-scroll-inset: calc(var(--chat-input-dock-height) + var(--space-35) + var(--space-4));
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   overflow-anchor: none;
   width: 100%;
-  padding: var(--space-8) var(--page-pad-inline) var(--chat-composer-scroll-inset);
+  padding: var(--space-8) var(--page-pad-inline) var(--chat-input-scroll-inset);
   scroll-padding-top: var(--space-8);
-  scroll-padding-bottom: var(--chat-composer-scroll-inset);
+  scroll-padding-bottom: var(--chat-input-scroll-inset);
 }
 
 /*
@@ -338,8 +338,8 @@ html[data-appearance="light"] .new-chat-quote__note {
 }
 
 /*
- * Single-message threads (e.g. dictation): same centered landing as compose home.
- * Drop the multi-turn composer scroll inset — that padding is only for keeping a
+ * Single-message threads (e.g. dictation): same centered landing as the New prompt screen.
+ * Drop the multi-turn chat input scroll inset — that padding is only for keeping a
  * back-and-forth transcript clear of the dock, and it skews the 1:1 spacer split.
  */
 .chat-scroll.chat-scroll--single-message {
@@ -1384,7 +1384,7 @@ html[data-appearance="light"] .tool-card-search-item__meta {
   text-align: center;
 }
 
-/* Matches the composer's focus border; the chip is auto-focused so Enter runs it. */
+/* Matches the chat input's focus border; the chip is auto-focused so Enter runs it. */
 .dictation-suggested-prompts__chip:focus,
 .dictation-suggested-prompts__chip:focus-visible {
   outline: none;
@@ -1407,8 +1407,8 @@ html[data-appearance="light"] .tool-card-search-item__meta {
   }
 }
 
-/* Chat composer dock — transparent shell; glass lives on `.chat-composer-inner`. */
-.chat-composer-dock {
+/* Chat input dock — transparent shell; glass lives on `.chat-input-inner`. */
+.chat-input-dock {
   position: absolute;
   left: 0;
   right: 0;
@@ -1416,9 +1416,9 @@ html[data-appearance="light"] .tool-card-search-item__meta {
   display: flex;
   flex-direction: column;
   width: 100%;
-  /* Float the composer above the window edge instead of docking flush to it. */
-  --chat-composer-dock-lift: var(--space-5);
-  padding: 0 var(--page-pad-inline) var(--chat-composer-dock-lift);
+  /* Float the chat input above the window edge instead of docking flush to it. */
+  --chat-input-dock-lift: var(--space-5);
+  padding: 0 var(--page-pad-inline) var(--chat-input-dock-lift);
   margin: 0;
   z-index: 3;
   pointer-events: auto;
@@ -1426,24 +1426,24 @@ html[data-appearance="light"] .tool-card-search-item__meta {
 }
 
 /* Dictation reply strip: keep the dock node for height sync, collapse chrome. */
-.chat-composer-dock--hidden {
+.chat-input-dock--hidden {
   padding: 0;
   pointer-events: none;
   visibility: hidden;
 }
 
-.chat-composer-dock .chat-composer-inner {
+.chat-input-dock .chat-input-inner {
   border-radius: var(--radius-lg);
   box-shadow: 0 var(--space-2) var(--space-6) var(--shadow-drop);
 }
 
-.chat-composer-inner {
+.chat-input-inner {
   /*
    * Attachments (scope pill, cards) share one inset and radius. Remove buttons are
    * 16px hit areas around a 12px glyph, offset so the glyph lands on the inset.
    */
   --attach-inset: var(--space-2);
-  /* Space between the composer edge and the attachment rows, top and sides alike. */
+  /* Space between the chat input edge and the attachment rows, top and sides alike. */
   --attach-gutter: var(--space-4);
   --attach-radius: var(--radius-control-sm);
   --attach-remove-size: var(--space-4);
@@ -1461,11 +1461,11 @@ html[data-appearance="light"] .tool-card-search-item__meta {
   overflow: hidden;
 }
 
-.chat-composer-inner:focus-within {
+.chat-input-inner:focus-within {
   border-color: var(--border-input-focus);
 }
 
-.chat-composer-inner--drop-target {
+.chat-input-inner--drop-target {
   border-color: var(--border-input-focus);
   background: var(--accent-tint);
   box-shadow:
@@ -1631,29 +1631,29 @@ button.chat-attach-card__main:disabled {
 }
 
 /*
- * Composer body. Stacked (default): textarea above the action row. Inline
+ * Chat input body. Stacked (default): textarea above the action row. Inline
  * (`--inline`): one row with compact controls while the draft fits on one line;
- * ChatComposer switches to stacked once it wraps. Text inset stays at --space-5
+ * ChatInput switches to stacked once it wraps. Text inset stays at --space-5
  * in both so the draft does not jump sideways.
  */
-.chat-composer-row {
+.chat-input-row {
   display: flex;
   flex-direction: column;
   min-width: 0;
 }
 
 /* Holds the textarea; while recording, the level meter covers it at the same size. */
-.chat-input-wrap {
+.chat-input-field-wrap {
   position: relative;
   display: flex;
   min-width: 0;
 }
 
-.chat-input-wrap--recording .chat-input {
+.chat-input-field-wrap--recording .chat-input-field {
   visibility: hidden;
 }
 
-.chat-input-wave {
+.chat-input-field-wave {
   position: absolute;
   top: 50%;
   left: var(--space-5);
@@ -1663,7 +1663,7 @@ button.chat-attach-card__main:disabled {
   color: var(--fg);
 }
 
-.chat-input {
+.chat-input-field {
   width: 100%;
   font-family: var(--font-family);
   font-size: var(--font-size);
@@ -1677,12 +1677,12 @@ button.chat-attach-card__main:disabled {
   max-height: 200px;
 }
 
-.chat-input::placeholder {
+.chat-input-field::placeholder {
   /* Dimmer than --fg-muted, but still readable on --bg. */
   color: var(--fg-placeholder);
 }
 
-.chat-input:focus {
+.chat-input-field:focus {
   outline: none;
 }
 
@@ -1695,21 +1695,21 @@ button.chat-attach-card__main:disabled {
   padding: var(--space-4);
 }
 
-.chat-composer-inner--inline {
-  --composer-control: var(--space-7);
+.chat-input-inner--inline {
+  --chat-input-control: var(--space-7);
 }
 
-.chat-composer-inner--inline .chat-composer-row {
+.chat-input-inner--inline .chat-input-row {
   flex-direction: row;
   align-items: center;
   padding: var(--space-2) var(--space-2) var(--space-2) 0;
 }
 
-.chat-composer-inner--inline .chat-input-wrap {
+.chat-input-inner--inline .chat-input-field-wrap {
   flex: 1;
 }
 
-.chat-composer-inner--inline .chat-input {
+.chat-input-inner--inline .chat-input-field {
   flex: 1;
   width: auto;
   min-width: 0;
@@ -1719,20 +1719,20 @@ button.chat-attach-card__main:disabled {
   padding: calc((var(--input-height) - var(--line-height-body)) / 2) var(--space-3) calc((var(--input-height) - var(--line-height-body)) / 2) var(--space-5);
 }
 
-.chat-composer-inner--inline .chat-input::placeholder {
+.chat-input-inner--inline .chat-input-field::placeholder {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.chat-composer-inner--inline .input-actions {
+.chat-input-inner--inline .input-actions {
   align-items: center;
   gap: var(--space-1);
   padding: 0;
 }
 
-.chat-composer-inner--inline .input-actions .btn {
-  --control-size: var(--composer-control);
+.chat-input-inner--inline .input-actions .btn {
+  --control-size: var(--chat-input-control);
 }
 
 .input-actions-stop--stopping {

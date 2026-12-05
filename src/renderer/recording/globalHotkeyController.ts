@@ -21,7 +21,7 @@ export type GlobalHotkeyActions = {
   ) => void;
   setView: (view: "chat" | "notes") => void;
   setConversationId: (id: string | null) => void;
-  setFocusComposerNonce: (updater: (n: number) => number) => void;
+  setFocusChatInputNonce: (updater: (n: number) => number) => void;
   setPendingHotkeyText: (text: string | null) => void;
   setPendingHotkeyDraftOnly: (value: boolean) => void;
   /** Focused Fn while the writing surface is open — insert at note cursor. */
@@ -125,7 +125,7 @@ function deliverToLanding(landing: TakeLanding | null, text: string): void {
   } else if (!actions?.getConversationId()) {
     actions?.setConversationId(null);
   }
-  actions?.setFocusComposerNonce((n) => n + 1);
+  actions?.setFocusChatInputNonce((n) => n + 1);
   actions?.setPendingHotkeyDraftOnly(false);
   actions?.setPendingHotkeyText(text);
 }
@@ -229,7 +229,7 @@ export function createGlobalHotkeyController(): () => void {
         ];
       });
       // refreshConversations preserves the selected id; loadConversations would
-      // reset to compose when openToComposeOnLaunch is on.
+      // reset to New prompt when openToComposeOnLaunch is on.
       void actions?.refreshConversations();
     },
   );

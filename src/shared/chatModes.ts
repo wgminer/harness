@@ -1,5 +1,5 @@
 /**
- * Desktop chat composer copy from resources/contracts/chatModes.json.
+ * Desktop chat input copy from resources/contracts/chatModes.json.
  * Chat is the only mode; the contract keeps its list shape so older builds still read it.
  */
 
@@ -16,7 +16,7 @@ const modes = (contract as { modes: ChatModeDefinition[] }).modes;
 
 const FALLBACK_PLACEHOLDER = "Write a message…";
 
-/** The composer placeholder for an empty chat. */
+/** The chat input placeholder for an empty chat. */
 export function chatPlaceholder(): string {
   const line = modes.find((m) => m.id === "chat")?.placeholders.find((p) => p.trim().length > 0);
   return line ?? FALLBACK_PLACEHOLDER;

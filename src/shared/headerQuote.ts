@@ -1,5 +1,5 @@
 /**
- * Compose-screen header quotes — from resources/contracts/homeHeaderQuotes.json.
+ * New prompt header quotes — from resources/contracts/homeHeaderQuotes.json.
  * Desktop only; iOS no longer shows a quote.
  */
 
@@ -112,7 +112,7 @@ export function formatHomeHeaderQuoteTooltip(quote: HomeHeaderQuote): string {
 }
 
 /**
- * Draw the next compose quote from the per-device shuffle bag.
+ * Draw the next New prompt quote from the per-device shuffle bag.
  * When the bag is empty, reshuffles all ids. Persists remaining ids.
  */
 export function nextHomeHeaderQuote(options?: {

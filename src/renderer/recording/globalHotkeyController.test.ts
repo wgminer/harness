@@ -111,7 +111,7 @@ describe("globalHotkeyController", () => {
       setGlobalHotkeyError: vi.fn(),
       setView: vi.fn(),
       setConversationId: vi.fn(),
-      setFocusComposerNonce: vi.fn(),
+      setFocusChatInputNonce: vi.fn(),
       setPendingHotkeyText: vi.fn(),
       setPendingHotkeyDraftOnly: vi.fn(),
       setPendingNoteHotkeyText: vi.fn(),
@@ -199,10 +199,10 @@ describe("globalHotkeyController", () => {
     expect(actions.setGlobalHotkeyOverlayPhase).toHaveBeenCalledWith("transcribing");
   });
 
-  it("delivers focused transcripts into the composer", () => {
+  it("delivers focused transcripts into the chat input", () => {
     transcriptReadyCb?.("hello world");
     expect(actions.setView).toHaveBeenCalledWith("chat");
-    expect(actions.setFocusComposerNonce).toHaveBeenCalled();
+    expect(actions.setFocusChatInputNonce).toHaveBeenCalled();
     expect(actions.setPendingHotkeyText).toHaveBeenCalledWith("hello world");
     expect(actions.setPendingNoteHotkeyText).not.toHaveBeenCalled();
   });

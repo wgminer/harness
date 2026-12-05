@@ -653,9 +653,9 @@ hr {
   border-color: var(--border-input-focus);
 }
 
-/* Shared translucent surface used by composer and edit assistant modal. */
+/* Shared translucent surface used by chat input and edit assistant modal. */
 .surface-elevated-glass,
-.chat-composer-inner,
+.chat-input-inner,
 .notes-aside-panel__textarea {
   background: transparent;
   -webkit-backdrop-filter: blur(16px) saturate(.80);
@@ -1053,7 +1053,7 @@ hr {
   border-radius: var(--radius-pill);
 }
 
-/* One set of take controls, used by the pill, the chat composer, and the note toolbar. */
+/* One set of take controls, used by the pill, the chat input, and the note toolbar. */
 .dictation-controls__wave {
   width: calc(var(--grid) * 24);
   height: var(--space-5);

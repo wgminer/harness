@@ -20,8 +20,8 @@ A **surface** is a specific part of the app — typically a UI screen or focused
 
 | Term | Meaning |
 |---|---|
-| **Chat UI** | The conversation surface: message thread, composer, chat modes, streaming replies. |
-| **Dictation screen** | The voice-capture / transcription chrome: one set of controls (`DictationControls`) everywhere. Idle shows a mic; recording shows wave, timer, cancel, finish; transcribing shows “Transcribing…” and cancel. It sits inline on the take's surface (chat composer, note toolbar), or in a floating pill when that surface is off screen. Distinct from the chat UI even when dictation lands in a conversation. |
+| **Chat UI** | The conversation surface: message thread, chat input, chat modes, streaming replies. |
+| **Dictation screen** | The voice-capture / transcription chrome: one set of controls (`DictationControls`) everywhere. Idle shows a mic; recording shows wave, timer, cancel, finish; transcribing shows “Transcribing…” and cancel. It sits inline on the take's surface (chat input, note toolbar), or in a floating pill when that surface is off screen. Distinct from the chat UI even when dictation lands in a conversation. |
 
 ## Core objects
 
@@ -47,7 +47,7 @@ A **surface** is a specific part of the app — typically a UI screen or focused
 | Term | Meaning |
 |---|---|
 | **Dictation** | Speech → text on device (Parakeet on macOS, Apple Speech on iOS). Often enters through the **dictation screen**, then may continue in the **chat UI**. |
-| **Take** | One dictation, from mic or Fn, start to transcript. There is only ever one. It is pinned to a **landing** (a note or a conversation) when it starts and keeps running if you change views. The text goes into the landing: at the caret in a note, into the draft in a composer. |
+| **Take** | One dictation, from mic or Fn, start to transcript. There is only ever one. It is pinned to a **landing** (a note or a conversation) when it starts and keeps running if you change views. The text goes into the landing: at the caret in a note, into the draft in a chat input. |
 | **Fn dictation / global hotkey** | Background Fn shortcut (needs Accessibility); optional bring-to-front. |
 | **Transcript cleanup** | Optional post-pass via OpenAI to polish dictation. |
 | **Preferred spellings** | Canonical names/terms injected into cleanup (close variants included). Applied only when cleanup runs. |
@@ -84,7 +84,7 @@ A **surface** is a specific part of the app — typically a UI screen or focused
 
 ## Easy to muddy
 
-- **Chat UI ≠ dictation screen** — voice capture/transcription UI vs the conversation thread/composer.
+- **Chat UI ≠ dictation screen** — voice capture/transcription UI vs the conversation thread/chat input.
 - **Surface ≠ Desktop/iOS** — a surface is a part of the app UI; Desktop and Mobile are clients.
 - **Harness vs Harness Dev** — display name + data folder only; not a separate sync identity.
 - **Browser / Harness Web ≠ Desktop** — same React chat UI for local debugging; localStorage, no Tauri, not a shipped client.

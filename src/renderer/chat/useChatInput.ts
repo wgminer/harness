@@ -5,7 +5,7 @@ import type { TakeLanding } from "../recording/dictationTake";
 import { useVoiceCapture, type VoiceTranscriptResult } from "../recording/useVoiceCapture";
 import { composeMessageWithPastes, type NoteSource, type PastedTextBlock } from "./pastedText";
 
-export interface UseChatComposerOptions {
+export interface UseChatInputOptions {
   onSubmit: (
     text: string,
     opts?: { fromDictation?: boolean; recordingPath?: string },
@@ -13,41 +13,41 @@ export interface UseChatComposerOptions {
   pendingHotkeyText?: string | null;
   pendingHotkeyDraftOnly?: boolean;
   onPendingHotkeyTextConsumed?: () => void;
-  /** Text to place in the composer without sending (e.g. a note link from Discuss). */
-  composerDraft?: ComposerDraft | null;
-  onComposerDraftConsumed?: () => void;
-  focusComposerNonce?: number;
-  composerRef?: RefObject<HTMLDivElement | null>;
+  /** Text to place in the chat input without sending (e.g. a note link from Discuss). */
+  chatInputDraft?: ChatInputDraft | null;
+  onChatInputDraftConsumed?: () => void;
+  focusChatInputNonce?: number;
+  chatInputRef?: RefObject<HTMLDivElement | null>;
   /** When true, blocks send (e.g. model turn in progress). */
   submitDisabled?: boolean;
-  /** Allow hotkey injection when no conversation is open (compose splash). */
+  /** Allow hotkey injection when no conversation is open (New prompt screen). */
   allowHotkeyWithoutConversation?: boolean;
   hasConversation?: boolean;
-  /** Where takes started from this composer land; see `useVoiceCapture`. */
+  /** Where takes started from this chat input land; see `useVoiceCapture`. */
   voiceLanding: TakeLanding;
 }
 
-export interface ComposerDraft {
+export interface ChatInputDraft {
   text: string;
   /** A note selection to attach as an excerpt card rather than as quoted text. */
   noteExcerpt?: { note: NoteSource; text: string };
   nonce: number;
 }
 
-export function useChatComposer({
+export function useChatInput({
   onSubmit,
   pendingHotkeyText,
   pendingHotkeyDraftOnly,
   onPendingHotkeyTextConsumed,
-  composerDraft,
-  onComposerDraftConsumed,
-  focusComposerNonce,
-  composerRef,
+  chatInputDraft,
+  onChatInputDraftConsumed,
+  focusChatInputNonce,
+  chatInputRef,
   submitDisabled = false,
   allowHotkeyWithoutConversation = false,
   hasConversation = true,
   voiceLanding,
-}: UseChatComposerOptions) {
+}: UseChatInputOptions) {
   const [input, setInput] = useState("");
   const [attachedAudioFile, setAttachedAudioFile] = useState<File | null>(null);
   const [pastedBlocks, setPastedBlocks] = useState<PastedTextBlock[]>([]);
@@ -67,10 +67,10 @@ export function useChatComposer({
   });
 
   useEffect(() => {
-    if (focusComposerNonce == null || focusComposerNonce < 1) return;
-    composerRef?.current?.querySelector<HTMLTextAreaElement>(".chat-input")?.focus();
+    if (focusChatInputNonce == null || focusChatInputNonce < 1) return;
+    chatInputRef?.current?.querySelector<HTMLTextAreaElement>(".chat-input-field")?.focus();
     inputRef.current?.focus();
-  }, [focusComposerNonce, composerRef]);
+  }, [focusChatInputNonce, chatInputRef]);
 
   const submitMessage = useCallback(
     async (
@@ -174,7 +174,7 @@ export function useChatComposer({
     submitMessageRef.current = submitMessage;
   });
 
-  const applyTranscriptToComposer = useCallback(
+  const applyTranscriptToChatInput = useCallback(
     async (text: string, result?: VoiceTranscriptResult): Promise<boolean> => {
       const trimmed = text.trim();
       if (!trimmed) return false;
@@ -195,7 +195,7 @@ export function useChatComposer({
   );
 
   useEffect(() => {
-    applyTranscriptRef.current = applyTranscriptToComposer;
+    applyTranscriptRef.current = applyTranscriptToChatInput;
   });
 
   const {
@@ -220,12 +220,12 @@ export function useChatComposer({
     if (!pendingHotkeyText) return;
     const hotkeyAllowed = hasConversation || allowHotkeyWithoutConversation;
     if (!hotkeyAllowed) return;
-    void applyTranscriptToComposer(pendingHotkeyText).then((applied) => {
+    void applyTranscriptToChatInput(pendingHotkeyText).then((applied) => {
       if (applied) onPendingHotkeyTextConsumed?.();
     });
   }, [
     allowHotkeyWithoutConversation,
-    applyTranscriptToComposer,
+    applyTranscriptToChatInput,
     hasConversation,
     pendingHotkeyText,
     onPendingHotkeyTextConsumed,
@@ -235,8 +235,8 @@ export function useChatComposer({
   // effect with the same draft; apply each draft once, keyed by its nonce.
   const appliedDraftNonceRef = useRef<number | null>(null);
   useEffect(() => {
-    if (!composerDraft) return;
-    const { text, noteExcerpt, nonce } = composerDraft;
+    if (!chatInputDraft) return;
+    const { text, noteExcerpt, nonce } = chatInputDraft;
     if (!text && !noteExcerpt) return;
     if (appliedDraftNonceRef.current === nonce) return;
     appliedDraftNonceRef.current = nonce;
@@ -247,16 +247,16 @@ export function useChatComposer({
       const id = `note-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
       setPastedBlocks((prev) => [...prev, { id, text: noteExcerpt.text, note: noteExcerpt.note }]);
     }
-    onComposerDraftConsumed?.();
+    onChatInputDraftConsumed?.();
     requestAnimationFrame(() => {
       const el = inputRef.current;
       if (!el) return;
       el.focus();
       el.setSelectionRange(el.value.length, el.value.length);
     });
-  }, [composerDraft, onComposerDraftConsumed]);
+  }, [chatInputDraft, onChatInputDraftConsumed]);
 
-  const resetComposerInput = useCallback(() => {
+  const resetChatInput = useCallback(() => {
     setInput("");
     resetVoiceCapture();
     setAttachedAudioFile(null);
@@ -287,7 +287,7 @@ export function useChatComposer({
     startRecording,
     stopAndTranscribe,
     cancelRecording,
-    resetComposerInput,
-    composerBusy: submitting || attachmentTranscribing,
+    resetChatInput,
+    chatInputBusy: submitting || attachmentTranscribing,
   };
 }

@@ -4,15 +4,15 @@ import { DICTATION_POLISH_INSTRUCTION } from "../../shared/dictationPolish";
 import { chatPlaceholder } from "../../shared/chatModes";
 import { ChatTitleModal } from "./ChatTitleModal";
 import { ChatSurface } from "./ChatSurface";
-import { ChatComposer } from "./ChatComposer";
+import { ChatInput } from "./ChatInput";
 import { DictationSuggestedPromptChips } from "./DictationSuggestedPromptChips";
-import { useChatComposer, type ComposerDraft } from "./useChatComposer";
+import { useChatInput, type ChatInputDraft } from "./useChatInput";
 import {
   type Message,
   formatMessageNoteTitle,
   type LiveNoteStream,
 } from "./chatHelpers";
-import { shouldFocusComposerAfterTurn } from "./composerFocusPolicy";
+import { shouldFocusChatInputAfterTurn } from "./chatInputFocusPolicy";
 import { shouldApplyTurnUpdate } from "./chatTurnFlow";
 import {
   mergeAssistantFromStorage,
@@ -29,8 +29,8 @@ import {
   type DictationReplyAction,
 } from "../../shared/dictationSuggestedPrompts";
 import type { ConversationSessionKind } from "../../shared/conversationSession";
-import { ComposeCornerMeta, ComposeHeaderQuote, ComposeWordsDictated } from "./ComposeHome";
-import { useComposerRim } from "./composerRim/ComposerRimJig";
+import { NewPromptCornerMeta, NewPromptHeaderQuote, NewPromptWordsDictated } from "./NewPromptHome";
+import { useInputRim } from "./inputRim/InputRimJig";
 import { useConversationTitleModal } from "./useConversationTitleModal";
 
 interface ChatViewProps {
@@ -40,19 +40,19 @@ interface ChatViewProps {
   /** Parent increments when the window title is clicked to open conversation details. */
   openTitleModalNonce?: number;
   onConversationCreated: () => void;
-  /** Called when the first message creates a new conversation (compose splash). */
+  /** Called when the first message creates a new conversation (New prompt screen). */
   onAssignConversationId: (id: string) => void;
   /** Text from the global hotkey — send vs pre-fill follows recording.autoSend unless draft-only. */
   pendingHotkeyText?: string | null;
   /** If true, always pre-fill input (never auto-send), e.g. recording stopped while the app was unfocused. */
   pendingHotkeyDraftOnly?: boolean;
-  composerDraft?: ComposerDraft | null;
-  onComposerDraftConsumed?: () => void;
+  chatInputDraft?: ChatInputDraft | null;
+  onChatInputDraftConsumed?: () => void;
   onPendingHotkeyTextConsumed?: () => void;
-  /** Fires when this chat is waiting on / streaming from the model (not composer voice). */
+  /** Fires when this chat is waiting on / streaming from the model (not chat input voice). */
   onChatActivityChange?: (active: boolean) => void;
-  /** Parent increments when the composer should be focused. */
-  focusComposerNonce?: number;
+  /** Parent increments when the chat input should be focused. */
+  focusChatInputNonce?: number;
   onOpenNotesView?: (noteId: string) => void;
   onOpenConversation?: (conversationId: string) => void;
   onOpenImage?: (imageId: string) => void;
@@ -81,11 +81,11 @@ export function ChatView({
   onAssignConversationId,
   pendingHotkeyText,
   pendingHotkeyDraftOnly,
-  composerDraft,
-  onComposerDraftConsumed,
+  chatInputDraft,
+  onChatInputDraftConsumed,
   onPendingHotkeyTextConsumed,
   onChatActivityChange,
-  focusComposerNonce,
+  focusChatInputNonce,
   onOpenNotesView,
   onOpenConversation,
   onOpenImage,
@@ -101,7 +101,7 @@ export function ChatView({
   const [draftConversationId, setDraftConversationId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const effectiveConversationId = conversationId ?? draftConversationId;
-  const isComposeMode = effectiveConversationId === null && messages.length === 0;
+  const isNewPromptMode = effectiveConversationId === null && messages.length === 0;
   const [activeAssistantMessageId, setActiveAssistantMessageId] = useState<string | null>(null);
   const activeAssistantMessageIdRef = useRef<string | null>(null);
   const [isTurnPending, setIsTurnPending] = useState(false);
@@ -128,9 +128,9 @@ export function ChatView({
 
   /** Tool calls for the assistant turn currently being streamed; shown inline and then stored on the message when stream ends. */
   const chatAreaRef = useRef<HTMLDivElement>(null);
-  const composerRef = useRef<HTMLDivElement>(null);
+  const chatInputRef = useRef<HTMLDivElement>(null);
   const prevConversationIdRef = useRef<string | null | undefined>(undefined);
-  const resetComposerInputRef = useRef<() => void>(() => {});
+  const resetChatInputRef = useRef<() => void>(() => {});
   const firstSendInProgressRef = useRef(false);
   const messagesRef = useRef<Message[]>([]);
   const nextMessageIdRef = useRef(0);
@@ -189,9 +189,9 @@ export function ChatView({
     });
   }, []);
 
-  const focusComposer = useCallback(() => {
+  const focusChatInput = useCallback(() => {
     requestAnimationFrame(() => {
-      composerRef.current?.querySelector<HTMLTextAreaElement>(".chat-input")?.focus();
+      chatInputRef.current?.querySelector<HTMLTextAreaElement>(".chat-input-field")?.focus();
     });
   }, []);
 
@@ -206,10 +206,10 @@ export function ChatView({
     setIsStreaming(false);
     setIsStopping(false);
     setActiveAssistantMessageId(null);
-    if (shouldFocusComposerAfterTurn(documentHasFocus)) {
-      focusComposer();
+    if (shouldFocusChatInputAfterTurn(documentHasFocus)) {
+      focusChatInput();
     }
-  }, [focusComposer]);
+  }, [focusChatInput]);
 
   const syncAssistantFromStorage = useCallback(async (convId: string, assistantId: string | null) => {
     if (!assistantId) return;
@@ -330,7 +330,7 @@ export function ChatView({
     setActiveChatModel(OPENAI_CHAT_MODEL);
   }, [effectiveConversationId]);
 
-  /** Sidebar spinner: model reply only (not composer voice record/transcribe). */
+  /** Sidebar spinner: model reply only (not chat input voice record/transcribe). */
   const chatActivityBusy = sending;
   useEffect(() => {
     onChatActivityChange?.(chatActivityBusy);
@@ -365,8 +365,8 @@ export function ChatView({
         dictationReplyEnsureForRef.current = null;
         closeTitleModal();
         setLiveNoteStream(null);
-        resetComposerInputRef.current();
-        focusComposer();
+        resetChatInputRef.current();
+        focusChatInput();
       }
       return;
     }
@@ -383,7 +383,7 @@ export function ChatView({
       void window.harness.chat.stop().catch(() => {});
     }
 
-    resetComposerInputRef.current();
+    resetChatInputRef.current();
     setCopiedId(null);
     setSavedNoteIds({});
     setPolishHintAfterDictation(false);
@@ -405,7 +405,7 @@ export function ChatView({
       setActiveAssistantMessageId(null);
       setMessages([]);
     }
-    focusComposer();
+    focusChatInput();
 
     const conversationId = effectiveConversationId;
     let cancelled = false;
@@ -477,7 +477,7 @@ export function ChatView({
     return () => {
       cancelled = true;
     };
-  }, [effectiveConversationId, focusComposer, makeMessageId, closeTitleModal]);
+  }, [effectiveConversationId, focusChatInput, makeMessageId, closeTitleModal]);
 
   useEffect(() => {
     const unsub = window.harness.chat.onToolPanelUpdate((cid, toolName, payload) => {
@@ -665,7 +665,7 @@ export function ChatView({
       setIsTurnPending(false);
       isStreamingRef.current = true;
       setIsStreaming(true);
-      focusComposer();
+      focusChatInput();
       await runAssistantTurn({
         turnId,
         signal,
@@ -678,7 +678,7 @@ export function ChatView({
       beginNewTurn,
       blockLlmAction,
       effectiveConversationId,
-      focusComposer,
+      focusChatInput,
       isTurnCurrent,
       makeMessageId,
       openAIConfigured,
@@ -769,23 +769,23 @@ export function ChatView({
     runAssistantTurn,
   ]);
 
-  const composer = useChatComposer({
+  const chatInput = useChatInput({
     onSubmit: ensureConversationAndSend,
     pendingHotkeyText,
     pendingHotkeyDraftOnly,
     onPendingHotkeyTextConsumed,
-    composerDraft,
-    onComposerDraftConsumed,
-    focusComposerNonce,
-    composerRef,
+    chatInputDraft,
+    onChatInputDraftConsumed,
+    focusChatInputNonce,
+    chatInputRef,
     submitDisabled: sending,
     allowHotkeyWithoutConversation: true,
     hasConversation: effectiveConversationId != null,
     voiceLanding: { surface: "chat", conversationId },
   });
 
-  resetComposerInputRef.current = composer.resetComposerInput;
-  setVoiceErrorRef.current = composer.setVoiceError;
+  resetChatInputRef.current = chatInput.resetChatInput;
+  setVoiceErrorRef.current = chatInput.setVoiceError;
 
   const generateReply = useCallback(async () => {
     if (!effectiveConversationId) return;
@@ -856,7 +856,7 @@ export function ChatView({
 
 
   const awaitingReply =
-    !isComposeMode &&
+    !isNewPromptMode &&
     messages.length > 0 &&
     messages[messages.length - 1]?.role === "user" &&
     !activeAssistantMessageId;
@@ -864,7 +864,7 @@ export function ChatView({
   /** Single user turn (dictation): suggested prompts in the reply strip. */
   const isDictationReplyStrip = awaitingReply && messages.length === 1;
 
-  const composerPlaceholder = chatPlaceholder();
+  const chatInputPlaceholder = chatPlaceholder();
 
   useEffect(() => {
     if (conversationDictationReplyAction) {
@@ -927,10 +927,10 @@ export function ChatView({
     />
   ) : null;
 
-  const composerProps = {
-    input: composer.input,
-    onInputChange: composer.setInput,
-    onSend: () => void composer.send(),
+  const chatInputProps = {
+    input: chatInput.input,
+    onInputChange: chatInput.setInput,
+    onSend: () => void chatInput.send(),
     onStop: () => {
       const turnId = activeTurnIdRef.current;
       if (turnId == null || isStopping) return;
@@ -947,59 +947,59 @@ export function ChatView({
           }, 1500);
         });
     },
-    sending: sending || composer.composerBusy,
+    sending: sending || chatInput.chatInputBusy,
     stopping: isStopping,
-    voiceState: composer.voiceState,
-    voiceError: composer.voiceError,
-    recordingMs: composer.recordingMs,
-    onStartRecording: () => void composer.startRecording(),
-    onStopRecording: () => void composer.stopAndTranscribe(),
-    onCancelRecording: () => void composer.cancelRecording(),
-    attachedAudioName: composer.attachedAudioFile?.name ?? null,
-    attachmentTranscribing: composer.attachmentTranscribing,
-    attachmentError: composer.attachmentError,
+    voiceState: chatInput.voiceState,
+    voiceError: chatInput.voiceError,
+    recordingMs: chatInput.recordingMs,
+    onStartRecording: () => void chatInput.startRecording(),
+    onStopRecording: () => void chatInput.stopAndTranscribe(),
+    onCancelRecording: () => void chatInput.cancelRecording(),
+    attachedAudioName: chatInput.attachedAudioFile?.name ?? null,
+    attachmentTranscribing: chatInput.attachmentTranscribing,
+    attachmentError: chatInput.attachmentError,
     onAttachAudio: (file: File | null) => {
-      composer.setAttachedAudioFile(file);
-      composer.setAttachmentError(null);
+      chatInput.setAttachedAudioFile(file);
+      chatInput.setAttachmentError(null);
     },
     onRemoveAttachedAudio: () => {
-      composer.setAttachedAudioFile(null);
-      composer.setAttachmentError(null);
+      chatInput.setAttachedAudioFile(null);
+      chatInput.setAttachmentError(null);
     },
     onAttachmentError: (message: string | null) => {
-      composer.setAttachmentError(message);
+      chatInput.setAttachmentError(message);
     },
-    pastedBlocks: composer.pastedBlocks,
-    onPasteLarge: (text: string) => composer.addPastedBlock(text),
-    onAttachText: composer.addPastedBlock,
-    onRemovePastedBlock: composer.removePastedBlock,
-    onInlinePastedBlock: composer.inlinePastedBlock,
-    focusComposerNonce,
-    inputRef: composer.inputRef,
-    placeholder: composerPlaceholder,
+    pastedBlocks: chatInput.pastedBlocks,
+    onPasteLarge: (text: string) => chatInput.addPastedBlock(text),
+    onAttachText: chatInput.addPastedBlock,
+    onRemovePastedBlock: chatInput.removePastedBlock,
+    onInlinePastedBlock: chatInput.inlinePastedBlock,
+    focusChatInputNonce,
+    inputRef: chatInput.inputRef,
+    placeholder: chatInputPlaceholder,
   };
 
-  const composerRim = useComposerRim();
+  const inputRim = useInputRim();
 
-  if (isComposeMode) {
+  if (isNewPromptMode) {
     return (
       <>
         <div className="new-chat-pane">
-          <ComposeWordsDictated />
-          <ComposeCornerMeta />
+          <NewPromptWordsDictated />
+          <NewPromptCornerMeta />
           <div className="new-chat-center">
             <div className="new-chat-center-stack">
               <div
-                ref={composerRef}
-                className="new-chat-composer"
-                data-testid="chat-composer"
+                ref={chatInputRef}
+                className="new-chat-input"
+                data-testid="chat-input"
                 role="group"
-                aria-label="Message composer"
-                {...composerRim.hostProps}
+                aria-label="Chat input"
+                {...inputRim.hostProps}
               >
-                <ChatComposer {...composerProps} layout="stacked" />
+                <ChatInput {...chatInputProps} layout="stacked" />
               </div>
-              <ComposeHeaderQuote />
+              <NewPromptHeaderQuote />
             </div>
           </div>
         </div>
@@ -1011,7 +1011,7 @@ export function ChatView({
     <>
       <ChatSurface
         chatAreaRef={chatAreaRef}
-        composerRef={composerRef}
+        chatInputRef={chatInputRef}
         displayMessages={messages}
         copiedId={copiedId}
         savedNoteIds={savedNoteIds}
@@ -1026,10 +1026,10 @@ export function ChatView({
         onOpenNoteInEditor={onOpenNotesView}
         onOpenConversation={onOpenConversation}
         onOpenImage={onOpenImage}
-        {...composerProps}
+        {...chatInputProps}
         messagesTestId="chat-messages"
-        composerTestId="chat-composer"
-        hideComposer={isDictationReplyStrip}
+        chatInputTestId="chat-input"
+        hideChatInput={isDictationReplyStrip}
         threadKey={effectiveConversationId ?? ""}
       />
       <ChatTitleModal

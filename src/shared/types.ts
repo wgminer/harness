@@ -156,7 +156,7 @@ export interface Settings {
     accessKeyId: string;
   };
   chat?: {
-    /** When true, app launch opens the centered compose splash instead of restoring the last session. */
+    /** When true, app launch opens the centered New prompt screen instead of restoring the last session. */
     openToComposeOnLaunch: boolean;
   };
   /** Which provider runs chat and the other text calls (titles, cleanup, notes). */

@@ -7,11 +7,11 @@ import {
 } from "../../shared/headerQuote";
 
 /**
- * Quote under the compose-screen composer. Mounts only on empty compose and
+ * Quote under the New prompt screen's chat input. Mounts only on an empty New prompt screen and
  * draws once per visit from the shuffle bag. Clicking it reveals the attribution
  * and note in place.
  */
-export function ComposeHeaderQuote() {
+export function NewPromptHeaderQuote() {
   const [quote] = useState<HomeHeaderQuote>(() => nextHomeHeaderQuote());
   const [noteOpen, setNoteOpen] = useState(false);
   const attribution = homeHeaderQuoteAttribution(quote);
@@ -40,7 +40,7 @@ const WEB_VERSION_SUFFIX = "-web";
 const HARNESS_GITHUB_URL = "https://github.com/wgminer/harness";
 
 /** `v0.10.1 · dev` under the Vite dev server, `v0.10.1 · web` in the browser shell, bare when installed. */
-function formatComposeVersion(version: string | null): string {
+function formatNewPromptVersion(version: string | null): string {
   if (!version) return "";
   if (version.endsWith(WEB_VERSION_SUFFIX)) {
     return `v${version.slice(0, -WEB_VERSION_SUFFIX.length)} · web`;
@@ -49,8 +49,8 @@ function formatComposeVersion(version: string | null): string {
   return isDev ? `v${version} · dev` : `v${version}`;
 }
 
-/** App version in the bottom-right corner of the compose splash; links to the repo. */
-export function ComposeCornerMeta() {
+/** App version in the bottom-right corner of the New prompt screen; links to the repo. */
+export function NewPromptCornerMeta() {
   const [appVersion, setAppVersion] = useState<string | null>(null);
 
   useEffect(() => {
@@ -65,13 +65,13 @@ export function ComposeCornerMeta() {
       rel="noreferrer noopener"
       title="Harness on GitHub"
     >
-      {formatComposeVersion(appVersion)}
+      {formatNewPromptVersion(appVersion)}
     </a>
   );
 }
 
-/** Total words dictated, bare, in the bottom-left corner of the compose splash. */
-export function ComposeWordsDictated() {
+/** Total words dictated, bare, in the bottom-left corner of the New prompt screen. */
+export function NewPromptWordsDictated() {
   const [words, setWords] = useState<number | null>(null);
 
   useEffect(() => {
