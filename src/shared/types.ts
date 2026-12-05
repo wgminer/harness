@@ -7,6 +7,7 @@ import {
   DEFAULT_LOCAL_MODEL,
   DEFAULT_OPENROUTER_MODEL,
   type ChatProviderId,
+  type ModelTaskSettings,
 } from "./chatProviders";
 
 export type MessageRole = "user" | "assistant" | "system";
@@ -172,6 +173,8 @@ export interface Settings {
     localModel: string;
     /** OpenRouter model slug, e.g. `openrouter/auto` or `anthropic/claude-opus-4.5`. */
     openRouterModel?: string;
+    /** Per-task provider and model; a task left out uses `provider` and its usual model. */
+    tasks?: ModelTaskSettings;
   };
   /** Desktop appearance (accent drives derived CSS tokens). */
   appearance?: {
@@ -254,6 +257,7 @@ export const DEFAULT_SETTINGS: Settings = {
     localBaseUrl: DEFAULT_LOCAL_BASE_URL,
     localModel: DEFAULT_LOCAL_MODEL,
     openRouterModel: DEFAULT_OPENROUTER_MODEL,
+    tasks: {},
   },
   appearance: {
     accent: DEFAULT_ACCENT,

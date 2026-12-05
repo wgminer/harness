@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
-use crate::llm::{complete, Completion, ModelTier, Provider, ProviderKind};
+use crate::llm::{complete, Completion, ModelTier, Provider, ProviderKind, Task};
 
 /// How much text on each side of the span goes to the model as context.
 const CONTEXT_CHARS: usize = 600;
@@ -110,7 +110,7 @@ pub(crate) fn parse_alternatives(raw: &str, original: &str) -> Vec<String> {
 
 pub async fn alternatives(input: &RefineInput) -> Result<Vec<RefineOption>, String> {
     let original = selected(input)?;
-    let provider = Provider::active().await?;
+    let provider = Provider::for_task(Task::Writing).await?;
     let user = format!("Text:\n{}", span_in_context(input));
     let raw = complete(
         &provider,
@@ -171,25 +171,26 @@ pub async fn tighten(input: &RefineInput) -> Result<Vec<RefineOption>, String> {
     if input.compare {
         return tighten_compare(input).await;
     }
-    let provider = Provider::active().await?;
+    let provider = Provider::for_task(Task::Writing).await?;
     let text = tighten_with(&provider, input).await?;
     Ok(vec![RefineOption { text, label: None }])
 }
 
 /// What a compared version is labeled with: the provider, and the model where
-/// the user picks it.
+/// the user picked it.
 fn version_label(provider: &Provider) -> String {
-    match provider.kind {
-        ProviderKind::OpenRouter | ProviderKind::Local => {
-            format!("{} · {}", provider.kind.label(), provider.model(ModelTier::Small))
-        }
-        kind => kind.label().to_string(),
+    let named = provider.has_model_override()
+        || matches!(provider.kind, ProviderKind::OpenRouter | ProviderKind::Local);
+    if named {
+        format!("{} · {}", provider.kind.label(), provider.model(ModelTier::Small))
+    } else {
+        provider.kind.label().to_string()
     }
 }
 
-/// The active provider first, then every other hosted provider that has a key.
+/// Writing's provider first, then every other hosted provider that has a key.
 async fn compare_providers() -> Vec<Provider> {
-    let mut providers: Vec<Provider> = Provider::active().await.into_iter().collect();
+    let mut providers: Vec<Provider> = Provider::for_task(Task::Writing).await.into_iter().collect();
     for kind in ProviderKind::HOSTED {
         if providers.iter().any(|p| p.kind == kind) {
             continue;
@@ -235,7 +236,7 @@ pub async fn voice_edit(input: &RefineInput) -> Result<Vec<RefineOption>, String
     if spoken.is_empty() {
         return Err("Nothing was heard.".into());
     }
-    let provider = Provider::active().await?;
+    let provider = Provider::for_task(Task::Writing).await?;
     let user = format!(
         "Selection:\n{selection}\n\nIn context:\n{}\n\nThey said:\n{spoken}",
         span_in_context(input)

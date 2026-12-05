@@ -27,10 +27,6 @@ pub fn openai_chat_model() -> String {
         .unwrap_or_else(|_| crate::llm::contract_models(crate::llm::ProviderKind::OpenAi).0.into())
 }
 
-pub fn openai_image_model() -> String {
-    std::env::var("OPENAI_IMAGE_MODEL").unwrap_or_else(|_| "gpt-image-2.5-flare".into())
-}
-
 pub fn openai_title_model() -> String {
     std::env::var("OPENAI_TITLE_MODEL")
         .unwrap_or_else(|_| crate::llm::contract_models(crate::llm::ProviderKind::OpenAi).1.into())
@@ -133,6 +129,8 @@ pub fn tools_for_request() -> Value {
 }
 
 pub struct ImageGenerateOptions {
+    /// The image model, from the Images task or the provider's default.
+    pub model: String,
     pub size: String,
     pub quality: String,
     pub background: String,
@@ -185,7 +183,7 @@ pub async fn generate_image(
     cancel: Option<&CancellationToken>,
 ) -> Result<Vec<u8>, OpenAIError> {
     let client = Client::builder().timeout(Duration::from_secs(120)).build()?;
-    let body = build_image_request_body(&openai_image_model(), prompt, options);
+    let body = build_image_request_body(&options.model, prompt, options);
 
     let response = send_cancellable(
         cancel,
@@ -228,7 +226,7 @@ pub async fn edit_image(
     }
     let client = Client::builder().timeout(Duration::from_secs(120)).build()?;
     let mut form = reqwest::multipart::Form::new()
-        .text("model", openai_image_model())
+        .text("model", options.model.clone())
         .text("prompt", prompt.to_string())
         .text("size", options.size.clone())
         .text("quality", options.quality.clone())
@@ -337,6 +335,7 @@ mod image_tests {
     #[test]
     fn builds_image_request_body_with_expected_fields() {
         let options = ImageGenerateOptions {
+            model: "gpt-image-2.5-flare".into(),
             size: "1024x1024".into(),
             quality: "auto".into(),
             background: "auto".into(),

@@ -6,7 +6,9 @@ use std::sync::OnceLock;
 use serde::Deserialize;
 use serde_json::{json, Value};
 
-const CONTRACT_JSON: &str = include_str!("../../../resources/contracts/chatProviders.json");
+use super::task::{parse_task_settings, task_choice, Task};
+
+pub(super) const CONTRACT_JSON: &str = include_str!("../../../resources/contracts/chatProviders.json");
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ProviderKind {
@@ -85,6 +87,9 @@ struct ContractProvider {
     small_model: String,
     #[serde(default)]
     default_base_url: Option<String>,
+    /// Default image model, for providers that make images.
+    #[serde(default)]
+    image_model: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -114,6 +119,11 @@ pub fn contract_models(kind: ProviderKind) -> (&'static str, &'static str) {
     (&provider.chat_model, &provider.small_model)
 }
 
+/// Default image model for OpenAI or Google.
+pub fn contract_image_model(kind: ProviderKind) -> Option<&'static str> {
+    contract_provider(kind).image_model.as_deref()
+}
+
 fn default_base_url(kind: ProviderKind) -> &'static str {
     contract_provider(kind).default_base_url.as_deref().unwrap_or("")
 }
@@ -133,6 +143,7 @@ pub fn parse_model_settings(raw: Option<&Value>) -> Value {
         "localBaseUrl": text("localBaseUrl", default_base_url(ProviderKind::Local)),
         "localModel": text("localModel", contract_models(ProviderKind::Local).0),
         "openRouterModel": text("openRouterModel", contract_models(ProviderKind::OpenRouter).0),
+        "tasks": parse_task_settings(raw),
     })
 }
 
@@ -151,6 +162,8 @@ pub struct Provider {
     pub(super) base_url: String,
     /// The model the user named, for providers that take any model (local, OpenRouter).
     custom_model: String,
+    /// The model a task is set to in Settings > Model; wins over every tier.
+    model_override: Option<String>,
 }
 
 impl Provider {
@@ -161,6 +174,22 @@ impl Provider {
             settings.pointer("/model/provider").and_then(|v| v.as_str()),
         );
         Provider::for_kind_with(&settings, kind).await
+    }
+
+    /// The provider and model set for a task, falling back to the default provider.
+    pub async fn for_task(task: Task) -> Result<Provider, String> {
+        let settings = crate::settings::read_settings_snapshot().await;
+        Provider::for_task_with(&settings, task).await
+    }
+
+    async fn for_task_with(settings: &Value, task: Task) -> Result<Provider, String> {
+        let choice = task_choice(settings, task);
+        let kind = choice.provider.unwrap_or_else(|| {
+            ProviderKind::parse(settings.pointer("/model/provider").and_then(|v| v.as_str()))
+        });
+        let mut provider = Provider::for_kind_with(settings, kind).await?;
+        provider.model_override = choice.model;
+        Ok(provider)
     }
 
     /// A given provider with the saved settings, or why it can't run.
@@ -194,10 +223,19 @@ impl Provider {
             api_key: api_key.to_string(),
             base_url,
             custom_model: custom_model.unwrap_or("").to_string(),
+            model_override: None,
         })
     }
 
+    /// The user picked this model for the task, rather than the provider's default.
+    pub fn has_model_override(&self) -> bool {
+        self.model_override.is_some()
+    }
+
     pub fn model(&self, tier: ModelTier) -> String {
+        if let Some(model) = &self.model_override {
+            return model.clone();
+        }
         match (self.kind, tier) {
             (ProviderKind::OpenAi, ModelTier::Chat) => crate::openai::openai_chat_model(),
             (ProviderKind::OpenAi, ModelTier::Small) => crate::openai::openai_title_model(),
@@ -217,6 +255,7 @@ impl Provider {
             api_key: "sk-test".into(),
             base_url: base_url.into(),
             custom_model: custom_model.into(),
+            model_override: None,
         }
     }
 }
@@ -241,12 +280,15 @@ pub struct ChatProviderStatus {
     pub ready: bool,
 }
 
+/// The provider chat runs on (its task setting, else the default) and whether it can run.
 pub async fn chat_provider_status() -> ChatProviderStatus {
     let settings = crate::settings::read_settings_snapshot().await;
-    let kind = ProviderKind::parse(settings.pointer("/model/provider").and_then(|v| v.as_str()));
+    let kind = task_choice(&settings, Task::Chat).provider.unwrap_or_else(|| {
+        ProviderKind::parse(settings.pointer("/model/provider").and_then(|v| v.as_str()))
+    });
     ChatProviderStatus {
         provider: kind.as_str().to_string(),
-        ready: Provider::active().await.is_ok(),
+        ready: Provider::for_task_with(&settings, Task::Chat).await.is_ok(),
     }
 }
 
@@ -319,6 +361,15 @@ mod tests {
         let named = json!({ "model": { "openRouterModel": "moonshotai/kimi-k2" } });
         let router = Provider::from_settings(&named, ProviderKind::OpenRouter, "or").unwrap();
         assert_eq!(router.model(ModelTier::Chat), "moonshotai/kimi-k2");
+    }
+
+    #[test]
+    fn a_task_model_wins_over_every_tier() {
+        let mut claude = Provider::from_settings(&json!({}), ProviderKind::Claude, "sk-ant").unwrap();
+        claude.model_override = Some("claude-sonnet-5-5".into());
+        assert!(claude.has_model_override());
+        assert_eq!(claude.model(ModelTier::Chat), "claude-sonnet-5-5");
+        assert_eq!(claude.model(ModelTier::Small), "claude-sonnet-5-5");
     }
 
     #[test]

@@ -44,7 +44,7 @@ pub async fn clarify_transcript(settings: &Value, text: &str) -> String {
     if text.trim().is_empty() {
         return text.to_string();
     }
-    let Ok(provider) = Provider::active().await else {
+    let Ok(provider) = Provider::for_task(crate::llm::Task::Writing).await else {
         return text.to_string();
     };
     let glossary = resolve_glossary(settings.get("transcription"));

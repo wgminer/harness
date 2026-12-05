@@ -215,7 +215,7 @@ impl ChatController {
         clear_checkpoint(&checkpoint.pending_id);
 
         let conversation_id = checkpoint.conversation_id.clone();
-        let provider = Provider::active().await?;
+        let provider = Provider::for_task(crate::llm::Task::Chat).await?;
 
         let cancel = CancellationToken::new();
         {
@@ -402,7 +402,7 @@ impl ChatController {
             return self.stream_e2e_reply(conversation_id).await;
         }
 
-        let provider = Provider::active().await?;
+        let provider = Provider::for_task(crate::llm::Task::Chat).await?;
 
         let cancel = CancellationToken::new();
         {

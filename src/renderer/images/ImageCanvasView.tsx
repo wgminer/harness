@@ -22,21 +22,19 @@ import {
   imageRenderModeFromSettings,
   parseImageSize,
   qualityForRenderMode,
-  resolveImageProvider,
   shapeFromSize,
   sizeForShape,
   transparencyBlockedReason,
   validateImageSize,
-  type ImageProviderAvailability,
   type ImageRenderMode,
   type ImageShape,
 } from "../../shared/imageOptions";
+import { useImageProvider } from "./useImageProvider";
 import type {
   GeneratedImage,
   ImageBackground,
   ImageOperation,
   ImageOutputFormat,
-  ImageProvider,
   ImageSize,
   ImageVersion,
 } from "../../shared/images";
@@ -114,25 +112,6 @@ function stripMarkerPrefix(prompt: string): string {
   return prompt.trim();
 }
 
-const PROVIDER_STORAGE_KEY = "harness.images.provider";
-
-function loadProviderChoice(): ImageProvider | null {
-  try {
-    const stored = window.localStorage.getItem(PROVIDER_STORAGE_KEY);
-    return stored === "google" || stored === "openai" ? stored : null;
-  } catch {
-    return null;
-  }
-}
-
-function saveProviderChoice(provider: ImageProvider) {
-  try {
-    window.localStorage.setItem(PROVIDER_STORAGE_KEY, provider);
-  } catch {
-    // Storage unavailable — the choice still holds for this view.
-  }
-}
-
 function versionHasMarker(version: ImageVersion): boolean {
   return version.prompt.startsWith(IMAGE_MARKER_PROMPT_PREFIX);
 }
@@ -173,8 +152,6 @@ export function ImageCanvasView({
   const [versionUrls, setVersionUrls] = useState<Map<string, string>>(new Map());
   const [loadError, setLoadError] = useState<string | null>(null);
   const [stubImages, setStubImages] = useState(false);
-  const [providerKeys, setProviderKeys] = useState<ImageProviderAvailability | null>(null);
-  const [providerChoice, setProviderChoice] = useState<ImageProvider | null>(loadProviderChoice);
   const [marking, setMarking] = useState(false);
   const [markerStrokes, setMarkerStrokes] = useState<MarkerStroke[]>([]);
   const [peekParent, setPeekParent] = useState(false);
@@ -194,10 +171,6 @@ export function ImageCanvasView({
     let cancelled = false;
     void window.harness.env.isStubImages().then((on) => {
       if (!cancelled) setStubImages(on);
-    });
-    void window.harness.credentials.getStatus().then((keys) => {
-      if (cancelled) return;
-      setProviderKeys({ google: keys.providerKeys.google, openai: keys.providerKeys.openai });
     });
     return () => {
       cancelled = true;
@@ -381,8 +354,7 @@ export function ImageCanvasView({
   }, [marking, markerStrokes, previewUrl, peekParent]);
 
   const effectiveSize = shape === "custom" ? formatImageSize(customWidth, customHeight) : size;
-  const provider =
-    stubImages || !providerKeys ? null : resolveImageProvider(providerChoice, providerKeys);
+  const { keys: providerKeys, provider, choose: chooseProvider } = useImageProvider(stubImages);
   const transparencyBlocked = transparencyBlockedReason(provider, outputFormat);
   const effectiveBackground = transparencyBlocked ? "opaque" : background;
   const sizeError = validateImageSize(effectiveSize);
@@ -971,10 +943,7 @@ export function ImageCanvasView({
                       disabled={missingKey}
                       aria-pressed={provider === option.value}
                       title={missingKey ? `Add a ${option.label} key in Settings` : undefined}
-                      onClick={() => {
-                        setProviderChoice(option.value);
-                        saveProviderChoice(option.value);
-                      }}
+                      onClick={() => void chooseProvider(option.value)}
                     >
                       {option.label}
                     </button>

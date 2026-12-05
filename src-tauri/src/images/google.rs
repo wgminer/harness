@@ -31,10 +31,6 @@ const ASPECT_RATIOS: [(&str, f64); 10] = [
 
 const PRESET_SIZES: [&str; 3] = ["1024x1024", "1536x1024", "1024x1536"];
 
-pub(super) fn google_image_model() -> String {
-    std::env::var("GOOGLE_IMAGE_MODEL").unwrap_or_else(|_| "gemini-nano-banana-2.1".into())
-}
-
 fn parse_dims(size: &str) -> Option<(u32, u32)> {
     let (w, h) = size.trim().split_once(['x', 'X'])?;
     let width: u32 = w.trim().parse().ok()?;
@@ -170,7 +166,7 @@ pub(super) async fn generate_image(
         .timeout(Duration::from_secs(180))
         .build()
         .map_err(|e| e.to_string())?;
-    let body = build_request_body(&google_image_model(), prompt, images, options);
+    let body = build_request_body(&options.model, prompt, images, options);
     let request = client
         .post(GOOGLE_INTERACTIONS_URL)
         .header("x-goog-api-key", api_key)
@@ -198,6 +194,7 @@ mod tests {
 
     fn options(size: &str, quality: &str, output_format: &str) -> ImageGenerateOptions {
         ImageGenerateOptions {
+            model: "gemini-nano-banana-2.1".into(),
             size: size.into(),
             quality: quality.into(),
             background: "opaque".into(),

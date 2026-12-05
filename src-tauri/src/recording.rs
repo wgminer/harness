@@ -188,7 +188,7 @@ async fn polish_transcript(
         };
     }
 
-    let Ok(provider) = crate::llm::Provider::active().await else {
+    let Ok(provider) = crate::llm::Provider::for_task(crate::llm::Task::Cleanup).await else {
         return TranscriptPolish {
             text,
             cleanup_skipped: Some("no_api_key".into()),

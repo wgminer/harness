@@ -1,9 +1,10 @@
 import { CHAT_PROVIDERS } from "../../shared/chatProviders";
+import { ModelTaskRows } from "./ModelTaskRows";
 import { SettingsField } from "./SettingsField";
 import { SettingsNote, SettingsPane, SettingsPanelBlock, SettingsRow, SettingsSegmented } from "./SettingsPanel";
 import type { useModelSettings } from "./useModelSettings";
 
-/** Which provider runs chat, titles, cleanup and the helpers. Keys are under Services. */
+/** The default provider, and the provider and model for each task. Keys are under Services. */
 export function ModelPane({ model }: { model: ReturnType<typeof useModelSettings> }) {
   const active = CHAT_PROVIDERS.find((p) => p.id === model.provider);
   const missingKey =
@@ -11,21 +12,22 @@ export function ModelPane({ model }: { model: ReturnType<typeof useModelSettings
 
   return (
     <SettingsPane title="Model">
-      <SettingsRow label="Provider" testId="settings-chat-provider">
+      <SettingsRow
+        label="Default provider"
+        description="Used by any task below that has no choice of its own"
+        testId="settings-chat-provider"
+      >
         <SettingsSegmented
-          label="Provider"
+          label="Default provider"
           options={CHAT_PROVIDERS.map((provider) => ({ value: provider.id, label: provider.label }))}
           value={model.provider}
           onChange={model.selectProvider}
         />
       </SettingsRow>
 
-      {model.provider === "openai" || model.provider === "claude" || model.provider === "google" ? (
+      {missingKey && model.provider !== "openrouter" ? (
         <SettingsPanelBlock>
-          <SettingsNote>
-            {active?.chatModel}, with {active?.smallModel} for titles and cleanup.
-            {missingKey ? ` Add the ${missingKey} key under Services.` : null}
-          </SettingsNote>
+          <SettingsNote>Add the {missingKey} key under Services.</SettingsNote>
         </SettingsPanelBlock>
       ) : null}
 
@@ -43,7 +45,7 @@ export function ModelPane({ model }: { model: ReturnType<typeof useModelSettings
             />
           </SettingsField>
           <SettingsNote>
-            The model slug from OpenRouter&apos;s list, used for chat and the small calls.
+            The model slug from OpenRouter&apos;s list, for every task that doesn&apos;t name its own.
             openrouter/auto picks one per request.
             {missingKey ? ` Add the ${missingKey} key under Services.` : null}
           </SettingsNote>
@@ -81,6 +83,8 @@ export function ModelPane({ model }: { model: ReturnType<typeof useModelSettings
           </SettingsNote>
         </SettingsPanelBlock>
       ) : null}
+
+      <ModelTaskRows model={model} />
     </SettingsPane>
   );
 }

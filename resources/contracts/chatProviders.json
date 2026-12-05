@@ -12,7 +12,12 @@
         "url": "https://platform.openai.com/api-keys"
       },
       "chatModel": "gpt-6.1-sol",
-      "smallModel": "gpt-6-luna"
+      "smallModel": "gpt-6-luna",
+      "models": [
+        "gpt-6.1-sol",
+        "gpt-6-luna"
+      ],
+      "imageModel": "gpt-image-2.5-flare"
     },
     {
       "id": "claude",
@@ -25,7 +30,13 @@
         "url": "https://console.anthropic.com/settings/keys"
       },
       "chatModel": "claude-opus-5-5",
-      "smallModel": "claude-haiku-5-5"
+      "smallModel": "claude-haiku-5-5",
+      "models": [
+        "claude-opus-5-5",
+        "claude-sonnet-5-5",
+        "claude-haiku-5-5",
+        "claude-fable-5-2"
+      ]
     },
     {
       "id": "google",
@@ -39,7 +50,12 @@
       },
       "chatModel": "gemini-pro-latest",
       "smallModel": "gemini-flash-latest",
-      "defaultBaseUrl": "https://generativelanguage.googleapis.com/v1beta/openai/"
+      "defaultBaseUrl": "https://generativelanguage.googleapis.com/v1beta/openai/",
+      "models": [
+        "gemini-pro-latest",
+        "gemini-flash-latest"
+      ],
+      "imageModel": "gemini-nano-banana-2.1"
     },
     {
       "id": "openrouter",
@@ -53,7 +69,10 @@
       },
       "chatModel": "openrouter/auto",
       "smallModel": "openrouter/auto",
-      "defaultBaseUrl": "https://openrouter.ai/api/v1/"
+      "defaultBaseUrl": "https://openrouter.ai/api/v1/",
+      "models": [
+        "openrouter/auto"
+      ]
     },
     {
       "id": "local",
@@ -61,7 +80,41 @@
       "description": "A model running on this Mac in Ollama or LM Studio, with no key",
       "chatModel": "qwen3:4b",
       "smallModel": "qwen3:4b",
-      "defaultBaseUrl": "http://localhost:11434/v1"
+      "defaultBaseUrl": "http://localhost:11434/v1",
+      "models": [
+        "qwen3:4b"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "chat",
+      "label": "Chat",
+      "description": "Conversations",
+      "tier": "chat"
+    },
+    {
+      "id": "writing",
+      "label": "Writing",
+      "description": "Note edits, Tighten, alternatives and Clarify"
+    },
+    {
+      "id": "cleanup",
+      "label": "Cleanup",
+      "description": "Dictation cleanup and spell check",
+      "tier": "small"
+    },
+    {
+      "id": "titles",
+      "label": "Titles",
+      "description": "Conversation titles and reply suggestions",
+      "tier": "small"
+    },
+    {
+      "id": "images",
+      "label": "Images",
+      "description": "Image generation and edits",
+      "tier": "image"
     }
   ]
 }

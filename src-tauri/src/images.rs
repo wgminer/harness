@@ -392,16 +392,48 @@ impl ImageProvider {
     }
 }
 
-/// Uses the requested provider; with none requested, Google is the default and
-/// OpenAI is used when no Google key is set.
-async fn resolve_image_provider(requested: Option<&str>) -> Result<ImageProvider, String> {
+/// A provider's default image model: `GOOGLE_IMAGE_MODEL` / `OPENAI_IMAGE_MODEL`, else the contract's.
+fn default_image_model(kind: crate::llm::ProviderKind) -> String {
+    let env = match kind {
+        crate::llm::ProviderKind::Google => "GOOGLE_IMAGE_MODEL",
+        _ => "OPENAI_IMAGE_MODEL",
+    };
+    std::env::var(env)
+        .ok()
+        .filter(|v| !v.trim().is_empty())
+        .unwrap_or_else(|| crate::llm::contract_image_model(kind).unwrap_or_default().to_string())
+}
+
+/// The model for an image provider: the Images task's model when that task is set
+/// to this provider, else the provider's default.
+fn image_model_for(provider: &ImageProvider, task: &crate::llm::TaskChoice) -> String {
+    let kind = match provider {
+        ImageProvider::Google(_) => crate::llm::ProviderKind::Google,
+        ImageProvider::OpenAi(_) => crate::llm::ProviderKind::OpenAi,
+    };
+    match (&task.model, task.provider) {
+        (Some(model), Some(chosen)) if chosen == kind => model.clone(),
+        _ => default_image_model(kind),
+    }
+}
+
+/// Uses the requested provider (the canvas toggle), then the Images task's provider;
+/// with neither, Google when it has a key, else OpenAI.
+async fn resolve_image_provider(
+    requested: Option<&str>,
+    task: &crate::llm::TaskChoice,
+) -> Result<ImageProvider, String> {
     use crate::credentials::resolve_provider_api_key;
     use crate::llm::{missing_key_message, ProviderKind};
     let google = resolve_provider_api_key(ProviderKind::Google);
     let google = google.trim();
     let openai = resolve_provider_api_key(ProviderKind::OpenAi);
     let openai = openai.trim();
-    match requested.map(str::trim).filter(|s| !s.is_empty()) {
+    let requested = requested
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .or_else(|| task.provider.map(ProviderKind::as_str));
+    match requested {
         Some("google") if google.is_empty() => Err(missing_key_message(ProviderKind::Google)),
         Some("google") => Ok(ImageProvider::Google(google.to_string())),
         Some("openai") if openai.is_empty() => Err(missing_key_message(ProviderKind::OpenAi)),
@@ -487,10 +519,12 @@ pub async fn generate_image(
         }
 
         let stub = is_stub_images();
+        let settings = crate::settings::read_settings_snapshot().await;
+        let task = crate::llm::task_choice(&settings, crate::llm::Task::Images);
         let provider = if stub {
             None
         } else {
-            Some(resolve_image_provider(input.provider.as_deref()).await?)
+            Some(resolve_image_provider(input.provider.as_deref(), &task).await?)
         };
 
         let app_state_dir = get_app_state_dir();
@@ -506,6 +540,7 @@ pub async fn generate_image(
             background_allowed_for_format(&input.output_format, &input.background)
         };
         let options = crate::openai::ImageGenerateOptions {
+            model: provider.as_ref().map(|p| image_model_for(p, &task)).unwrap_or_default(),
             size: size.clone(),
             quality: quality.clone(),
             background: background.to_string(),

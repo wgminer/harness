@@ -709,7 +709,7 @@ pub async fn propose_note_edit(input: &serde_json::Value) -> Result<NoteEditProp
     if prompt.is_empty() {
         return Err("Prompt is required.".into());
     }
-    let provider = crate::llm::Provider::active().await?;
+    let provider = crate::llm::Provider::for_task(crate::llm::Task::Writing).await?;
     let system = "You edit note selections. Return only the revised text.";
     let user = format!("Instruction: {prompt}\n\nSelection:\n{selected}");
     let text = note_completion(&provider, system, &user).await?;
@@ -727,7 +727,7 @@ pub async fn propose_note_spell_check(input: &serde_json::Value) -> Result<NoteE
     if selected.is_empty() {
         return Err("Cannot spell check an empty selection.".into());
     }
-    let provider = crate::llm::Provider::active().await?;
+    let provider = crate::llm::Provider::for_task(crate::llm::Task::Cleanup).await?;
     // A mechanical pass: the small model with reasoning off, plain text out.
     let text = crate::llm::complete(
         &provider,

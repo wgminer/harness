@@ -223,7 +223,7 @@ pub fn schedule_conversation_title_refinement(
       emit_title_generation_started(&app, &conversation_id);
       notified_start = true;
 
-      let Ok(provider) = Provider::active().await else {
+      let Ok(provider) = Provider::for_task(crate::llm::Task::Titles).await else {
         // Prefer a message snippet (or Dictation label) over a display-only empty-chat placeholder.
         apply_fallback_title_if_placeholder(
           &app,

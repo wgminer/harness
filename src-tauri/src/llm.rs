@@ -1,5 +1,5 @@
 //! Text-model calls (chat streaming, small JSON helpers) on top of the `genai` crate,
-//! sent to the provider picked in Settings > Model. Images stay on the hand-written
+//! sent to the provider and model set for each task in Settings > Model. Images stay on the hand-written
 //! client in `openai.rs`.
 
 mod chat_stream;
@@ -7,6 +7,7 @@ mod json;
 mod messages;
 mod provider;
 mod raw_frames;
+mod task;
 #[cfg(test)]
 mod test_server;
 
@@ -21,8 +22,10 @@ use crate::openai::OpenAIError;
 pub use chat_stream::ChatClient;
 pub use json::{complete, generate_thread_title, Completion};
 pub use provider::{
-    chat_provider_status, contract_models, missing_key_message, parse_model_settings, ModelTier, Provider, ProviderKind,
+    chat_provider_status, contract_image_model, contract_models, missing_key_message, parse_model_settings, ModelTier,
+    Provider, ProviderKind,
 };
+pub use task::{task_choice, Task, TaskChoice};
 
 const OPENAI_BASE_URL: &str = "https://api.openai.com/v1/";
 const ANTHROPIC_BASE_URL: &str = "https://api.anthropic.com/v1/";

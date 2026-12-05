@@ -231,7 +231,7 @@ pub fn schedule_dictation_reply_action(
             }
         }
 
-        let action = match Provider::active().await {
+        let action = match Provider::for_task(crate::llm::Task::Titles).await {
             Err(_) => fallback_dictation_reply_action(),
             Ok(provider) => {
                 let transcript = match crate::memory::get_messages(&state, &conversation_id).await {
@@ -288,7 +288,7 @@ pub async fn ensure_dictation_reply_action(
         .map(|m| m.content.clone())
         .unwrap_or_default();
 
-    let action = match Provider::active().await {
+    let action = match Provider::for_task(crate::llm::Task::Titles).await {
         Err(_) => fallback_dictation_reply_action(),
         Ok(provider) => classify_shared(conversation_id, provider, transcript).await,
     };
