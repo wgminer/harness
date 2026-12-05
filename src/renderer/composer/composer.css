@@ -70,7 +70,13 @@
   overflow-wrap: break-word;
 }
 
+/*
+ * The mirror paints over the textarea, so the textarea's selection highlight
+ * sits behind the letters instead of covering them. Clicks still pass through.
+ */
 .composer-mirror {
+  position: relative;
+  z-index: 1;
   pointer-events: none;
   min-height: 3lh;
 }
