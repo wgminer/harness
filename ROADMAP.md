@@ -1,6 +1,6 @@
 # Harness Roadmap
 
-**Now:** desktop **0.10.7**. One big bet is active: voice writing. Everything else is chores or Frozen.
+**Now:** desktop **0.11.1**. One big bet is active: voice writing. Everything else is chores or Frozen.
 
 When considering work, ask: *does it serve one of the outcomes below, or does it belong in Frozen?*
 
@@ -13,7 +13,7 @@ What the project is for. Steer ideas here first.
 | | Outcome | Success looks like | Posture | Gaps |
 |---|---|---|---|---|
 | **O1** | Showcase-grade UI | Opening the app shows craft: readable density, designed surfaces, motion and hierarchy that hold up under real use. | Building | CSS consolidation; empty/loading/error states; tray mark. |
-| **O2** | Replace paid AI subscriptions | You reach for Harness first for dictation, writing, notes, and chat. Data stays local, sync is optional. | Building | Clarify is new and not yet in daily use. |
+| **O2** | Replace paid AI subscriptions | You reach for Harness first for dictation, writing, notes, and chat. Data stays local, sync is optional. | Building | Clarify and Tighten are new and not yet in daily use. |
 | **O3** | Mobile companion | Voice and text capture on the go, quick Q&A, sync with desktop via R2. Not desktop parity. | Building | Long messages. |
 | **O4** | Learning lab | Each change teaches something reusable: IPC, tool schemas, parity tests, provider adapters. | Hardening | More shared contracts; god-file splits. |
 | **O5** | Low-friction development | One-command release, obvious Dev vs installed, a second Mac bootstrapped from docs. | Hardening | Cross-machine bootstrap is still tribal. |
@@ -53,7 +53,6 @@ Nothing here starts until the bets and chores are calm. The order means nothing.
 
 | Item | Outcomes |
 |------|----------|
-| Anthropic and Gemini chat providers | O2, O4 |
 | Cardinal directions UI: anchor surfaces and controls to N/E/S/W instead of a centered chat | O1 |
 | Backlog / inbox pipeline (a desktop Inbox was tried in 0.10 and dropped) | O2, O3 |
 | Workflow automation | O2, O4 |
@@ -76,6 +75,8 @@ Nothing here starts until the bets and chores are calm. The order means nothing.
 
 Newest first.
 
+- **2026-12, unreleased**: model providers Claude, OpenAI, Google, OpenRouter, and local, with keys entered one way and a provider and model picked per task (Chat, Writing, Cleanup, Titles, Images); notes refine panel with alternatives and Tighten, compared across providers; dictate over a selection to edit it; Type at cursor; animated sidebar; higher light-mode contrast.
+- **2026-12, 0.11**: voice writing. Clarify in Will's writing style (hold Shift on the stopping Fn tap); Cleanup replaces Proofread; suggested spellings from recent dictations; Parakeet as the only speech engine, kept loaded and transcribing while recording; system prompt cut by about half; grid icons, then Phosphor light; note selection reworked with a right-click menu and Ask in chat excerpts. Tasks, memory injection, Grill, and the coding agent removed.
 - **2026-10, 0.10.x**: chat on the Responses API; coding turns run through Pi; per-conversation terminal; task importance, due dates, and subtasks; record-first iOS home; Parakeet on-device transcription; profile layout (conversations and notes at the root, the rest in `.harness/`); request timing per dictation; dictated word count; local sync backups capped at 20; download site redesign with scripted demo scenes.
 - **2026-09, 0.10.0**: per-conversation coding scope with gated edit/shell/git tools; image region edits; gated-tool approvals survive restart; time-of-day theme; inline first-run API key. Dictation transcription screen polish.
 - **2026-08, 0.9**: chat modes (`chatModes.json`); shared `systemPrompt.json` and `chatStreamBatch.json`; desktop search; settings and sidebar refresh. Display brand back to **Harness** after a July rename to **Here** (identity was never changed, so no migration).
@@ -86,4 +87,4 @@ Newest first.
 
 ---
 
-*Last updated: 2026-10-24*
+*Last updated: 2026-12-05*
