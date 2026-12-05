@@ -1723,7 +1723,8 @@ button.chat-attach-card__main:disabled {
 .chat-input-inner--inline .chat-input-row {
   flex-direction: row;
   align-items: center;
-  padding: var(--space-2) var(--space-2) var(--space-2) 0;
+  /* Right inset matches the space above and below the centered controls. */
+  padding: var(--space-2) calc(var(--space-2) + (var(--input-height) - var(--chat-input-control)) / 2) var(--space-2) 0;
 }
 
 .chat-input-inner--inline .chat-input-field-wrap {
