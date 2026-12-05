@@ -11,6 +11,8 @@ interface WheelPos {
   left: number;
   top: number;
   line: number;
+  /** The span wraps onto more than one line, so the options open under it instead of over it. */
+  below: boolean;
 }
 
 /**
@@ -18,8 +20,9 @@ interface WheelPos {
  * draws the text; a transparent textarea on top takes typing, caret and
  * selection. Select a word or phrase (or press Esc on one) and a wheel of
  * alternatives opens on it, set in the same type; up and down try each one in
- * place, Enter keeps it, Esc puts the words back. ⌥T and ⌥C rewrite the whole
- * text (Clarify, Shorten, Structure) in place, as a preview; hold ⌥ to see the original; ⌥[ and ⌥] roll through saved versions.
+ * place, Enter keeps it, Esc puts the words back. Clarify (⌥C), Shorten (⌥T)
+ * and Structure rewrite the whole text in place, as a preview; hold ⌥ to see
+ * the original. ⌥[ and ⌥] roll through saved versions.
  */
 export function ComposerView() {
   const c = useComposer();
@@ -40,15 +43,18 @@ export function ComposerView() {
     const place = () => {
       const surface = surfaceRef.current;
       const sel = surface?.querySelector(".composer-selspan");
-      const first = sel?.getClientRects()[0];
-      if (!surface || !first) return;
+      const rects = sel ? [...sel.getClientRects()] : [];
+      const first = rects[0];
+      const last = rects[rects.length - 1];
+      if (!surface || !first || !last) return;
       const box = surface.getBoundingClientRect();
       const line = parseFloat(getComputedStyle(surface).lineHeight) || first.height;
-      setWheelPos({
-        left: first.left - box.left,
-        top: first.top + first.height / 2 - line / 2 - box.top,
-        line,
-      });
+      const below = last.top - first.top > line / 2;
+      setWheelPos(
+        below
+          ? { left: 0, top: last.top + last.height / 2 + line / 2 - box.top, line, below }
+          : { left: first.left - box.left, top: first.top + first.height / 2 - line / 2 - box.top, line, below },
+      );
     };
     place();
     window.addEventListener("resize", place);
@@ -231,12 +237,14 @@ export function ComposerView() {
               />
               {c.span ? (
                 <div
-                  className="composer-wheel"
+                  className={["composer-wheel", wheelPos?.below ? "composer-wheel--below" : ""].filter(Boolean).join(" ")}
                   aria-label="Options"
                   style={
-                    wheelPos
-                      ? { left: wheelPos.left, top: wheelPos.top, transform: `translateY(${-active * wheelPos.line}px)` }
-                      : { visibility: "hidden" }
+                    !wheelPos
+                      ? { visibility: "hidden" }
+                      : wheelPos.below
+                        ? { left: wheelPos.left, top: wheelPos.top }
+                        : { left: wheelPos.left, top: wheelPos.top, transform: `translateY(${-active * wheelPos.line}px)` }
                   }
                   onMouseDown={(e) => e.preventDefault()}
                 >
@@ -285,7 +293,7 @@ export function ComposerView() {
           </div>
 
           <div className="composer-below">
-            <div className="composer-actions">
+            <div className={["composer-actions", c.span ? "composer-actions--dim" : ""].filter(Boolean).join(" ")}>
               <button
                 type="button"
                 className="btn btn-compact btn-ghost"

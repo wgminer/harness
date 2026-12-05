@@ -168,6 +168,32 @@
   visibility: hidden;
 }
 
+/*
+ * A span that wraps: the options open under its last line as a plain list.
+ * The original is already in the text above, and the option being tried is
+ * shown in the text, so it is marked here rather than hidden.
+ */
+.composer-wheel--below {
+  left: 0;
+  right: 0;
+  max-width: none;
+  padding-top: var(--space-2);
+  background: var(--bg);
+}
+
+.composer-wheel--below .composer-wheel__row {
+  white-space: normal;
+}
+
+.composer-wheel--below .composer-wheel__row--original {
+  display: none;
+}
+
+.composer-wheel--below .composer-wheel__row.is-here {
+  visibility: visible;
+  color: var(--accent-readable);
+}
+
 .composer-wheel__row--original {
   color: var(--fg-faint);
   cursor: default;
@@ -241,12 +267,18 @@
   max-width: 280px;
 }
 
-/* Clarify and Shorten, centered under the text. */
+/* Clarify, Shorten and Structure, centered under the text. */
 .composer-actions {
   display: flex;
   justify-content: center;
   gap: var(--space-1);
   margin-top: var(--space-6);
+  transition: opacity var(--motion-duration-fast);
+}
+
+/* Dimmed with the text while the options wheel is open. */
+.composer-actions--dim {
+  opacity: 0.15;
 }
 
 /*
