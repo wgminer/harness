@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { Menu, MenuItem, MenuSeparator } from "../ui/Menu";
-import { MessageSquareText, Sparkles, SpellCheck } from "../ui/icons";
+import { MessageSquareText } from "../ui/icons";
 
 export interface NoteContextMenuProps {
   /** Pointer position (viewport coords) of the right-click, or null when closed. */
@@ -10,14 +10,8 @@ export interface NoteContextMenuProps {
   onCut: () => void;
   onCopy: () => void;
   onPaste: () => void;
-  /** Present when the note can hand the selection to chat; otherwise "Ask AI" is shown. */
+  /** Present when the note can hand the selection to chat. */
   onAskInChat?: () => void;
-  onAskAi: () => void;
-  onFixSpelling: () => void;
-  /** Alternatives for the selection, or the word at the caret. */
-  onAlternatives: () => void;
-  /** Tighten the selection, or the paragraph at the caret. */
-  onTighten: () => void;
 }
 
 /** Right-click menu for the note editor, opened at the pointer like a system context menu. */
@@ -29,10 +23,6 @@ export function NoteContextMenu({
   onCopy,
   onPaste,
   onAskInChat,
-  onAskAi,
-  onFixSpelling,
-  onAlternatives,
-  onTighten,
 }: NoteContextMenuProps) {
   const anchorRef = useRef<HTMLSpanElement | null>(null);
   return (
@@ -59,26 +49,14 @@ export function NoteContextMenu({
         <MenuItem trailing="⌘V" onSelect={onPaste}>
           Paste
         </MenuItem>
-        <MenuSeparator />
-        <MenuItem trailing="⌥↵" onSelect={onAlternatives}>
-          Alternatives
-        </MenuItem>
-        <MenuItem trailing="⇧⌥↵" onSelect={onTighten}>
-          Tighten
-        </MenuItem>
-        <MenuSeparator />
         {onAskInChat ? (
-          <MenuItem disabled={!hasSelection} icon={<MessageSquareText size={14} />} onSelect={onAskInChat}>
-            Ask in chat
-          </MenuItem>
-        ) : (
-          <MenuItem disabled={!hasSelection} icon={<Sparkles size={14} />} onSelect={onAskAi}>
-            Ask AI
-          </MenuItem>
-        )}
-        <MenuItem disabled={!hasSelection} icon={<SpellCheck size={14} />} onSelect={onFixSpelling}>
-          Fix spelling
-        </MenuItem>
+          <>
+            <MenuSeparator />
+            <MenuItem disabled={!hasSelection} icon={<MessageSquareText size={14} />} onSelect={onAskInChat}>
+              Ask in chat
+            </MenuItem>
+          </>
+        ) : null}
       </Menu>
     </>
   );

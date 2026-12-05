@@ -15,8 +15,6 @@ import type {
 } from "../shared/types";
 import type {
   NoteChangedEvent,
-  NoteEditProposalInput,
-  NoteSpellCheckInput,
   NoteRefineInput,
 } from "../shared/writing";
 import type { ImageCreateInput, ImageGenerateInput } from "../shared/images";
@@ -228,13 +226,8 @@ export function createHarnessAdapter(): HarnessAPI {
         }),
       delete: (id: string) => invoke(cmd("notes:delete"), { id }),
       showInFolder: (id: string) => invoke(cmd("notes:showInFolder"), { id }),
-      proposeEdit: (input: NoteEditProposalInput) =>
-        invoke(cmd("notes:proposeEdit"), { input }),
-      spellCheck: (input: NoteSpellCheckInput) =>
-        invoke(cmd("notes:spellCheck"), { input }),
       alternatives: (input: NoteRefineInput) => invoke(cmd("notes:alternatives"), { input }),
       tighten: (input: NoteRefineInput) => invoke(cmd("notes:tighten"), { input }),
-      voiceEdit: (input: NoteRefineInput) => invoke(cmd("notes:voiceEdit"), { input }),
       print: (html: string, jobName?: string) =>
         invoke(cmd("notes:print"), { html, jobName }),
       openSticky: (noteId: string) => invoke(cmd("notes:openSticky"), { noteId }),

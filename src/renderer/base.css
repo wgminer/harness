@@ -653,10 +653,9 @@ hr {
   border-color: var(--border-input-focus);
 }
 
-/* Shared translucent surface used by chat input and edit assistant modal. */
+/* Shared translucent surface used by the chat input. */
 .surface-elevated-glass,
-.chat-input-inner,
-.notes-aside-panel__textarea {
+.chat-input-inner {
   background: transparent;
   -webkit-backdrop-filter: blur(16px) saturate(.80);
   backdrop-filter: blur(8px) saturate(.80);

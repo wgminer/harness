@@ -282,13 +282,7 @@ export function createBrowserAdapter(): HarnessAPI {
       save: async (id, content) => store.saveNote(id, content),
       delete: async (id) => store.deleteNote(id),
       showInFolder: async () => {},
-      proposeEdit: async () => {
-        throw new Error(WEB_UNSUPPORTED);
-      },
-      spellCheck: async () => {
-        throw new Error(WEB_UNSUPPORTED);
-      },
-      // Canned results so the refine panel can be designed without a model.
+      // Canned results so the Composer can be designed without a model.
       alternatives: async ({ selectedText }) => demoAlternatives(selectedText),
       tighten: async ({ selectedText, compare }) =>
         compare
@@ -297,7 +291,6 @@ export function createBrowserAdapter(): HarnessAPI {
               { text: demoTighten(selectedText).replace(/\bvery\b\s*/gi, ""), label: "Claude" },
             ]
           : [{ text: demoTighten(selectedText) }],
-      voiceEdit: async ({ spokenText }) => [{ text: (spokenText ?? "").trim() }],
       print: async () => ({ success: false }),
       openSticky: async () => {
         throw new Error(WEB_UNSUPPORTED);

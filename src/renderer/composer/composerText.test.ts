@@ -1,5 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { countComposerWords, spanForSelection, stepPreview } from "./composerText";
+import { countComposerWords, spanForSelection, stepPreview, wordRangeAt } from "./composerText";
+
+describe("wordRangeAt", () => {
+  const doc = "We can't ship it -- not yet.";
+
+  it("finds the word around the caret, keeping apostrophes inside it", () => {
+    expect(wordRangeAt(doc, 5)?.text).toBe("can't");
+    expect(wordRangeAt(doc, 3)?.text).toBe("can't");
+    expect(wordRangeAt(doc, 2)?.text).toBe("We");
+  });
+
+  it("returns null between punctuation", () => {
+    expect(wordRangeAt(doc, 18)).toBeNull();
+  });
+
+  it("trims a dangling hyphen", () => {
+    expect(wordRangeAt("a well- b", 4)?.text).toBe("well");
+  });
+});
 
 describe("spanForSelection", () => {
   const text = "We should move the review to Thursday.";

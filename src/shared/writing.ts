@@ -33,32 +33,11 @@ export interface Note extends NoteSummary {
   initialCursorOffset?: number;
 }
 
-export interface NoteEditProposalInput {
-  selectedText: string;
-  prompt: string;
-  beforeText: string;
-  afterText: string;
-  documentText: string;
-}
-
-export interface NoteEditProposal {
-  proposedText: string;
-}
-
-export interface NoteSpellCheckInput {
-  selectedText: string;
-  beforeText: string;
-  afterText: string;
-  documentText: string;
-}
-
-/** A span of a note sent to refine: alternatives, tighten, or a voice edit. */
+/** A span of text sent to refine in the Composer: alternatives or tighten. */
 export interface NoteRefineInput {
   selectedText: string;
   beforeText: string;
   afterText: string;
-  /** What was said over the selection; voice edits only. */
-  spokenText?: string;
   /** Tighten only: one version from every provider with a key, labeled. */
   compare?: boolean;
 }

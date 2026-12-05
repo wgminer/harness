@@ -27,8 +27,6 @@ import { NotesCodeEditor, type NotesCodeEditorHandle } from "./NotesCodeEditor";
 import { NoteConflictBar } from "./NoteConflictBar";
 import { useNoteExternalSync } from "./useNoteExternalSync";
 import { useNoteWidth } from "./useNoteWidth";
-import { NoteRefinePanel } from "./NoteRefinePanel";
-import { useNoteRefine } from "./useNoteRefine";
 import { Menu, MenuHeader, MenuItem, MenuSeparator } from "../ui/Menu";
 import { useScrolledHeader } from "../hooks/useScrolledHeader";
 import { useInlineTakeChrome } from "../recording/dictationTake";
@@ -109,6 +107,8 @@ export function NotesView({
   const [savedDraft, setSavedDraft] = useState<string>("");
   const [status, setStatus] = useState<Status>({ kind: "loading" });
   const [contextMenuPoint, setContextMenuPoint] = useState<{ x: number; y: number } | null>(null);
+  /** The editor selection when the context menu opened; drives Cut, Copy and Ask in chat. */
+  const [contextMenuSelection, setContextMenuSelection] = useState<string | null>(null);
   const [showLineNumbers, setShowLineNumbers] = useState(false);
   const [noteToolbarMenuOpen, setNoteToolbarMenuOpen] = useState(false);
   const savedToastTimerRef = useRef<number | null>(null);
@@ -116,8 +116,6 @@ export function NotesView({
   const noteToolbarMenuRef = useRef<HTMLButtonElement | null>(null);
   const editorWrapRef = useRef<HTMLDivElement | null>(null);
   const editorRef = useRef<NotesCodeEditorHandle | null>(null);
-  const refine = useNoteRefine(editorRef);
-  const voiceEditSelection = refine.voiceEdit;
   const pendingEditorFocusRef = useRef(false);
   const pendingEditorCaretRef = useRef<number | null>(null);
   const setVoiceErrorRef = useRef<(message: string | null) => void>(() => {});
@@ -129,13 +127,11 @@ export function NotesView({
     (text: string, _result?: VoiceTranscriptResult): boolean => {
       const editor = editorRef.current;
       if (!editor || selectedNoteId == null) return false;
-      // Spoken over a selection: replace it or follow the instruction, as a proposal.
-      if (voiceEditSelection(text)) return true;
       const applied = insertNoteDictation(editor, text);
       if (!applied) return false;
       return true;
     },
-    [selectedNoteId, voiceEditSelection],
+    [selectedNoteId],
   );
 
   useEffect(() => {
@@ -194,16 +190,12 @@ export function NotesView({
       ? resolveConversationTitle(returnToConversationId)
       : null;
   const notesApi = window.harness.notes;
-  const hasSelection = refine.selection != null;
-  const { close: closeAsidePanel, forgetCache: forgetRefineCache, open: openRefine, handleScroll: handleRefineScroll } =
-    refine;
   const resetToEmptyState = useCallback(() => {
-    closeAsidePanel();
     setSelectedNoteId(null);
     setDraft("");
     setSavedDraft("");
     setIsFreshNote(false);
-  }, [closeAsidePanel]);
+  }, []);
 
   // Sidebar (or another surface) may delete the open note — clear the editor.
   useEffect(() => {
@@ -273,13 +265,11 @@ export function NotesView({
       setSelectedNoteId(note.id);
       setDraft(note.content);
       setSavedDraft(note.content);
-      closeAsidePanel();
-      forgetRefineCache();
       setStatus({ kind: "idle" });
     } catch (e) {
       setStatus({ kind: "error", message: String(e) });
     }
-  }, [applyNoteSummary, closeAsidePanel, forgetRefineCache, markNoteLoaded, notesApi]);
+  }, [applyNoteSummary, markNoteLoaded, notesApi]);
 
   useEffect(() => {
     void window.harness.settings
@@ -435,35 +425,21 @@ export function NotesView({
     setShowLineNumbers((prev) => !prev);
   }, []);
 
-  const openAskAi = useCallback(() => {
-    openRefine("prompt");
-  }, [openRefine]);
-
-  const openSpellCheck = useCallback(() => {
-    openRefine("spell");
-  }, [openRefine]);
-
-  const openAlternatives = useCallback(() => {
-    openRefine("alternatives");
-  }, [openRefine]);
-
-  const openTighten = useCallback(() => {
-    openRefine("tighten");
-  }, [openRefine]);
-
   const handleEditorContextMenu = useCallback(
     (e: ReactMouseEvent) => {
-      if (refine.expanded) return;
-      if (!editorRef.current?.getView()?.dom.contains(e.target as Node)) return;
+      const view = editorRef.current?.getView();
+      if (!view?.dom.contains(e.target as Node)) return;
       e.preventDefault();
+      const { from, to } = view.state.selection.main;
+      setContextMenuSelection(from === to ? null : view.state.sliceDoc(from, to));
       setContextMenuPoint({ x: e.clientX, y: e.clientY });
     },
-    [refine.expanded],
+    [],
   );
 
   const closeContextMenu = useCallback(() => {
     setContextMenuPoint(null);
-    // Hand focus back to the editor unless an action (e.g. the rewrite panel) took it.
+    // Hand focus back to the editor unless an action took it.
     requestAnimationFrame(() => {
       if (document.activeElement === document.body) editorRef.current?.focus();
     });
@@ -490,8 +466,7 @@ export function NotesView({
 
   const handleEditorScroll = useCallback(() => {
     setContextMenuPoint(null);
-    handleRefineScroll();
-  }, [handleRefineScroll]);
+  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -720,7 +695,6 @@ export function NotesView({
                   readOnly={status.kind === "loading" || status.kind === "deleting"}
                   showLineNumbers={showLineNumbers}
                   onChange={setDraft}
-                  onSelectionChange={refine.updateSelectionState}
                   onScroll={handleEditorScroll}
                 />
                 {showInlineTemplates ? (
@@ -761,7 +735,7 @@ export function NotesView({
                 ) : null}
                 <NoteContextMenu
                   point={contextMenuPoint}
-                  hasSelection={hasSelection}
+                  hasSelection={contextMenuSelection != null}
                   onClose={closeContextMenu}
                   onCut={() => copySelection(true)}
                   onCopy={() => copySelection(false)}
@@ -769,17 +743,12 @@ export function NotesView({
                   onAskInChat={
                     onDiscussNote
                       ? () => {
-                          if (!selectedNoteId || !refine.selection) return;
-                          onDiscussNote({ id: selectedNoteId, title: noteTitle }, refine.selection.text);
+                          if (!selectedNoteId || contextMenuSelection == null) return;
+                          onDiscussNote({ id: selectedNoteId, title: noteTitle }, contextMenuSelection);
                         }
                       : undefined
                   }
-                  onAskAi={openAskAi}
-                  onFixSpelling={openSpellCheck}
-                  onAlternatives={openAlternatives}
-                  onTighten={openTighten}
                 />
-                {refine.expanded ? <NoteRefinePanel refine={refine} /> : null}
               </div>
               {status.kind === "error" ? <p className="notes-surface__error">{status.message}</p> : null}
             </>

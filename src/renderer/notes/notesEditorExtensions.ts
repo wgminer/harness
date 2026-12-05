@@ -390,21 +390,3 @@ export function createNotesCodeEditorExtensions(options: NotesCodeEditorOptions)
 
   return extensions;
 }
-
-export function getNotesEditorCaretCoordinates(
-  view: EditorView,
-  position: number,
-): { top: number; left: number; bottom: number; lineHeight: number } | null {
-  const wrap = view.dom.closest(".notes-surface__editor-wrap") as HTMLElement | null;
-  const pos = Math.max(0, Math.min(position, view.state.doc.length));
-  const coords = view.coordsAtPos(pos);
-  if (!wrap || !coords) return null;
-  const wrapRect = wrap.getBoundingClientRect();
-  const lineHeight = coords.bottom - coords.top;
-  return {
-    top: coords.top - wrapRect.top,
-    left: coords.left - wrapRect.left,
-    bottom: coords.bottom - wrapRect.top,
-    lineHeight: lineHeight || 20,
-  };
-}

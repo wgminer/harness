@@ -93,34 +93,6 @@ function ShellGallery() {
         </div>
       </Section>
 
-      <Section title="Notes aside panel" stack>
-        <div className="notes-aside-panel" style={{ maxWidth: 320, position: "relative" }}>
-          <div className="notes-aside-panel__header">
-            <div className="notes-aside-panel__title">Ask about selection</div>
-            <button type="button" className="btn btn-icon-sm notes-aside-panel__close" aria-label="Close">
-              ×
-            </button>
-          </div>
-          <div className="notes-aside-panel__body">
-            <textarea className="notes-aside-panel__textarea" rows={3} defaultValue="What should I cut?" />
-            <textarea
-              className="notes-aside-panel__textarea notes-aside-panel__textarea--output"
-              rows={4}
-              readOnly
-              defaultValue="Suggested trim: remove the second paragraph…"
-            />
-          </div>
-          <div className="notes-aside-panel__footer">
-            <button type="button" className="btn btn-sm btn-outline">
-              Insert
-            </button>
-            <button type="button" className="btn btn-sm btn-primary notes-aside-panel__footer-primary">
-              Ask
-            </button>
-          </div>
-        </div>
-      </Section>
-
       <Section title="Windowed / sticky note chrome" stack>
         <div className="windowed-note" style={{ width: 280, minHeight: 160, position: "relative" }}>
           <div className="windowed-note__actions">

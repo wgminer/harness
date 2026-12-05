@@ -8,8 +8,8 @@ use crate::notes::sticky::{
     open_sticky_window, pop_in_sticky, set_sticky_pinned, set_sticky_title, StickyWindowEntry,
 };
 use crate::notes::{
-    create_note_linked, delete_note, list_notes, propose_note_edit, propose_note_spell_check,
-    read_note, save_note_with, show_note_in_folder, SaveNoteOptions,
+    create_note_linked, delete_note, list_notes, read_note, save_note_with, show_note_in_folder,
+    SaveNoteOptions,
 };
 use crate::state::AppState;
 
@@ -73,18 +73,6 @@ pub async fn notes_show_in_folder(id: String) -> Result<(), String> {
     show_note_in_folder(&id).await.map_err(map_err)
 }
 
-#[command(rename_all = "camelCase")]
-pub async fn notes_propose_edit(input: Value) -> Result<Value, String> {
-    let proposal = propose_note_edit(&input).await.map_err(map_err)?;
-    serde_json::to_value(proposal).map_err(map_err)
-}
-
-#[command(rename_all = "camelCase")]
-pub async fn notes_spell_check(input: Value) -> Result<Value, String> {
-    let proposal = propose_note_spell_check(&input).await.map_err(map_err)?;
-    serde_json::to_value(proposal).map_err(map_err)
-}
-
 fn refine_input(input: Value) -> Result<RefineInput, String> {
     serde_json::from_value(input).map_err(map_err)
 }
@@ -98,12 +86,6 @@ pub async fn notes_alternatives(input: Value) -> Result<Value, String> {
 #[command(rename_all = "camelCase")]
 pub async fn notes_tighten(input: Value) -> Result<Value, String> {
     let options = refine::tighten(&refine_input(input)?).await?;
-    serde_json::to_value(options).map_err(map_err)
-}
-
-#[command(rename_all = "camelCase")]
-pub async fn notes_voice_edit(input: Value) -> Result<Value, String> {
-    let options = refine::voice_edit(&refine_input(input)?).await?;
     serde_json::to_value(options).map_err(map_err)
 }
 

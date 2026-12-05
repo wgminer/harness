@@ -59,7 +59,6 @@ A **surface** is a specific part of the app — typically a UI screen or focused
 |---|---|
 | **Writing surface** | Notes editor UI. |
 | **Template** | Seed title/body for new notes (Blank + user templates). |
-| **proposeEdit** | AI suggests a note edit; user accepts/rejects (not silent overwrite). |
 
 ## Sync & data
 

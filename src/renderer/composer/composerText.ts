@@ -1,6 +1,24 @@
-import { wordRangeAt, type RefineRange } from "../notes/refineRanges";
+/** A span of the Composer's text, in string offsets. */
+export interface RefineRange {
+  start: number;
+  end: number;
+  text: string;
+}
 
-export type { RefineRange };
+const WORD_CHAR = /[\p{L}\p{N}'’-]/u;
+
+/** The word touching `pos`, or null when the caret sits between spaces or punctuation. */
+export function wordRangeAt(doc: string, pos: number): RefineRange | null {
+  let start = Math.max(0, Math.min(pos, doc.length));
+  let end = start;
+  while (start > 0 && WORD_CHAR.test(doc[start - 1])) start -= 1;
+  while (end < doc.length && WORD_CHAR.test(doc[end])) end += 1;
+  // Apostrophes and hyphens join words; they don't start or end one.
+  while (start < end && /['’-]/.test(doc[start])) start += 1;
+  while (end > start && /['’-]/.test(doc[end - 1])) end -= 1;
+  if (start === end) return null;
+  return { start, end, text: doc.slice(start, end) };
+}
 
 /** Word count for the readout under the text. */
 export function countComposerWords(text: string): number {

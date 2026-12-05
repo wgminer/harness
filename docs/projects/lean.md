@@ -32,6 +32,7 @@ Answered by Will on 2026-12-05.
 8. **iOS is decided later.** Sync and the shared contracts stay untouched during the desktop rework.
 9. **Fn dictation that pastes into another app still creates a prompt.** Nothing about Fn dictation itself changes.
 10. **The refining tool is the Composer.** The two things that use the name today are renamed: the chat composer becomes the **chat input**, and the compose screen (the empty home, `ComposeHome.tsx`) becomes **New prompt**, since typing there creates a prompt. The composer rim becomes the **input rim**. Editor and Refine were considered.
+11. **The Composer is the only refine tool.** The notes refine panel (alternatives, Tighten, voice edits over a selection) and the older Ask AI and Fix spelling actions are removed from the product, UI and backend. Notes keep Cut, Copy, Paste and Ask in chat.
 
 Add **prompt** to [the glossary](../glossary.md) when it ships, not before.
 
@@ -48,7 +49,7 @@ Non-test lines, CSS included, at `pre-lean`.
 |---|---|---|---|
 | Dictation | 1.4k | 6.0k | Keep as is |
 | Providers / LLM | - | 2.1k | Keep |
-| Notes and refine | 4.0k | 1.4k | Keep; refine moves toward the Composer |
+| Notes | 4.0k | 1.4k | Keep; refine removed, the Composer is the only refine tool |
 | Settings | 7.4k | 0.6k | Shrink to Voice, Models and keys, a little General |
 | Chat | 8.6k | 2.2k | Keep for now |
 | Memory (conversation store, titles, search, Claude import) | - | 3.1k | Keep with chat |
@@ -66,9 +67,9 @@ Patterns already explored. Each row says where it lives at `pre-lean` so nothing
 | Dictation controls: mic, wave, timer, cancel, finish, one set everywhere | `recording/DictationControls.tsx`, `DictationWave.tsx` | Keep |
 | Floating pill when the take's surface is off screen | `recording/DictationPill.tsx` | Keep |
 | Take pinned to its landing, keeps running across views | `recording/dictationTake.ts` | Keep; a take now produces a prompt, which may open in the Composer or a note |
-| Dictate over a selection to edit it | notes editor, commit `eb25460` | Keep; likely belongs in the Composer |
-| Refine panel: alternatives and Tighten, compared across providers | `notes/NoteRefinePanel.tsx`, `useNoteRefine.ts`, `src-tauri/src/notes/refine.rs`, commit `e15ebae` | Move toward the Composer |
-| Note right-click menu | `notes/NoteContextMenu.tsx` | |
+| Dictate over a selection to edit it | notes editor, commit `eb25460` | Removed from notes 2026-12-05; candidate for the Composer |
+| Refine panel: alternatives and Tighten, compared across providers | `notes/NoteRefinePanel.tsx`, `useNoteRefine.ts`, `src-tauri/src/notes/refine.rs`, commit `e15ebae` | Removed from notes 2026-12-05, with Ask AI and Fix spelling; alternatives and Tighten now serve the Composer |
+| Note right-click menu | `notes/NoteContextMenu.tsx` | Keep: Cut, Copy, Paste, Ask in chat |
 | Sticky note windows | `notes/stickyWindow.ts`, `stickyNote.css`, `src-tauri/src/notes/sticky.rs` | |
 | Note templates | `settings/NotesTemplatesTab.tsx`, `shared/writing.ts` | |
 | Note print | `shared/notePrint.ts`, `src-tauri/src/notes/print.rs` | |

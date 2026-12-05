@@ -1,5 +1,5 @@
-//! Refining a span of a note: alternatives for a word or phrase, a tighter version
-//! of a passage, and edits spoken over a selection.
+//! Refining a span of text in the Composer: alternatives for a word or phrase, and
+//! a tighter version of a passage.
 
 use std::time::Duration;
 
@@ -22,13 +22,6 @@ strong verbs, plain words. Keep the meaning, every fact, and the writer's voice;
 It was probably dictated, so drop filler, false starts, and repeated points. \
 Keep its markdown (lists, emphasis) where it has any. Return only the revised passage.";
 
-const VOICE_EDIT_SYSTEM: &str = "Someone selected part of their writing and then spoke. \
-What they said is either new text to put in place of the selection, or an instruction about how \
-to change it (\"shorter\", \"make it a question\", \"say we ship Friday instead\"). Decide which. \
-If it is new text, return it as clean written prose that fits the text around the selection. \
-If it is an instruction, apply it to the selection. \
-Return only the text that should replace the selection: no quotes or commentary.";
-
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RefineInput {
@@ -37,9 +30,6 @@ pub struct RefineInput {
     pub before_text: String,
     #[serde(default)]
     pub after_text: String,
-    /// What was said over the selection; only for voice edits.
-    #[serde(default)]
-    pub spoken_text: String,
     /// Tighten only: one version from every provider with a key, side by side.
     #[serde(default)]
     pub compare: bool,
@@ -230,21 +220,6 @@ async fn tighten_compare(input: &RefineInput) -> Result<Vec<RefineOption>, Strin
     Ok(options)
 }
 
-pub async fn voice_edit(input: &RefineInput) -> Result<Vec<RefineOption>, String> {
-    let selection = selected(input)?;
-    let spoken = input.spoken_text.trim();
-    if spoken.is_empty() {
-        return Err("Nothing was heard.".into());
-    }
-    let provider = Provider::for_task(Task::Writing).await?;
-    let user = format!(
-        "Selection:\n{selection}\n\nIn context:\n{}\n\nThey said:\n{spoken}",
-        span_in_context(input)
-    );
-    let text = rewrite(&provider, VOICE_EDIT_SYSTEM, &user, selection).await?;
-    Ok(vec![RefineOption { text, label: None }])
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -268,7 +243,6 @@ mod tests {
             selected_text: "mid".into(),
             before_text: "é".repeat(700),
             after_text: "ü".repeat(700),
-            spoken_text: String::new(),
             compare: false,
         };
         let shown = span_in_context(&input);
