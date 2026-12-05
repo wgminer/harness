@@ -755,7 +755,22 @@ hr {
   height: var(--titlebar-toggle-size);
 }
 
-/* New + Search, right-aligned to the sidebar column below. */
+/*
+ * Sidebar open/close choreography. Opening: the column slides out first and
+ * the New button trails it to the column's right edge. Closing: the button
+ * leads back to the toggle and the column folds in just behind it.
+ */
+.app {
+  --sidebar-motion-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --sidebar-open-duration: 340ms;
+  --sidebar-open-actions-delay: 60ms;
+  --sidebar-open-actions-duration: 320ms;
+  --sidebar-close-delay: 50ms;
+  --sidebar-close-duration: 260ms;
+  --sidebar-close-actions-duration: 260ms;
+}
+
+/* New menu, right-aligned to the sidebar column below. */
 .app-titlebar__sidebar-actions {
   position: absolute;
   top: 0;
@@ -766,6 +781,9 @@ hr {
   align-items: center;
   gap: var(--space-1);
   z-index: 2;
+  transition:
+    left var(--sidebar-open-actions-duration) var(--sidebar-motion-ease) var(--sidebar-open-actions-delay),
+    transform var(--sidebar-open-actions-duration) var(--sidebar-motion-ease) var(--sidebar-open-actions-delay);
 }
 
 .app[data-sidebar="right"] .app-titlebar__sidebar-actions {
@@ -777,9 +795,13 @@ hr {
 
 .app[data-library-open="false"]:not([data-sidebar="right"]) .app-titlebar__sidebar-actions {
   /* No sidebar column to align to: sit beside the toggle instead. */
-  position: static;
-  transform: none;
-  margin-left: var(--space-2);
+  left: calc(
+    var(--titlebar-controls-inset) + var(--titlebar-toggle-gap) + var(--titlebar-toggle-size) + var(--space-2)
+  );
+  transform: translateX(0);
+  transition:
+    left var(--sidebar-close-actions-duration) var(--sidebar-motion-ease),
+    transform var(--sidebar-close-actions-duration) var(--sidebar-motion-ease);
 }
 
 /* Settings, pinned to the far right of the titlebar. */
@@ -903,17 +925,46 @@ hr {
   }
 }
 
+/* Closed: the dock folds to zero width, then hides so its rows leave the tab order. */
 .sidebar-dock {
   flex-shrink: 0;
-  display: none;
+  display: flex;
   box-sizing: border-box;
-  width: var(--sidebar-width);
+  width: 0;
   max-width: min(var(--sidebar-width), 50%);
   height: 100%;
+  overflow: hidden;
+  visibility: hidden;
+  transition:
+    width var(--sidebar-close-duration) var(--sidebar-motion-ease) var(--sidebar-close-delay),
+    visibility 0s linear calc(var(--sidebar-close-delay) + var(--sidebar-close-duration));
 }
 
 .app[data-library-open="true"] .sidebar-dock {
-  display: flex;
+  width: var(--sidebar-width);
+  visibility: visible;
+  transition:
+    width var(--sidebar-open-duration) var(--sidebar-motion-ease),
+    visibility 0s;
+}
+
+/* Keep the column at full width while the dock clips it, so rows don't rewrap mid-slide. */
+.sidebar-dock > .sidebar {
+  flex-shrink: 0;
+  width: min(var(--sidebar-width), 50vw);
+}
+
+.app[data-sidebar="right"] .sidebar-dock {
+  justify-content: flex-end;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-dock,
+  .app[data-library-open="true"] .sidebar-dock,
+  .app-titlebar__sidebar-actions,
+  .app[data-library-open="false"] .app-titlebar__sidebar-actions {
+    transition: none;
+  }
 }
 
 .sidebar {
