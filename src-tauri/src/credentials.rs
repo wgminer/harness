@@ -12,6 +12,7 @@ pub const SERVICE: &str = "com.harness.credentials";
 
 pub const KEY_OPENAI_API_KEY: &str = "openai.apiKey";
 pub const KEY_ANTHROPIC_API_KEY: &str = "anthropic.apiKey";
+pub const KEY_OPENROUTER_API_KEY: &str = "openrouter.apiKey";
 pub const KEY_TAVILY_API_KEY: &str = "search.tavilyApiKey";
 pub const KEY_R2_SECRET_ACCESS_KEY: &str = "r2.secretAccessKey";
 pub const KEY_GOOGLE_API_KEY: &str = "google.apiKey";
@@ -25,6 +26,7 @@ pub const KEY_EXTERNAL_BUTTON_KEY: &str = "externalButton.encryptionKey";
 pub enum CredentialKey {
     OpenAiApiKey,
     AnthropicApiKey,
+    OpenRouterApiKey,
     TavilyApiKey,
     R2SecretAccessKey,
     GoogleApiKey,
@@ -40,6 +42,7 @@ impl CredentialKey {
         match self {
             Self::OpenAiApiKey => KEY_OPENAI_API_KEY,
             Self::AnthropicApiKey => KEY_ANTHROPIC_API_KEY,
+            Self::OpenRouterApiKey => KEY_OPENROUTER_API_KEY,
             Self::TavilyApiKey => KEY_TAVILY_API_KEY,
             Self::R2SecretAccessKey => KEY_R2_SECRET_ACCESS_KEY,
             Self::GoogleApiKey => KEY_GOOGLE_API_KEY,
@@ -55,6 +58,7 @@ impl CredentialKey {
         match key {
             KEY_OPENAI_API_KEY => Some(Self::OpenAiApiKey),
             KEY_ANTHROPIC_API_KEY => Some(Self::AnthropicApiKey),
+            KEY_OPENROUTER_API_KEY => Some(Self::OpenRouterApiKey),
             KEY_TAVILY_API_KEY => Some(Self::TavilyApiKey),
             KEY_R2_SECRET_ACCESS_KEY => Some(Self::R2SecretAccessKey),
             KEY_GOOGLE_API_KEY => Some(Self::GoogleApiKey),
@@ -74,6 +78,7 @@ pub struct CredentialStatus {
     #[serde(rename = "hasOpenAIApiKey")]
     pub has_open_ai_api_key: bool,
     pub has_anthropic_api_key: bool,
+    pub has_open_router_api_key: bool,
     pub has_tavily_api_key: bool,
     pub has_r2_secret_access_key: bool,
     /// Includes a key supplied through the environment.
@@ -92,6 +97,8 @@ pub struct SettingsSecrets {
     pub openai_api_key: String,
     #[serde(rename = "anthropicApiKey")]
     pub anthropic_api_key: String,
+    #[serde(rename = "openRouterApiKey")]
+    pub open_router_api_key: String,
     #[serde(rename = "tavilyApiKey")]
     pub tavily_api_key: String,
     #[serde(rename = "r2SecretAccessKey")]
@@ -148,6 +155,7 @@ fn migrate_keyring_to_file_once() {
         for key in [
             CredentialKey::OpenAiApiKey,
             CredentialKey::AnthropicApiKey,
+            CredentialKey::OpenRouterApiKey,
             CredentialKey::TavilyApiKey,
             CredentialKey::R2SecretAccessKey,
             CredentialKey::GoogleApiKey,
@@ -269,6 +277,7 @@ pub async fn get_secrets_for_settings() -> SettingsSecrets {
     SettingsSecrets {
         openai_api_key: get_credential(CredentialKey::OpenAiApiKey).unwrap_or_default(),
         anthropic_api_key: get_credential(CredentialKey::AnthropicApiKey).unwrap_or_default(),
+        open_router_api_key: get_credential(CredentialKey::OpenRouterApiKey).unwrap_or_default(),
         tavily_api_key: get_credential(CredentialKey::TavilyApiKey).unwrap_or_default(),
         r2_secret_access_key: get_credential(CredentialKey::R2SecretAccessKey).unwrap_or_default(),
         google_api_key: get_credential(CredentialKey::GoogleApiKey).unwrap_or_default(),
@@ -281,6 +290,7 @@ pub async fn get_credential_status() -> CredentialStatus {
     CredentialStatus {
         has_open_ai_api_key: !secrets.openai_api_key.trim().is_empty(),
         has_anthropic_api_key: !secrets.anthropic_api_key.trim().is_empty(),
+        has_open_router_api_key: !secrets.open_router_api_key.trim().is_empty(),
         has_tavily_api_key: !secrets.tavily_api_key.trim().is_empty(),
         has_r2_secret_access_key: !secrets.r2_secret_access_key.trim().is_empty(),
         has_google_api_key: !resolve_google_api_key().await.trim().is_empty(),
@@ -336,6 +346,10 @@ pub async fn resolve_anthropic_api_key() -> String {
     get_credential(CredentialKey::AnthropicApiKey).unwrap_or_default()
 }
 
+pub async fn resolve_open_router_api_key() -> String {
+    get_credential(CredentialKey::OpenRouterApiKey).unwrap_or_default()
+}
+
 pub async fn resolve_tavily_api_key() -> String {
     get_credential(CredentialKey::TavilyApiKey).unwrap_or_default()
 }
@@ -381,6 +395,7 @@ mod tests {
         let secrets = SettingsSecrets {
             openai_api_key: "sk-test".into(),
             anthropic_api_key: "sk-ant-test".into(),
+            open_router_api_key: "sk-or-test".into(),
             tavily_api_key: "tvly-test".into(),
             r2_secret_access_key: "r2-test".into(),
             google_api_key: "g-test".into(),

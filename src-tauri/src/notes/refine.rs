@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
-use crate::llm::{complete, Completion, ModelTier, Provider};
+use crate::llm::{complete, Completion, ModelTier, Provider, ProviderKind};
 
 /// How much text on each side of the span goes to the model as context.
 const CONTEXT_CHARS: usize = 600;
@@ -40,6 +40,9 @@ pub struct RefineInput {
     /// What was said over the selection; only for voice edits.
     #[serde(default)]
     pub spoken_text: String,
+    /// Tighten only: one version from every provider with a key, side by side.
+    #[serde(default)]
+    pub compare: bool,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
@@ -165,9 +168,65 @@ pub async fn tighten_with(provider: &Provider, input: &RefineInput) -> Result<St
 }
 
 pub async fn tighten(input: &RefineInput) -> Result<Vec<RefineOption>, String> {
+    if input.compare {
+        return tighten_compare(input).await;
+    }
     let provider = Provider::active().await?;
     let text = tighten_with(&provider, input).await?;
     Ok(vec![RefineOption { text, label: None }])
+}
+
+/// What a compared version is labeled with: the provider, and the model where
+/// the user picks it.
+fn version_label(provider: &Provider) -> String {
+    match provider.kind {
+        ProviderKind::OpenRouter | ProviderKind::Local => {
+            format!("{} · {}", provider.kind.label(), provider.model(ModelTier::Small))
+        }
+        kind => kind.label().to_string(),
+    }
+}
+
+/// The active provider first, then every other hosted provider that has a key.
+async fn compare_providers() -> Vec<Provider> {
+    let mut providers: Vec<Provider> = Provider::active().await.into_iter().collect();
+    for kind in ProviderKind::HOSTED {
+        if providers.iter().any(|p| p.kind == kind) {
+            continue;
+        }
+        if let Ok(provider) = Provider::for_kind(kind).await {
+            providers.push(provider);
+        }
+    }
+    providers
+}
+
+async fn tighten_compare(input: &RefineInput) -> Result<Vec<RefineOption>, String> {
+    selected(input)?;
+    let providers = compare_providers().await;
+    if providers.is_empty() {
+        return Err("Add an API key in Settings > Model first.".into());
+    }
+    let runs = providers.iter().map(|provider| async move {
+        (provider, tighten_with(provider, input).await)
+    });
+    let mut first_error = None;
+    let mut options = Vec::new();
+    for (provider, result) in futures_util::future::join_all(runs).await {
+        match result {
+            Ok(text) => options.push(RefineOption {
+                text,
+                label: Some(version_label(provider)),
+            }),
+            Err(err) => {
+                first_error.get_or_insert(format!("{}: {err}", provider.kind.label()));
+            }
+        }
+    }
+    if options.is_empty() {
+        return Err(first_error.unwrap_or_else(|| "No versions came back.".into()));
+    }
+    Ok(options)
 }
 
 pub async fn voice_edit(input: &RefineInput) -> Result<Vec<RefineOption>, String> {
@@ -209,6 +268,7 @@ mod tests {
             before_text: "é".repeat(700),
             after_text: "ü".repeat(700),
             spoken_text: String::new(),
+            compare: false,
         };
         let shown = span_in_context(&input);
         assert_eq!(shown.chars().count(), CONTEXT_CHARS * 2 + 5);

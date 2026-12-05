@@ -144,6 +144,7 @@ export interface HarnessAPI {
     getStatus: () => Promise<{
       hasOpenAIApiKey: boolean;
       hasAnthropicApiKey: boolean;
+      hasOpenRouterApiKey: boolean;
       hasTavilyApiKey: boolean;
       hasR2SecretAccessKey: boolean;
       /** True when a Google AI key is saved or supplied by the environment; images then use Google. */
@@ -157,12 +158,14 @@ export interface HarnessAPI {
     getSecretsForSettings: () => Promise<{
       openaiApiKey: string;
       anthropicApiKey: string;
+      openRouterApiKey: string;
       tavilyApiKey: string;
       r2SecretAccessKey: string;
       googleApiKey: string;
     }>;
     setOpenAIApiKey: (value: string) => Promise<void>;
     setAnthropicApiKey: (value: string) => Promise<void>;
+    setOpenRouterApiKey: (value: string) => Promise<void>;
     setTavilyApiKey: (value: string) => Promise<void>;
     setGoogleApiKey: (value: string) => Promise<void>;
     setR2SecretAccessKey: (value: string) => Promise<void>;

@@ -90,6 +90,7 @@ export function createBrowserAdapter(): HarnessAPI {
       getStatus: async () => ({
         hasOpenAIApiKey: store.secrets().openaiApiKey.trim().length > 0,
         hasAnthropicApiKey: store.secrets().anthropicApiKey.trim().length > 0,
+        hasOpenRouterApiKey: store.secrets().openRouterApiKey.trim().length > 0,
         hasTavilyApiKey: store.secrets().tavilyApiKey.trim().length > 0,
         hasR2SecretAccessKey: false,
         hasGoogleApiKey: false,
@@ -104,6 +105,9 @@ export function createBrowserAdapter(): HarnessAPI {
       },
       setAnthropicApiKey: async (value) => {
         store.setSecret("anthropicApiKey", value.trim());
+      },
+      setOpenRouterApiKey: async (value) => {
+        store.setSecret("openRouterApiKey", value.trim());
       },
       setTavilyApiKey: async (value) => {
         store.setSecret("tavilyApiKey", value.trim());
@@ -295,7 +299,13 @@ export function createBrowserAdapter(): HarnessAPI {
       },
       // Canned results so the refine panel can be designed without a model.
       alternatives: async ({ selectedText }) => demoAlternatives(selectedText),
-      tighten: async ({ selectedText }) => [{ text: demoTighten(selectedText) }],
+      tighten: async ({ selectedText, compare }) =>
+        compare
+          ? [
+              { text: demoTighten(selectedText), label: "OpenAI" },
+              { text: demoTighten(selectedText).replace(/\bvery\b\s*/gi, ""), label: "Claude" },
+            ]
+          : [{ text: demoTighten(selectedText) }],
       voiceEdit: async ({ spokenText }) => [{ text: (spokenText ?? "").trim() }],
       print: async () => ({ success: false }),
       openSticky: async () => {

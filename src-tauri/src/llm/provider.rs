@@ -12,6 +12,8 @@ const CONTRACT_JSON: &str = include_str!("../../../resources/contracts/chatProvi
 pub enum ProviderKind {
     OpenAi,
     Claude,
+    Google,
+    OpenRouter,
     Local,
 }
 
@@ -20,6 +22,8 @@ impl ProviderKind {
         match self {
             ProviderKind::OpenAi => "openai",
             ProviderKind::Claude => "claude",
+            ProviderKind::Google => "google",
+            ProviderKind::OpenRouter => "openrouter",
             ProviderKind::Local => "local",
         }
     }
@@ -28,9 +32,24 @@ impl ProviderKind {
         match id.trim() {
             "openai" => Some(ProviderKind::OpenAi),
             "claude" => Some(ProviderKind::Claude),
+            "google" => Some(ProviderKind::Google),
+            "openrouter" => Some(ProviderKind::OpenRouter),
             "local" => Some(ProviderKind::Local),
             _ => None,
         }
+    }
+
+    /// Hosted providers, in the order versions are listed when compared.
+    pub const HOSTED: [ProviderKind; 4] = [
+        ProviderKind::OpenAi,
+        ProviderKind::Claude,
+        ProviderKind::Google,
+        ProviderKind::OpenRouter,
+    ];
+
+    /// The provider's name for people, from the contract.
+    pub fn label(self) -> &'static str {
+        &contract_provider(self).label
     }
 
     pub fn parse(raw: Option<&str>) -> ProviderKind {
@@ -44,6 +63,7 @@ impl ProviderKind {
 #[serde(rename_all = "camelCase")]
 struct ContractProvider {
     id: String,
+    label: String,
     chat_model: String,
     small_model: String,
     #[serde(default)]
@@ -77,11 +97,8 @@ pub fn contract_models(kind: ProviderKind) -> (&'static str, &'static str) {
     (&provider.chat_model, &provider.small_model)
 }
 
-fn default_local_base_url() -> &'static str {
-    contract_provider(ProviderKind::Local)
-        .default_base_url
-        .as_deref()
-        .unwrap_or("")
+fn default_base_url(kind: ProviderKind) -> &'static str {
+    contract_provider(kind).default_base_url.as_deref().unwrap_or("")
 }
 
 /// The `model` settings object, with defaults filled in.
@@ -96,8 +113,9 @@ pub fn parse_model_settings(raw: Option<&Value>) -> Value {
     };
     json!({
         "provider": ProviderKind::parse(raw.and_then(|v| v.get("provider")).and_then(|v| v.as_str())).as_str(),
-        "localBaseUrl": text("localBaseUrl", default_local_base_url()),
+        "localBaseUrl": text("localBaseUrl", default_base_url(ProviderKind::Local)),
         "localModel": text("localModel", contract_models(ProviderKind::Local).0),
+        "openRouterModel": text("openRouterModel", contract_models(ProviderKind::OpenRouter).0),
     })
 }
 
@@ -114,7 +132,8 @@ pub struct Provider {
     pub kind: ProviderKind,
     pub(super) api_key: String,
     pub(super) base_url: String,
-    local_model: String,
+    /// The model the user named, for providers that take any model (local, OpenRouter).
+    custom_model: String,
 }
 
 impl Provider {
@@ -124,12 +143,24 @@ impl Provider {
         let kind = ProviderKind::parse(
             settings.pointer("/model/provider").and_then(|v| v.as_str()),
         );
+        Provider::for_kind_with(&settings, kind).await
+    }
+
+    /// A given provider with the saved settings, or why it can't run.
+    pub async fn for_kind(kind: ProviderKind) -> Result<Provider, String> {
+        let settings = crate::settings::read_settings_snapshot().await;
+        Provider::for_kind_with(&settings, kind).await
+    }
+
+    async fn for_kind_with(settings: &Value, kind: ProviderKind) -> Result<Provider, String> {
         let key = match kind {
             ProviderKind::OpenAi => crate::credentials::resolve_openai_api_key().await,
             ProviderKind::Claude => crate::credentials::resolve_anthropic_api_key().await,
+            ProviderKind::Google => crate::credentials::resolve_google_api_key().await,
+            ProviderKind::OpenRouter => crate::credentials::resolve_open_router_api_key().await,
             ProviderKind::Local => String::new(),
         };
-        Provider::from_settings(&settings, kind, key.trim())
+        Provider::from_settings(settings, kind, key.trim())
     }
 
     pub fn from_settings(settings: &Value, kind: ProviderKind, api_key: &str) -> Result<Provider, String> {
@@ -137,18 +168,27 @@ impl Provider {
         let base_url = match kind {
             ProviderKind::OpenAi => super::OPENAI_BASE_URL.to_string(),
             ProviderKind::Claude => super::ANTHROPIC_BASE_URL.to_string(),
+            ProviderKind::Google | ProviderKind::OpenRouter => default_base_url(kind).to_string(),
             ProviderKind::Local => with_trailing_slash(model["localBaseUrl"].as_str().unwrap_or("")),
         };
         match kind {
             ProviderKind::OpenAi if api_key.is_empty() => return Err("OpenAI API key required.".into()),
             ProviderKind::Claude if api_key.is_empty() => return Err("Anthropic API key required.".into()),
+            ProviderKind::Google if api_key.is_empty() => return Err("Google API key required.".into()),
+            ProviderKind::OpenRouter if api_key.is_empty() => {
+                return Err("OpenRouter API key required.".into())
+            }
             _ => {}
         }
+        let custom_model = match kind {
+            ProviderKind::OpenRouter => model["openRouterModel"].as_str(),
+            _ => model["localModel"].as_str(),
+        };
         Ok(Provider {
             kind,
             api_key: api_key.to_string(),
             base_url,
-            local_model: model["localModel"].as_str().unwrap_or("").to_string(),
+            custom_model: custom_model.unwrap_or("").to_string(),
         })
     }
 
@@ -157,21 +197,21 @@ impl Provider {
             (ProviderKind::OpenAi, ModelTier::Chat) => crate::openai::openai_chat_model(),
             (ProviderKind::OpenAi, ModelTier::Small) => crate::openai::openai_title_model(),
             (ProviderKind::OpenAi, ModelTier::Cleanup) => crate::openai::openai_transcript_cleanup_model(),
-            (ProviderKind::Local, _) => self.local_model.clone(),
-            (ProviderKind::Claude, ModelTier::Chat) => contract_models(ProviderKind::Claude).0.to_string(),
-            (ProviderKind::Claude, _) => contract_models(ProviderKind::Claude).1.to_string(),
+            (ProviderKind::Local | ProviderKind::OpenRouter, _) => self.custom_model.clone(),
+            (ProviderKind::Claude | ProviderKind::Google, ModelTier::Chat) => contract_models(self.kind).0.to_string(),
+            (ProviderKind::Claude | ProviderKind::Google, _) => contract_models(self.kind).1.to_string(),
         }
     }
 }
 
 #[cfg(test)]
 impl Provider {
-    pub(super) fn for_test(kind: ProviderKind, base_url: &str, local_model: &str) -> Provider {
+    pub(super) fn for_test(kind: ProviderKind, base_url: &str, custom_model: &str) -> Provider {
         Provider {
             kind,
             api_key: "sk-test".into(),
             base_url: base_url.into(),
-            local_model: local_model.into(),
+            custom_model: custom_model.into(),
         }
     }
 }
@@ -240,6 +280,20 @@ mod tests {
         let claude = Provider::from_settings(&settings("claude"), ProviderKind::Claude, "sk-ant").unwrap();
         assert_eq!(claude.model(ModelTier::Chat), "claude-opus-5-5");
         assert_eq!(claude.model(ModelTier::Cleanup), "claude-haiku-5-5");
+        assert_eq!(
+            Provider::from_settings(&settings("google"), ProviderKind::Google, "").unwrap_err(),
+            "Google API key required."
+        );
+        let google = Provider::from_settings(&settings("google"), ProviderKind::Google, "g").unwrap();
+        assert_eq!(google.base_url, "https://generativelanguage.googleapis.com/v1beta/openai/");
+        assert_eq!(google.model(ModelTier::Chat), "gemini-pro-latest");
+        assert_eq!(google.model(ModelTier::Small), "gemini-flash-latest");
+        let router = Provider::from_settings(&settings("openrouter"), ProviderKind::OpenRouter, "or").unwrap();
+        assert_eq!(router.base_url, "https://openrouter.ai/api/v1/");
+        assert_eq!(router.model(ModelTier::Small), "openrouter/auto");
+        let named = json!({ "model": { "openRouterModel": "moonshotai/kimi-k2" } });
+        let router = Provider::from_settings(&named, ProviderKind::OpenRouter, "or").unwrap();
+        assert_eq!(router.model(ModelTier::Chat), "moonshotai/kimi-k2");
     }
 
     #[test]

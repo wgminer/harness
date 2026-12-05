@@ -140,7 +140,9 @@ export function NoteRefinePanel({ refine }: { refine: NoteRefine }) {
               );
             })}
             {loading && options.length === 0 ? (
-              <p className="refine-panel__status">{LOADING_LABELS[mode]}</p>
+              <p className="refine-panel__status">
+                {refine.comparing ? "Asking each provider…" : LOADING_LABELS[mode]}
+              </p>
             ) : null}
           </div>
         ) : null}
@@ -176,6 +178,18 @@ export function NoteRefinePanel({ refine }: { refine: NoteRefine }) {
         {list ? (
           <>
             <span className="refine-panel__hint">↑↓ choose · ↵ use · esc close</span>
+            {mode === "tighten" && !refine.comparing ? (
+              <button
+                type="button"
+                className="btn btn-sm btn-outline"
+                onMouseDown={keepFocus}
+                onClick={refine.compare}
+                disabled={loading}
+                title="One version from each provider with a key"
+              >
+                Compare
+              </button>
+            ) : null}
             <button
               type="button"
               className="btn btn-icon-sm"

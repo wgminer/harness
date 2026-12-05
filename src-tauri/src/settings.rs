@@ -640,7 +640,7 @@ pub async fn set_settings(chains: &WriteChains, partial: &Value) -> Result<Value
         next["model"] = merge_object_fields(
             current.get("model").unwrap_or(&json!({})),
             model,
-            &["provider", "localBaseUrl", "localModel"],
+            &["provider", "localBaseUrl", "localModel", "openRouterModel"],
         );
     }
 

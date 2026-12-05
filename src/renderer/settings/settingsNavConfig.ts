@@ -70,6 +70,8 @@ export const SETTINGS_NAV: Array<{
       "provider",
       "claude",
       "anthropic",
+      "gemini",
+      "openrouter",
       "local",
       "ollama",
       "lm studio",

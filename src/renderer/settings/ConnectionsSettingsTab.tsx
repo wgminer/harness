@@ -105,7 +105,9 @@ export function ConnectionsSettingsTab({
 
   return (
     <SettingsTabPanel id="connections">
-      {model.loaded ? <ModelPane model={model} /> : null}
+      {model.loaded ? (
+        <ModelPane model={model} googleKeySaved={model.hasGoogleApiKey || googleApiKey.trim().length > 0} />
+      ) : null}
 
       <SettingsPane title="Services">
         <ProviderKeyRow
@@ -122,7 +124,8 @@ export function ConnectionsSettingsTab({
         <ProviderKeyRow
           id="google"
           name="Google AI"
-          description="Images"
+          description={model.provider === "google" ? "Chat and images" : "Images"}
+          required={model.provider === "google"}
           keyUrl="https://aistudio.google.com/apikey"
           value={googleApiKey}
           onChange={setGoogleApiKey}

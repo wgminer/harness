@@ -7,8 +7,8 @@ import {
 } from "./chatProviders";
 
 describe("chatProviders contract", () => {
-  it("lists OpenAI, Claude, and local with models", () => {
-    expect(CHAT_PROVIDERS.map((p) => p.id)).toEqual(["openai", "claude", "local"]);
+  it("lists OpenAI, Claude, Google, OpenRouter, and local with models", () => {
+    expect(CHAT_PROVIDERS.map((p) => p.id)).toEqual(["openai", "claude", "google", "openrouter", "local"]);
     for (const provider of CHAT_PROVIDERS) {
       expect(provider.chatModel.length).toBeGreaterThan(0);
       expect(provider.smallModel.length).toBeGreaterThan(0);
@@ -19,6 +19,7 @@ describe("chatProviders contract", () => {
   it("falls back to the default provider", () => {
     expect(DEFAULT_CHAT_PROVIDER).toBe("openai");
     expect(normalizeChatProvider("claude")).toBe("claude");
+    expect(normalizeChatProvider("google")).toBe("google");
     expect(normalizeChatProvider("gemini")).toBe("openai");
     expect(normalizeChatProvider(undefined)).toBe("openai");
   });

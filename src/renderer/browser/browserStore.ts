@@ -16,6 +16,7 @@ export type KeyValueStore = {
 export type BrowserSecrets = {
   openaiApiKey: string;
   anthropicApiKey: string;
+  openRouterApiKey: string;
   tavilyApiKey: string;
   r2SecretAccessKey: string;
   googleApiKey: string;
@@ -44,6 +45,7 @@ export type BrowserState = {
 const EMPTY_SECRETS: BrowserSecrets = {
   openaiApiKey: "",
   anthropicApiKey: "",
+  openRouterApiKey: "",
   tavilyApiKey: "",
   r2SecretAccessKey: "",
   googleApiKey: "",

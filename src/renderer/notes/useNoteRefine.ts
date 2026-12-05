@@ -52,6 +52,8 @@ export function useNoteRefine(editorRef: RefObject<NotesCodeEditorHandle | null>
   const [options, setOptions] = useState<NoteRefineOption[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
   const [status, setStatus] = useState<RefineStatus>({ kind: "idle" });
+  /** Tighten is showing one version per provider. */
+  const [comparing, setComparing] = useState(false);
   const [position, setPosition] = useState<RefinePosition>({ top: 24, left: 24, width: PANEL_W_PX });
   const panelRef = useRef<HTMLElement | null>(null);
   const promptRef = useRef<HTMLTextAreaElement | null>(null);
@@ -93,6 +95,7 @@ export function useNoteRefine(editorRef: RefObject<NotesCodeEditorHandle | null>
     setOptions([]);
     setActiveIndex(0);
     setStatus({ kind: "idle" });
+    setComparing(false);
   }, []);
 
   /** Close and put the caret back in the editor, collapsed where the selection ended. */
@@ -126,7 +129,11 @@ export function useNoteRefine(editorRef: RefObject<NotesCodeEditorHandle | null>
   }, [close, editorRef]);
 
   const fetchOptions = useCallback(
-    async (nextMode: RefineMode, range: RefineRange, extra: { prompt?: string; spoken?: string } = {}) => {
+    async (
+      nextMode: RefineMode,
+      range: RefineRange,
+      extra: { prompt?: string; spoken?: string; compare?: boolean } = {},
+    ) => {
       const view = editorRef.current?.getView();
       if (!view) return;
       const doc = view.state.doc.toString();
@@ -135,6 +142,7 @@ export function useNoteRefine(editorRef: RefObject<NotesCodeEditorHandle | null>
         beforeText: doc.slice(0, range.start),
         afterText: doc.slice(range.end),
         spokenText: extra.spoken,
+        compare: extra.compare,
       };
       const id = ++requestRef.current;
       const startedAt = performance.now();
@@ -198,6 +206,7 @@ export function useNoteRefine(editorRef: RefObject<NotesCodeEditorHandle | null>
       setExpanded(true);
       setPrompt("");
       setSpokenText(opts.spoken ?? "");
+      setComparing(false);
       setActiveIndex(0);
       setStatus({ kind: "idle" });
       // Select the span so it reads as the thing being worked on.
@@ -252,8 +261,18 @@ export function useNoteRefine(editorRef: RefObject<NotesCodeEditorHandle | null>
       return;
     }
     alternativesCacheRef.current.delete(cacheKey(range));
-    void fetchOptions(mode, range, { prompt: prompt.trim(), spoken: spokenText });
-  }, [fetchOptions, mode, prompt, spokenText]);
+    void fetchOptions(mode, range, { prompt: prompt.trim(), spoken: spokenText, compare: comparing });
+  }, [comparing, fetchOptions, mode, prompt, spokenText]);
+
+  /** Tighten again with every provider that has a key, one version each. */
+  const compare = useCallback(() => {
+    const range = targetRef.current;
+    if (!range || mode !== "tighten") return;
+    setComparing(true);
+    setOptions([]);
+    void fetchOptions("tighten", range, { compare: true });
+    listRef.current?.focus();
+  }, [fetchOptions, mode]);
 
   const setOptionText = useCallback((index: number, text: string) => {
     setOptions((prev) => prev.map((option, i) => (i === index ? { ...option, text } : option)));
@@ -346,6 +365,8 @@ export function useNoteRefine(editorRef: RefObject<NotesCodeEditorHandle | null>
     close,
     dismiss,
     regenerate,
+    comparing,
+    compare,
     apply,
     moveActive,
     setOptionText,

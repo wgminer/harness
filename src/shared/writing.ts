@@ -59,6 +59,8 @@ export interface NoteRefineInput {
   afterText: string;
   /** What was said over the selection; voice edits only. */
   spokenText?: string;
+  /** Tighten only: one version from every provider with a key, labeled. */
+  compare?: boolean;
 }
 
 /** One candidate replacement for a refined span. */

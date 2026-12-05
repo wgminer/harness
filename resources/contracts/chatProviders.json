@@ -16,6 +16,22 @@
       "smallModel": "claude-haiku-5-5"
     },
     {
+      "id": "google",
+      "label": "Google",
+      "description": "Google's Gemini models, with the Google API key in Connections.",
+      "chatModel": "gemini-pro-latest",
+      "smallModel": "gemini-flash-latest",
+      "defaultBaseUrl": "https://generativelanguage.googleapis.com/v1beta/openai/"
+    },
+    {
+      "id": "openrouter",
+      "label": "OpenRouter",
+      "description": "Any model on OpenRouter, with one key.",
+      "chatModel": "openrouter/auto",
+      "smallModel": "openrouter/auto",
+      "defaultBaseUrl": "https://openrouter.ai/api/v1/"
+    },
+    {
       "id": "local",
       "label": "Local",
       "description": "A model running on this Mac in Ollama or LM Studio. No API key.",

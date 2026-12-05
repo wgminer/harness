@@ -74,6 +74,8 @@ export function createHarnessAdapter(): HarnessAPI {
         invoke(cmd("credentials:setOpenAIApiKey"), { value }),
       setAnthropicApiKey: (value: string) =>
         invoke(cmd("credentials:setAnthropicApiKey"), { value }),
+      setOpenRouterApiKey: (value: string) =>
+        invoke(cmd("credentials:setOpenRouterApiKey"), { value }),
       setTavilyApiKey: (value: string) =>
         invoke(cmd("credentials:setTavilyApiKey"), { value }),
       setGoogleApiKey: (value: string) =>

@@ -5,8 +5,16 @@ import { SettingsNote, SettingsPane, SettingsPanelBlock, SettingsRow, SettingsSe
 import type { useModelSettings } from "./useModelSettings";
 
 /** Which provider runs chat, titles, cleanup and the helpers, plus what that provider needs. */
-export function ModelPane({ model }: { model: ReturnType<typeof useModelSettings> }) {
+export function ModelPane({
+  model,
+  googleKeySaved,
+}: {
+  model: ReturnType<typeof useModelSettings>;
+  /** A Google AI key is saved under Services (or set in the environment). */
+  googleKeySaved: boolean;
+}) {
   const claude = CHAT_PROVIDERS.find((p) => p.id === "claude");
+  const google = CHAT_PROVIDERS.find((p) => p.id === "google");
 
   return (
     <SettingsPane title="Model">
@@ -34,6 +42,48 @@ export function ModelPane({ model }: { model: ReturnType<typeof useModelSettings
           <SettingsNote>
             {claude?.chatModel}, with {claude?.smallModel} for titles and cleanup.{" "}
             <a href="https://console.anthropic.com" target="_blank" rel="noreferrer noopener">
+              Get a key
+            </a>
+          </SettingsNote>
+        </SettingsPanelBlock>
+      ) : null}
+
+      {model.provider === "google" ? (
+        <SettingsPanelBlock>
+          <SettingsNote>
+            {google?.chatModel}, with {google?.smallModel} for titles and cleanup.{" "}
+            {googleKeySaved ? "Uses the Google AI key under Services." : "Add a Google AI key under Services."}
+          </SettingsNote>
+        </SettingsPanelBlock>
+      ) : null}
+
+      {model.provider === "openrouter" ? (
+        <SettingsPanelBlock>
+          <SettingsField label="OpenRouter API key" htmlFor="settings-openrouter-key">
+            <SecretField
+              id="settings-openrouter-key"
+              testId="settings-openrouter-key"
+              value={model.openRouterApiKey}
+              onChange={(e) => model.setOpenRouterApiKey(e.target.value)}
+              onBlur={() => void model.saveOpenRouterApiKey()}
+              ariaLabel="OpenRouter API key"
+            />
+          </SettingsField>
+          <SettingsField label="Model" htmlFor="settings-openrouter-model">
+            <input
+              id="settings-openrouter-model"
+              type="text"
+              value={model.openRouterModel}
+              onChange={(e) => model.setOpenRouterModel(e.target.value)}
+              onBlur={model.saveLocal}
+              autoComplete="off"
+              spellCheck={false}
+            />
+          </SettingsField>
+          <SettingsNote>
+            The model slug from OpenRouter&apos;s list, used for chat and the small calls.
+            openrouter/auto picks one per request.{" "}
+            <a href="https://openrouter.ai/keys" target="_blank" rel="noreferrer noopener">
               Get a key
             </a>
           </SettingsNote>

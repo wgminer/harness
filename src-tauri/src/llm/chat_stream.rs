@@ -69,7 +69,8 @@ fn round_options(
                 "output_config": { "effort": "low" }
             })),
         // Thinking models stream reasoning on their own; others would reject a level.
-        ProviderKind::Local => base_options(),
+        // Google and OpenRouter pick their own reasoning defaults per model.
+        ProviderKind::Google | ProviderKind::OpenRouter | ProviderKind::Local => base_options(),
     }
 }
 

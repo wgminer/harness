@@ -52,6 +52,9 @@ fn options_for(kind: ProviderKind, req: &Completion<'_>) -> ChatOptions {
             }
         }
         ProviderKind::Local => {}
+        // Reasoning and token fields vary by model behind these; leave their defaults,
+        // so a thinking model's reasoning doesn't eat a small cap.
+        ProviderKind::Google | ProviderKind::OpenRouter => {}
         ProviderKind::Claude => {
             // The current Opus can't turn thinking off, so only small calls do.
             let thinking_off = reasoning_off && !matches!(req.tier, ModelTier::Chat);
