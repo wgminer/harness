@@ -49,7 +49,6 @@
 		50E34F040480679B7078587F /* OnDeviceTranscriber.swift in Sources */ = {isa = PBXBuildFile; fileRef = B62E255999EB32D0E85324A2 /* OnDeviceTranscriber.swift */; };
 		51335FBBF29E775195A92CA1 /* ChatScrollLogicTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 746D6400C308217CE0C389E9 /* ChatScrollLogicTests.swift */; };
 		54B6E1E65065203B5EB3C87E /* MessageRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1617CC47432EDCBB5BEC7730 /* MessageRowView.swift */; };
-		56301D26A717109E5E6116C1 /* gmailTools.json in Resources */ = {isa = PBXBuildFile; fileRef = 8C477BA680F694595DDE6D21 /* gmailTools.json */; };
 		5777A17AF89D28980000925F /* RecentConversationsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D8441C197B1F90EE9AAC04A /* RecentConversationsTests.swift */; };
 		5E588DD77325DA3239C1CAD4 /* SystemPromptContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08B0FCE2A6EE7BDD32D1893E /* SystemPromptContractTests.swift */; };
 		5EC46457CDA92F533F459CA4 /* tools.json in Resources */ = {isa = PBXBuildFile; fileRef = FD5EF1CE95A488A8F7EADE31 /* tools.json */; };
@@ -257,7 +256,6 @@
 		88E6573E37354B7074EB23BE /* SyncMergeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncMergeTests.swift; sourceTree = "<group>"; };
 		89BBB520249EB4818F55E054 /* SyncMergeLibraries.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncMergeLibraries.swift; sourceTree = "<group>"; };
 		8B4B40AD5E1B792DDB95C222 /* HarnessStorageKeys.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HarnessStorageKeys.swift; sourceTree = "<group>"; };
-		8C477BA680F694595DDE6D21 /* gmailTools.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = gmailTools.json; sourceTree = "<group>"; };
 		8CD23513D40A5639F674398C /* SharedToolDefinitions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedToolDefinitions.swift; sourceTree = "<group>"; };
 		8D23899F7341D75E8021ED49 /* ChatToolDefinitions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatToolDefinitions.swift; sourceTree = "<group>"; };
 		8D8441C197B1F90EE9AAC04A /* RecentConversationsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecentConversationsTests.swift; sourceTree = "<group>"; };
@@ -468,7 +466,6 @@
 				DDC66AD86EBDB6926EA8CA6D /* chatStreamBatch.json */,
 				56C85BC0FEB6EC8445305569 /* conversationSearch.json */,
 				0A2C3CBEF61E359099DDE1C4 /* dictationSuggestedPrompts.json */,
-				8C477BA680F694595DDE6D21 /* gmailTools.json */,
 				E90E7CFD57B34D24487E7F3A /* homeHeaderQuotes.json */,
 				FD07444B4C4C880400D891ED /* imageMarkerPrompt.json */,
 				9F9E0EE1AE362A7DA0ADA912 /* recentConversations.json */,
@@ -732,7 +729,6 @@
 				4907EDFD2A3A59632C58C634 /* chatStreamBatch.json in Resources */,
 				389CCBD980A7634EBC9E449F /* conversationSearch.json in Resources */,
 				8D1D147CC0BE74DF6930CAC4 /* dictationSuggestedPrompts.json in Resources */,
-				56301D26A717109E5E6116C1 /* gmailTools.json in Resources */,
 				66362B5081D179E06AAEE85B /* homeHeaderQuotes.json in Resources */,
 				068251D297D5CD6FF2485DC8 /* imageMarkerPrompt.json in Resources */,
 				BF40E098C3317EC79D618FAA /* recentConversations.json in Resources */,

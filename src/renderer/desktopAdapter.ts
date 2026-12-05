@@ -87,13 +87,6 @@ export function createHarnessAdapter(): HarnessAPI {
         }),
       onStatus: (cb) => subscribe<ExternalButtonStatus>("externalButton:status", cb),
     },
-    gmail: {
-      getStatus: () => invoke(cmd("gmail:getStatus")),
-      setClient: (clientId: string, clientSecret: string) =>
-        invoke(cmd("gmail:setClient"), { clientId, clientSecret }),
-      connect: () => invoke(cmd("gmail:connect")),
-      disconnect: () => invoke(cmd("gmail:disconnect")),
-    },
     memory: {
       createConversation: () => invoke<string>(cmd("memory:createConversation")),
       getConversation: (id: string) =>

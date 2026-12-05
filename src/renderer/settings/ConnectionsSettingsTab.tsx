@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { HOSTED_PROVIDERS } from "../../shared/chatProviders";
-import { GmailRows } from "./GmailRows";
 import { ModelPane } from "./ModelPane";
 import { SecretField } from "./SecretField";
 import { SettingsPane, SettingsPanelBlock, SettingsPill, SettingsRow } from "./SettingsPanel";
@@ -167,7 +166,6 @@ export function ConnectionsSettingsTab({
           onCommit={commit}
           secretsLoaded={secretsLoaded}
         />
-        <GmailRows />
       </SettingsPane>
     </SettingsTabPanel>
   );

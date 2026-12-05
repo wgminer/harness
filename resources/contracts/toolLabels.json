@@ -29,12 +29,6 @@
     "run_command": "Run command",
     "git_status": "Git status",
     "git_diff": "Git diff",
-    "git_checkout_branch": "Checkout branch",
-    "gmail_search": "Searched Gmail",
-    "gmail_read_thread": "Read email",
-    "gmail_list_labels": "Listed Gmail labels",
-    "gmail_create_draft": "Draft email",
-    "gmail_send": "Send email",
-    "gmail_modify_threads": "Update Gmail labels"
+    "git_checkout_branch": "Checkout branch"
   }
 }

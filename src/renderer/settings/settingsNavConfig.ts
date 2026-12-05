@@ -77,7 +77,6 @@ export const SETTINGS_NAV: Array<{
       "tavily",
       "web search",
       "google",
-      "gmail",
       "connection",
     ],
   },

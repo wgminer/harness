@@ -109,23 +109,8 @@ pub fn tool_definitions() -> Value {
         .expect("resources/contracts/tools.json must be a valid tool-definitions array")
 }
 
-fn merge_tool_definitions(base: Value, extra: Value) -> Value {
-    let mut out = Vec::new();
-    if let Some(arr) = base.as_array() {
-        out.extend(arr.iter().cloned());
-    }
-    if let Some(arr) = extra.as_array() {
-        out.extend(arr.iter().cloned());
-    }
-    Value::Array(out)
-}
-
 pub fn tools_for_request() -> Value {
-    let mut tools = tool_definitions();
-    if crate::gmail::auth::is_connected() {
-        tools = merge_tool_definitions(tools, crate::gmail::tool_definitions());
-    }
-    tools
+    tool_definitions()
 }
 
 pub struct ImageGenerateOptions {

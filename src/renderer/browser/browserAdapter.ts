@@ -1,6 +1,5 @@
 import type {
   ExternalButtonStatus,
-  GmailStatus,
   HarnessAPI,
 } from "../../shared/desktopAPI";
 import type { SearchResult } from "../../shared/conversationSearch";
@@ -18,7 +17,6 @@ import type { HostedProviderId } from "../../shared/chatProviders";
 import { demoAlternatives, demoTighten } from "./browserRefine";
 
 const WEB_UNSUPPORTED = "This action is desktop-only. The browser shell keeps chat, notes, and settings in localStorage.";
-const gmailStub: GmailStatus = { clientConfigured: false, connected: false, email: null };
 const externalButtonStub: ExternalButtonStatus = {
   enabled: false,
   host: "voicepe.local",
@@ -139,14 +137,6 @@ export function createBrowserAdapter(): HarnessAPI {
         throw new Error(WEB_UNSUPPORTED);
       },
       onStatus: () => () => {},
-    },
-    gmail: {
-      getStatus: async () => gmailStub,
-      setClient: async () => gmailStub,
-      connect: async () => {
-        throw new Error(WEB_UNSUPPORTED);
-      },
-      disconnect: async () => gmailStub,
     },
     memory: {
       createConversation: async () => store.createConversation(),

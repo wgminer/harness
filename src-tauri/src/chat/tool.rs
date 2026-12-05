@@ -1,10 +1,8 @@
 use serde_json::{json, Value};
 use tokio::sync::oneshot;
-use uuid::Uuid;
 
 use crate::chat::assistant_tools::{execute_assistant_tool, is_assistant_tool_name};
 use crate::customization::{execute_customization_tool, is_customization_tool_name};
-use crate::gmail::{execute_gmail_tool, gated_preview as gmail_gated_preview, is_gated_gmail_tool, is_gmail_tool_name};
 use crate::memory::ToolCallRecord;
 use crate::openai::{ChatMessageParam, ToolCallParam};
 
@@ -108,27 +106,6 @@ impl ChatController {
 
         let result = if is_customization_tool_name(name) {
             execute_customization_tool(name, &args)
-        } else if is_gmail_tool_name(name) {
-            if is_gated_gmail_tool(name) {
-                let pending_id = Uuid::new_v4().to_string();
-                let mut pending_payload = gmail_gated_preview(name, &args).await;
-                if let Some(obj) = pending_payload.as_object_mut() {
-                    obj.insert("pendingId".into(), json!(pending_id));
-                    obj.insert("pending".into(), json!(true));
-                    obj.insert("tool".into(), json!(name));
-                }
-                self.await_gated_approval(
-                    conversation_id,
-                    name,
-                    args,
-                    pending_payload,
-                    &pending_id,
-                    snapshot,
-                )
-                .await
-            } else {
-                execute_gmail_tool(name, &args).await
-            }
         } else if is_assistant_tool_name(name) {
             execute_assistant_tool(&self.state, name, args, Some(conversation_id))
                 .await
@@ -137,8 +114,7 @@ impl ChatController {
             json!({ "error": format!("Unknown tool: {name}") }).to_string()
         };
 
-        if (is_assistant_tool_name(name) || is_gmail_tool_name(name)) && !skip_tool_panel_update
-        {
+        if is_assistant_tool_name(name) && !skip_tool_panel_update {
             let mut payload = tool_record_payload(name, &result)
                 .unwrap_or_else(|| serde_json::from_str::<Value>(&result).unwrap_or_else(|_| json!(result)));
             if let Some(obj) = payload.as_object_mut() {
@@ -220,29 +196,21 @@ async fn run_gated_action(
     action: &str,
 ) -> String {
     if action == "proceed" {
-        if is_gmail_tool_name(tool) {
-            execute_gmail_tool(tool, &args).await
-        } else {
-            execute_assistant_tool(state, tool, args, None)
-                .await
-                .unwrap_or_else(|e| json!({ "error": e.to_string() }).to_string())
-        }
+        execute_assistant_tool(state, tool, args, None)
+            .await
+            .unwrap_or_else(|e| json!({ "error": e.to_string() }).to_string())
     } else {
         json!({ "cancelled": true, "message": "User cancelled the action." }).to_string()
     }
 }
 
 /// Payload kept on the conversation's tool-call record, or `None` for tools that are
-/// not recorded. Gmail bodies stay out of saved (and synced) conversations.
+/// not recorded.
 pub(crate) fn tool_record_payload(name: &str, result: &str) -> Option<Value> {
-    if !is_assistant_tool_name(name) && !is_gmail_tool_name(name) {
+    if !is_assistant_tool_name(name) {
         return None;
     }
-    let mut payload = serde_json::from_str::<Value>(result).unwrap_or_else(|_| json!(result));
-    if is_gmail_tool_name(name) {
-        crate::gmail::strip_bodies_for_record(&mut payload);
-    }
-    Some(payload)
+    Some(serde_json::from_str::<Value>(result).unwrap_or_else(|_| json!(result)))
 }
 
 fn with_pending_id(result: &str, pending_id: &str) -> String {

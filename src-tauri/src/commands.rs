@@ -5,7 +5,6 @@ pub mod chat;
 pub mod credentials;
 pub mod files;
 pub mod external_button;
-pub mod gmail;
 pub mod images;
 pub mod memory;
 pub mod notes;

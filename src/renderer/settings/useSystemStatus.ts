@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
 import type { ChatProviderId } from "../../shared/chatProviders";
-import type { GmailStatus } from "../../shared/desktopAPI";
 import type { SyncStatus } from "../../shared/sync";
 import type { SpeechModelStatus } from "../../shared/speechModel";
 import { useAccessibilityTrust } from "./useAccessibilityTrust";
@@ -21,7 +20,6 @@ export interface UsageStats {
 
 export interface SystemStatus {
   keys: { openai: boolean; tavily: boolean; google: boolean; chatReady: boolean; chatProvider: ChatProviderId } | null;
-  gmail: GmailStatus | null;
   microphone: MicPermission | null;
   accessibilityTrusted: boolean | null;
   speechModel: SpeechModelStatus["state"] | null;
@@ -41,7 +39,6 @@ const EMPTY_USAGE: UsageStats = {
 
 const EMPTY_STATUS: SystemStatus = {
   keys: null,
-  gmail: null,
   microphone: null,
   accessibilityTrusted: null,
   speechModel: null,
@@ -88,7 +85,6 @@ export function useSystemStatus({ isMac }: { isMac: boolean }) {
         },
       }),
     );
-    settle(api.gmail.getStatus(), (gmail) => patch({ gmail }));
     settle(api.recording.microphonePermissionStatus(), (microphone) => patch({ microphone }));
     settle(api.recording.speechModelStatus(), (s) => patch({ speechModel: s.state }));
     settle(api.memory.getDataStatus(), (data) => {

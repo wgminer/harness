@@ -57,12 +57,6 @@ export interface GlobalRecordingStatus {
   microphonePermission: "granted" | "denied" | "undetermined" | "unsupported";
 }
 
-export interface GmailStatus {
-  clientConfigured: boolean;
-  connected: boolean;
-  email: string | null;
-}
-
 export interface ExternalButtonStatus {
   enabled: boolean;
   host: string;
@@ -157,13 +151,6 @@ export interface HarnessAPI {
       useMic?: boolean;
     }) => Promise<ExternalButtonStatus>;
     onStatus: (cb: (status: ExternalButtonStatus) => void) => () => void;
-  };
-  gmail: {
-    getStatus: () => Promise<GmailStatus>;
-    setClient: (clientId: string, clientSecret: string) => Promise<GmailStatus>;
-    /** Opens Google consent in the browser; resolves once the account is connected. */
-    connect: () => Promise<GmailStatus>;
-    disconnect: () => Promise<GmailStatus>;
   };
   memory: {
     createConversation: () => Promise<string>;

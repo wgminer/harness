@@ -244,18 +244,14 @@ impl ChatController {
         self.emit_tool_panel_update(&conversation_id, &checkpoint.tool, resolving);
 
         let action_result = if action == "proceed" {
-            if crate::gmail::is_gmail_tool_name(&checkpoint.tool) {
-                crate::gmail::execute_gmail_tool(&checkpoint.tool, &checkpoint.args).await
-            } else {
-                crate::chat::assistant_tools::execute_assistant_tool(
-                    &self.state,
-                    &checkpoint.tool,
-                    checkpoint.args.clone(),
-                    None,
-                )
-                .await
-                .unwrap_or_else(|e| json!({ "error": e.to_string() }).to_string())
-            }
+            crate::chat::assistant_tools::execute_assistant_tool(
+                &self.state,
+                &checkpoint.tool,
+                checkpoint.args.clone(),
+                None,
+            )
+            .await
+            .unwrap_or_else(|e| json!({ "error": e.to_string() }).to_string())
         } else {
             json!({ "cancelled": true, "message": "User cancelled the action." }).to_string()
         };

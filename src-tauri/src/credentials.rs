@@ -16,10 +16,6 @@ pub const KEY_ANTHROPIC_API_KEY: &str = "anthropic.apiKey";
 pub const KEY_TAVILY_API_KEY: &str = "search.tavilyApiKey";
 pub const KEY_R2_SECRET_ACCESS_KEY: &str = "r2.secretAccessKey";
 pub const KEY_GOOGLE_API_KEY: &str = "google.apiKey";
-pub const KEY_GOOGLE_CLIENT_ID: &str = "google.clientId";
-pub const KEY_GOOGLE_CLIENT_SECRET: &str = "google.clientSecret";
-pub const KEY_GMAIL_REFRESH_TOKEN: &str = "gmail.refreshToken";
-pub const KEY_GMAIL_ACCOUNT_EMAIL: &str = "gmail.accountEmail";
 pub const KEY_EXTERNAL_BUTTON_KEY: &str = "externalButton.encryptionKey";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -29,10 +25,6 @@ pub enum CredentialKey {
     TavilyApiKey,
     R2SecretAccessKey,
     GoogleApiKey,
-    GoogleClientId,
-    GoogleClientSecret,
-    GmailRefreshToken,
-    GmailAccountEmail,
     ExternalButtonKey,
 }
 
@@ -44,10 +36,6 @@ impl CredentialKey {
             Self::TavilyApiKey => KEY_TAVILY_API_KEY,
             Self::R2SecretAccessKey => KEY_R2_SECRET_ACCESS_KEY,
             Self::GoogleApiKey => KEY_GOOGLE_API_KEY,
-            Self::GoogleClientId => KEY_GOOGLE_CLIENT_ID,
-            Self::GoogleClientSecret => KEY_GOOGLE_CLIENT_SECRET,
-            Self::GmailRefreshToken => KEY_GMAIL_REFRESH_TOKEN,
-            Self::GmailAccountEmail => KEY_GMAIL_ACCOUNT_EMAIL,
             Self::ExternalButtonKey => KEY_EXTERNAL_BUTTON_KEY,
         }
     }
@@ -59,10 +47,6 @@ impl CredentialKey {
             KEY_TAVILY_API_KEY => Some(Self::TavilyApiKey),
             KEY_R2_SECRET_ACCESS_KEY => Some(Self::R2SecretAccessKey),
             KEY_GOOGLE_API_KEY => Some(Self::GoogleApiKey),
-            KEY_GOOGLE_CLIENT_ID => Some(Self::GoogleClientId),
-            KEY_GOOGLE_CLIENT_SECRET => Some(Self::GoogleClientSecret),
-            KEY_GMAIL_REFRESH_TOKEN => Some(Self::GmailRefreshToken),
-            KEY_GMAIL_ACCOUNT_EMAIL => Some(Self::GmailAccountEmail),
             KEY_EXTERNAL_BUTTON_KEY => Some(Self::ExternalButtonKey),
             _ => None,
         }
@@ -143,10 +127,6 @@ fn migrate_keyring_to_file_once() {
             CredentialKey::TavilyApiKey,
             CredentialKey::R2SecretAccessKey,
             CredentialKey::GoogleApiKey,
-            CredentialKey::GoogleClientId,
-            CredentialKey::GoogleClientSecret,
-            CredentialKey::GmailRefreshToken,
-            CredentialKey::GmailAccountEmail,
             CredentialKey::ExternalButtonKey,
         ] {
             let Ok(entry) = entry_for(key) else {

@@ -5,7 +5,6 @@ pub mod credentials;
 pub mod customization;
 pub mod dictation_timing;
 pub mod env_util;
-pub mod gmail;
 pub mod memory;
 pub mod images;
 pub mod llm;
@@ -119,10 +118,6 @@ pub fn run() {
             commands::credentials::credentials_set_r2_secret_access_key,
             commands::external_button::external_button_get_status,
             commands::external_button::external_button_configure,
-            commands::gmail::gmail_get_status,
-            commands::gmail::gmail_set_client,
-            commands::gmail::gmail_connect,
-            commands::gmail::gmail_disconnect,
             commands::memory::memory_create_conversation,
             commands::memory::memory_get_conversation,
             commands::memory::memory_list_conversations,

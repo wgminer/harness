@@ -120,7 +120,6 @@ function statusTiles(
 ): Tile[] {
   const keys = status.keys;
   const sync = status.sync;
-  const gmail = status.gmail;
 
   const chat = !keys
     ? tile("chat", "Chat", "connections", LOADING, "", "idle")
@@ -148,11 +147,10 @@ function statusTiles(
   const tools = [
     { name: "Web search", on: keys?.tavily === true },
     { name: "Images", on: Boolean(keys?.google || keys?.openai) },
-    { name: "Gmail", on: gmail?.connected === true },
   ];
   const onTools = tools.filter((t) => t.on).map((t) => t.name);
   const toolsTile =
-    !keys || !gmail
+    !keys
       ? tile("tools", "Tools", "connections", LOADING, "", "idle")
       : onTools.length === 0
         ? tile("tools", "Tools", "connections", OFF, "", "idle")
