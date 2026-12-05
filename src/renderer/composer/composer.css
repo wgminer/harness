@@ -325,9 +325,10 @@
   height: 24px;
 }
 
-/* In the bottom strip, as tall as the pills beside it. */
+/* In the bottom strip, sized and filled like the buttons beside it. */
 .composer-rewrite-bar .composer-stepper {
   height: calc(var(--grid) * 8 - var(--space-1));
+  background: var(--btn-bg);
 }
 
 .composer-stepper {

@@ -283,7 +283,7 @@ export function ComposerView() {
           <>
             <button
               type="button"
-              className="btn btn-outline btn-compact"
+              className="btn btn-compact"
               onClick={() => startRewrite("clarify")}
               disabled={!c.text.trim()}
             >
@@ -291,7 +291,7 @@ export function ComposerView() {
             </button>
             <button
               type="button"
-              className="btn btn-outline btn-compact"
+              className="btn btn-compact"
               onClick={() => startRewrite("tighten")}
               disabled={!c.text.trim()}
             >
@@ -299,7 +299,7 @@ export function ComposerView() {
             </button>
             <button
               type="button"
-              className="btn btn-outline btn-compact"
+              className="btn btn-compact"
               onClick={() => startRewrite("structure")}
               disabled={!c.text.trim()}
             >
