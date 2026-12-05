@@ -14,6 +14,7 @@ import { createBrowserChat } from "./browserChat";
 import { emitBrowserEvent, onBrowserEvent } from "./browserEvents";
 import { browserContextPreview, browserSystemPromptPreview } from "./browserPrompt";
 import { createBrowserStore } from "./browserStore";
+import { demoAlternatives, demoTighten } from "./browserRefine";
 
 const WEB_UNSUPPORTED = "This action is desktop-only. The browser shell keeps chat, notes, and settings in localStorage.";
 const gmailStub: GmailStatus = { clientConfigured: false, connected: false, email: null };
@@ -292,6 +293,10 @@ export function createBrowserAdapter(): HarnessAPI {
       spellCheck: async () => {
         throw new Error(WEB_UNSUPPORTED);
       },
+      // Canned results so the refine panel can be designed without a model.
+      alternatives: async ({ selectedText }) => demoAlternatives(selectedText),
+      tighten: async ({ selectedText }) => [{ text: demoTighten(selectedText) }],
+      voiceEdit: async ({ spokenText }) => [{ text: (spokenText ?? "").trim() }],
       print: async () => ({ success: false }),
       openSticky: async () => {
         throw new Error(WEB_UNSUPPORTED);

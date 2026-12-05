@@ -15,6 +15,8 @@ import type {
   NoteEditProposal,
   NoteEditProposalInput,
   NoteSpellCheckInput,
+  NoteRefineInput,
+  NoteRefineOption,
   NoteSummary,
 } from "./writing";
 import type { GeneratedImage, ImageCreateInput, ImageGenerateInput } from "./images";
@@ -331,6 +333,12 @@ export interface HarnessAPI {
     showInFolder: (id: string) => Promise<void>;
     proposeEdit: (input: NoteEditProposalInput) => Promise<NoteEditProposal>;
     spellCheck: (input: NoteSpellCheckInput) => Promise<NoteEditProposal>;
+    /** Up to eight drop-in replacements for a word or phrase, closest first. */
+    alternatives: (input: NoteRefineInput) => Promise<NoteRefineOption[]>;
+    /** A shorter, plainer version of a passage. */
+    tighten: (input: NoteRefineInput) => Promise<NoteRefineOption[]>;
+    /** Applies what was spoken over a selection: new text or an instruction. */
+    voiceEdit: (input: NoteRefineInput) => Promise<NoteRefineOption[]>;
     print: (html: string, jobName?: string) => Promise<{ success: boolean }>;
     openSticky: (noteId: string) => Promise<{
       noteId: string;

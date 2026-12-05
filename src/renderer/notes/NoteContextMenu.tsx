@@ -14,6 +14,10 @@ export interface NoteContextMenuProps {
   onAskInChat?: () => void;
   onAskAi: () => void;
   onFixSpelling: () => void;
+  /** Alternatives for the selection, or the word at the caret. */
+  onAlternatives: () => void;
+  /** Tighten the selection, or the paragraph at the caret. */
+  onTighten: () => void;
 }
 
 /** Right-click menu for the note editor, opened at the pointer like a system context menu. */
@@ -27,6 +31,8 @@ export function NoteContextMenu({
   onAskInChat,
   onAskAi,
   onFixSpelling,
+  onAlternatives,
+  onTighten,
 }: NoteContextMenuProps) {
   const anchorRef = useRef<HTMLSpanElement | null>(null);
   return (
@@ -52,6 +58,13 @@ export function NoteContextMenu({
         </MenuItem>
         <MenuItem trailing="⌘V" onSelect={onPaste}>
           Paste
+        </MenuItem>
+        <MenuSeparator />
+        <MenuItem trailing="⌥↵" onSelect={onAlternatives}>
+          Alternatives
+        </MenuItem>
+        <MenuItem trailing="⇧⌥↵" onSelect={onTighten}>
+          Tighten
         </MenuItem>
         <MenuSeparator />
         {onAskInChat ? (

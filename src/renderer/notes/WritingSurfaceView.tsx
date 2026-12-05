@@ -6,10 +6,8 @@ import {
   Hash,
   MoreVertical,
   Printer,
-  RefreshCw,
   SquareArrowOutUpRight,
   Trash2,
-  X,
 } from "../ui/icons";
 import { NoteContextMenu } from "./NoteContextMenu";
 import {
@@ -29,7 +27,8 @@ import { NotesCodeEditor, type NotesCodeEditorHandle } from "./NotesCodeEditor";
 import { NoteConflictBar } from "./NoteConflictBar";
 import { useNoteExternalSync } from "./useNoteExternalSync";
 import { useNoteWidth } from "./useNoteWidth";
-import { getNotesEditorCaretCoordinates } from "./notesEditorExtensions";
+import { NoteRefinePanel } from "./NoteRefinePanel";
+import { useNoteRefine } from "./useNoteRefine";
 import { Menu, MenuHeader, MenuItem, MenuSeparator } from "../ui/Menu";
 import { useScrolledHeader } from "../hooks/useScrolledHeader";
 import { useInlineTakeChrome } from "../recording/dictationTake";
@@ -44,19 +43,6 @@ type Status =
   | { kind: "saved" }
   | { kind: "error"; message: string };
 
-type AsideStatus = { kind: "idle" } | { kind: "loading" } | { kind: "error"; message: string };
-type PanelMode = "prompt" | "spell";
-
-interface SelectionRange {
-  start: number;
-  end: number;
-  text: string;
-}
-
-const MIN_REGENERATE_SPIN_MS = 3000;
-const NOTES_SELECTION_MENU_GAP_PX = 8;
-const NOTES_ASIDE_PANEL_W_PX = 320;
-const NOTES_ASIDE_PANEL_MIN_H_PX = 180;
 const NOTES_AUTO_SAVE_DEBOUNCE_MS = 800;
 
 interface NotesViewProps {
@@ -122,18 +108,7 @@ export function NotesView({
   const [draft, setDraft] = useState<string>("");
   const [savedDraft, setSavedDraft] = useState<string>("");
   const [status, setStatus] = useState<Status>({ kind: "loading" });
-  const [selection, setSelection] = useState<SelectionRange | null>(null);
-  const [panelPrompt, setPanelPrompt] = useState<string>("");
-  const [panelOutput, setPanelOutput] = useState<string>("");
-  const [asideStatus, setAsideStatus] = useState<AsideStatus>({ kind: "idle" });
-  const [asidePosition, setAsidePosition] = useState<{ top: number; left: number; width: number }>({
-    top: 24,
-    left: 24,
-    width: NOTES_ASIDE_PANEL_W_PX,
-  });
   const [contextMenuPoint, setContextMenuPoint] = useState<{ x: number; y: number } | null>(null);
-  const [asideExpanded, setAsideExpanded] = useState(false);
-  const [panelMode, setPanelMode] = useState<PanelMode>("prompt");
   const [showLineNumbers, setShowLineNumbers] = useState(false);
   const [noteToolbarMenuOpen, setNoteToolbarMenuOpen] = useState(false);
   const savedToastTimerRef = useRef<number | null>(null);
@@ -141,8 +116,7 @@ export function NotesView({
   const noteToolbarMenuRef = useRef<HTMLButtonElement | null>(null);
   const editorWrapRef = useRef<HTMLDivElement | null>(null);
   const editorRef = useRef<NotesCodeEditorHandle | null>(null);
-  const promptRef = useRef<HTMLTextAreaElement | null>(null);
-  const asidePanelRef = useRef<HTMLElement | null>(null);
+  const refine = useNoteRefine(editorRef);
   const pendingEditorFocusRef = useRef(false);
   const pendingEditorCaretRef = useRef<number | null>(null);
   const setVoiceErrorRef = useRef<(message: string | null) => void>(() => {});
@@ -217,19 +191,9 @@ export function NotesView({
       ? resolveConversationTitle(returnToConversationId)
       : null;
   const notesApi = window.harness.notes;
-  const hasSelection = selection != null;
-  const showAsidePanel = hasSelection && asideExpanded;
-  const hasProposal = panelOutput.trim().length > 0;
-
-  const closeAsidePanel = useCallback(() => {
-    setAsideExpanded(false);
-    setSelection(null);
-    setPanelPrompt("");
-    setPanelOutput("");
-    setPanelMode("prompt");
-    setAsideStatus({ kind: "idle" });
-  }, []);
-
+  const hasSelection = refine.selection != null;
+  const { close: closeAsidePanel, forgetCache: forgetRefineCache, open: openRefine, handleScroll: handleRefineScroll } =
+    refine;
   const resetToEmptyState = useCallback(() => {
     closeAsidePanel();
     setSelectedNoteId(null);
@@ -245,66 +209,6 @@ export function NotesView({
     resetToEmptyState();
     setStatus({ kind: "idle" });
   }, [notes, resetToEmptyState, selectedNoteId]);
-
-  const updateAsidePosition = useCallback((range: SelectionRange | null) => {
-    const view = editorRef.current?.getView();
-    if (!view || !range) return;
-    const startCoords = getNotesEditorCaretCoordinates(view, range.start);
-    const endCoords = getNotesEditorCaretCoordinates(view, range.end);
-    if (!startCoords || !endCoords) return;
-    const panelWidth = Math.min(NOTES_ASIDE_PANEL_W_PX, Math.max(180, view.dom.clientWidth - 24));
-    const rawLeft = startCoords.left - 12;
-    const rawTop = endCoords.bottom + NOTES_SELECTION_MENU_GAP_PX;
-    const maxLeft = Math.max(12, view.dom.clientWidth - panelWidth - 12);
-    const maxTop = Math.max(12, view.dom.clientHeight - NOTES_ASIDE_PANEL_MIN_H_PX);
-    setAsidePosition({
-      left: Math.max(12, Math.min(rawLeft, maxLeft)),
-      top: Math.max(12, Math.min(rawTop, maxTop)),
-      width: panelWidth,
-    });
-  }, []);
-
-  const updateSelectionState = useCallback(() => {
-    const view = editorRef.current?.getView();
-    if (!view) {
-      closeAsidePanel();
-      return;
-    }
-    const { from, to } = view.state.selection.main;
-    if (from === to) {
-      closeAsidePanel();
-      return;
-    }
-    const selectionStart = Math.min(from, to);
-    const selectionEnd = Math.max(from, to);
-    const selectedText = view.state.sliceDoc(selectionStart, selectionEnd);
-    if (!selectedText.trim()) {
-      closeAsidePanel();
-      return;
-    }
-    setSelection((prev) => {
-      if (prev && prev.start === selectionStart && prev.end === selectionEnd && prev.text === selectedText) {
-        return prev;
-      }
-      if (prev) setAsideExpanded(false);
-      return { start: selectionStart, end: selectionEnd, text: selectedText };
-    });
-    setPanelPrompt((prev) => {
-      const prevSelection =
-        selection != null ? draft.slice(selection.start, selection.end) : null;
-      const selectionChanged = prevSelection !== selectedText;
-      return selectionChanged ? "" : prev;
-    });
-    setPanelOutput((prev) => {
-      const prevSelection =
-        selection != null ? draft.slice(selection.start, selection.end) : null;
-      const selectionChanged = prevSelection !== selectedText;
-      return selectionChanged ? "" : prev;
-    });
-    setAsideStatus({ kind: "idle" });
-    const range = { start: selectionStart, end: selectionEnd, text: selectedText };
-    updateAsidePosition(range);
-  }, [closeAsidePanel, draft, selection, updateAsidePosition]);
 
   const savedDraftRef = useRef(savedDraft);
   savedDraftRef.current = savedDraft;
@@ -367,11 +271,12 @@ export function NotesView({
       setDraft(note.content);
       setSavedDraft(note.content);
       closeAsidePanel();
+      forgetRefineCache();
       setStatus({ kind: "idle" });
     } catch (e) {
       setStatus({ kind: "error", message: String(e) });
     }
-  }, [applyNoteSummary, closeAsidePanel, markNoteLoaded, notesApi]);
+  }, [applyNoteSummary, closeAsidePanel, forgetRefineCache, markNoteLoaded, notesApi]);
 
   useEffect(() => {
     void window.harness.settings
@@ -527,136 +432,30 @@ export function NotesView({
     setShowLineNumbers((prev) => !prev);
   }, []);
 
-  const waitForMinSpin = async (loadingStartedAt: number) => {
-    const elapsed = performance.now() - loadingStartedAt;
-    const remaining = Math.max(0, MIN_REGENERATE_SPIN_MS - elapsed);
-    if (remaining > 0) {
-      await new Promise((resolve) => window.setTimeout(resolve, remaining));
-    }
-  };
-
-  const regenerateAside = useCallback(async (options?: { promptOverride?: string; modeOverride?: PanelMode }) => {
-    if (!selection) return;
-    const mode = options?.modeOverride ?? panelMode;
-    const loadingStartedAt = performance.now();
-    const activeElement = document.activeElement as HTMLElement | null;
-
-    if (mode === "spell") {
-      setAsideStatus({ kind: "loading" });
-      try {
-        const response = await notesApi.spellCheck({
-          selectedText: selection.text,
-          beforeText: draft.slice(0, selection.start),
-          afterText: draft.slice(selection.end),
-          documentText: draft,
-        });
-        setPanelOutput(response.proposedText);
-        await waitForMinSpin(loadingStartedAt);
-        activeElement?.focus();
-        setAsideStatus({ kind: "idle" });
-      } catch (e) {
-        await waitForMinSpin(loadingStartedAt);
-        activeElement?.focus();
-        setAsideStatus({ kind: "error", message: String(e) });
-      }
-      return;
-    }
-
-    const prompt = (options?.promptOverride ?? panelPrompt).trim();
-    if (!prompt) {
-      setAsideStatus({ kind: "error", message: "Enter a prompt first." });
-      return;
-    }
-    if (options?.promptOverride != null) {
-      setPanelPrompt(prompt);
-    }
-    setAsideStatus({ kind: "loading" });
-    try {
-      const response = await notesApi.proposeEdit({
-        selectedText: selection.text,
-        prompt,
-        beforeText: draft.slice(0, selection.start),
-        afterText: draft.slice(selection.end),
-        documentText: draft,
-      });
-      setPanelOutput(response.proposedText);
-      await waitForMinSpin(loadingStartedAt);
-      activeElement?.focus();
-      setAsideStatus({ kind: "idle" });
-    } catch (e) {
-      await waitForMinSpin(loadingStartedAt);
-      activeElement?.focus();
-      setAsideStatus({ kind: "error", message: String(e) });
-    }
-  }, [selection, panelPrompt, panelMode, notesApi, draft]);
-
-  const approveAside = useCallback(() => {
-    if (!selection || !panelOutput.trim()) return;
-    const currentSlice = draft.slice(selection.start, selection.end);
-    if (currentSlice !== selection.text) {
-      closeAsidePanel();
-      return;
-    }
-    const insertionStart = selection.start;
-    setDraft((prev) => prev.slice(0, selection.start) + panelOutput + prev.slice(selection.end));
-    closeAsidePanel();
-    requestAnimationFrame(() => {
-      editorRef.current?.focus();
-      editorRef.current?.setSelection(insertionStart, insertionStart);
-    });
-  }, [selection, draft, panelOutput, closeAsidePanel]);
-
-  const dismissAside = useCallback(() => {
-    closeAsidePanel();
-    requestAnimationFrame(() => {
-      const view = editorRef.current?.getView();
-      const caret = view?.state.selection.main.head ?? 0;
-      editorRef.current?.focus();
-      editorRef.current?.setSelection(caret, caret);
-    });
-  }, [closeAsidePanel]);
-
-  const openRewritePanel = useCallback(
-    (mode: PanelMode, options?: { prompt?: string; autoGenerate?: boolean }) => {
-      if (!selection) return;
-      const prompt = options?.prompt ?? "";
-      setPanelMode(mode);
-      setPanelPrompt(prompt);
-      setPanelOutput("");
-      setAsideStatus({ kind: "idle" });
-      setAsideExpanded(true);
-      requestAnimationFrame(() => {
-        updateAsidePosition(selection);
-        if (mode === "prompt" && !options?.autoGenerate) {
-          promptRef.current?.focus();
-        }
-      });
-      if (options?.autoGenerate) {
-        void regenerateAside({
-          modeOverride: mode,
-          promptOverride: mode === "prompt" ? prompt : undefined,
-        });
-      }
-    },
-    [selection, updateAsidePosition, regenerateAside],
-  );
-
   const openAskAi = useCallback(() => {
-    openRewritePanel("prompt");
-  }, [openRewritePanel]);
+    openRefine("prompt");
+  }, [openRefine]);
 
   const openSpellCheck = useCallback(() => {
-    openRewritePanel("spell", { autoGenerate: true });
-  }, [openRewritePanel]);
+    openRefine("spell");
+  }, [openRefine]);
+
+  const openAlternatives = useCallback(() => {
+    openRefine("alternatives");
+  }, [openRefine]);
+
+  const openTighten = useCallback(() => {
+    openRefine("tighten");
+  }, [openRefine]);
 
   const handleEditorContextMenu = useCallback(
     (e: ReactMouseEvent) => {
-      if (asideExpanded) return;
+      if (refine.expanded) return;
       if (!editorRef.current?.getView()?.dom.contains(e.target as Node)) return;
       e.preventDefault();
       setContextMenuPoint({ x: e.clientX, y: e.clientY });
     },
-    [asideExpanded],
+    [refine.expanded],
   );
 
   const closeContextMenu = useCallback(() => {
@@ -688,17 +487,8 @@ export function NotesView({
 
   const handleEditorScroll = useCallback(() => {
     setContextMenuPoint(null);
-    if (!selection) return;
-    updateAsidePosition(selection);
-  }, [selection, updateAsidePosition]);
-
-  const previewRows = useMemo(() => {
-    const source = panelOutput.replace(/\r/g, "");
-    if (!source) return 3;
-    const lines = source.split("\n");
-    const estimated = lines.reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / 48)), 0);
-    return Math.max(3, Math.min(12, estimated));
-  }, [panelOutput]);
+    handleRefineScroll();
+  }, [handleRefineScroll]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -736,24 +526,6 @@ export function NotesView({
       }
     };
   }, [dirty, save, selectedNoteId, noteSync.conflict, status.kind]);
-
-  useEffect(() => {
-    if (!selection) return;
-    requestAnimationFrame(() => {
-      updateAsidePosition(selection);
-    });
-  }, [selection, asideExpanded, updateAsidePosition]);
-
-  useEffect(() => {
-    if (!asideExpanded) return;
-    const onPointerDown = (e: PointerEvent) => {
-      const t = e.target as Node;
-      if (asidePanelRef.current?.contains(t)) return;
-      dismissAside();
-    };
-    window.addEventListener("pointerdown", onPointerDown, true);
-    return () => window.removeEventListener("pointerdown", onPointerDown, true);
-  }, [asideExpanded, dismissAside]);
 
   const hasNoteLinks = Boolean(returnToTitle) || linkedConversations.length > 0;
 
@@ -945,7 +717,7 @@ export function NotesView({
                   readOnly={status.kind === "loading" || status.kind === "deleting"}
                   showLineNumbers={showLineNumbers}
                   onChange={setDraft}
-                  onSelectionChange={updateSelectionState}
+                  onSelectionChange={refine.updateSelectionState}
                   onScroll={handleEditorScroll}
                 />
                 {showInlineTemplates ? (
@@ -994,167 +766,17 @@ export function NotesView({
                   onAskInChat={
                     onDiscussNote
                       ? () => {
-                          if (!selectedNoteId || !selection) return;
-                          onDiscussNote({ id: selectedNoteId, title: noteTitle }, selection.text);
+                          if (!selectedNoteId || !refine.selection) return;
+                          onDiscussNote({ id: selectedNoteId, title: noteTitle }, refine.selection.text);
                         }
                       : undefined
                   }
                   onAskAi={openAskAi}
                   onFixSpelling={openSpellCheck}
+                  onAlternatives={openAlternatives}
+                  onTighten={openTighten}
                 />
-                {showAsidePanel ? (
-                  <section
-                    ref={asidePanelRef}
-                    className="notes-aside-panel notes-aside-panel--floating"
-                    aria-label={panelMode === "spell" ? "Spelling and grammar" : "Rewrite"}
-                    style={{
-                      top: `${asidePosition.top}px`,
-                      left: `${asidePosition.left}px`,
-                      width: `${asidePosition.width}px`,
-                    }}
-                  >
-                    <div className="notes-aside-panel__header">
-                      <h3 className="notes-aside-panel__title">
-                        {panelMode === "spell" ? "Spelling & grammar" : "Rewrite"}
-                      </h3>
-                      <button
-                        type="button"
-                        className="btn btn-icon-sm notes-aside-panel__close"
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={dismissAside}
-                        aria-label="Close"
-                        title="Close"
-                      >
-                        <X size={12} />
-                      </button>
-                    </div>
-                    <div className="notes-aside-panel__body">
-                      {panelMode === "prompt" ? (
-                        <div className="notes-aside-panel__field">
-                          <textarea
-                            ref={promptRef}
-                            id="notes-aside-prompt"
-                            className="notes-aside-panel__textarea"
-                            value={panelPrompt}
-                            onChange={(e) => setPanelPrompt(e.target.value)}
-                            onKeyDown={(e) => {
-                              if (e.key === "Escape") {
-                                e.preventDefault();
-                                dismissAside();
-                                return;
-                              }
-                              const nativeEvent = e.nativeEvent as KeyboardEvent;
-                              const isComposing = nativeEvent.isComposing;
-                              const hasModifier = e.shiftKey || e.ctrlKey || e.metaKey || e.altKey;
-                              if (isComposing || e.repeat) {
-                                return;
-                              }
-                              if (e.key === "Enter" && !hasModifier) {
-                                e.preventDefault();
-                                if (asideStatus.kind !== "loading") {
-                                  void regenerateAside();
-                                }
-                              }
-                            }}
-                            rows={3}
-                            placeholder="Describe your change"
-                            disabled={asideStatus.kind === "loading"}
-                          />
-                        </div>
-                      ) : null}
-                      {hasProposal ? (
-                        <div className="notes-aside-panel__field">
-                          <label className="notes-aside-panel__label" htmlFor="notes-aside-output">
-                            Proposal
-                          </label>
-                          <textarea
-                            id="notes-aside-output"
-                            className="notes-aside-panel__textarea notes-aside-panel__textarea--output"
-                            value={panelOutput}
-                            onChange={(e) => setPanelOutput(e.target.value)}
-                            onKeyDown={(e) => {
-                              if (e.key === "Escape") {
-                                e.preventDefault();
-                                dismissAside();
-                              }
-                            }}
-                            rows={previewRows}
-                          />
-                        </div>
-                      ) : null}
-                      {asideStatus.kind === "error" ? (
-                        <p className="notes-aside-panel__error">{asideStatus.message}</p>
-                      ) : null}
-                    </div>
-                    <div className="notes-aside-panel__footer">
-                      {hasProposal ? (
-                        <>
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-outline"
-                            onMouseDown={(e) => e.preventDefault()}
-                            onClick={dismissAside}
-                          >
-                            Discard
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-outline"
-                            onMouseDown={(e) => e.preventDefault()}
-                            onClick={() => void regenerateAside()}
-                            disabled={asideStatus.kind === "loading"}
-                          >
-                            <RefreshCw
-                              size={12}
-                              className={
-                                asideStatus.kind === "loading"
-                                  ? "notes-aside-panel__regen-icon--spinning"
-                                  : undefined
-                              }
-                            />
-                            Regenerate
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-primary"
-                            onMouseDown={(e) => e.preventDefault()}
-                            onClick={approveAside}
-                            disabled={asideStatus.kind === "loading"}
-                          >
-                            Apply
-                          </button>
-                        </>
-                      ) : (
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-primary notes-aside-panel__footer-primary"
-                          onMouseDown={(e) => e.preventDefault()}
-                          onClick={() => void regenerateAside()}
-                          disabled={
-                            asideStatus.kind === "loading" ||
-                            (panelMode === "prompt" && !panelPrompt.trim())
-                          }
-                        >
-                          <RefreshCw
-                            size={12}
-                            className={
-                              asideStatus.kind === "loading"
-                                ? "notes-aside-panel__regen-icon--spinning"
-                                : undefined
-                            }
-                          />
-                          {asideStatus.kind === "loading"
-                            ? panelMode === "spell"
-                              ? "Checking…"
-                              : "Generating…"
-                            : panelMode === "spell"
-                              ? "Check Spelling"
-                              : "Generate"}
-                        </button>
-                      )}
-                    </div>
-                  </section>
-                ) : null}
+                {refine.expanded ? <NoteRefinePanel refine={refine} /> : null}
               </div>
               {status.kind === "error" ? <p className="notes-surface__error">{status.message}</p> : null}
             </>

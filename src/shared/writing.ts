@@ -52,6 +52,22 @@ export interface NoteSpellCheckInput {
   documentText: string;
 }
 
+/** A span of a note sent to refine: alternatives, tighten, or a voice edit. */
+export interface NoteRefineInput {
+  selectedText: string;
+  beforeText: string;
+  afterText: string;
+  /** What was said over the selection; voice edits only. */
+  spokenText?: string;
+}
+
+/** One candidate replacement for a refined span. */
+export interface NoteRefineOption {
+  text: string;
+  /** The model that wrote it, when versions are compared side by side. */
+  label?: string;
+}
+
 export interface NoteTemplateConfig {
   id: string;
   title: string;

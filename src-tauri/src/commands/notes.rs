@@ -3,6 +3,7 @@
 use serde_json::Value;
 use tauri::{command, AppHandle, State};
 
+use crate::notes::refine::{self, RefineInput};
 use crate::notes::sticky::{
     open_sticky_window, pop_in_sticky, set_sticky_pinned, set_sticky_title, StickyWindowEntry,
 };
@@ -82,6 +83,28 @@ pub async fn notes_propose_edit(input: Value) -> Result<Value, String> {
 pub async fn notes_spell_check(input: Value) -> Result<Value, String> {
     let proposal = propose_note_spell_check(&input).await.map_err(map_err)?;
     serde_json::to_value(proposal).map_err(map_err)
+}
+
+fn refine_input(input: Value) -> Result<RefineInput, String> {
+    serde_json::from_value(input).map_err(map_err)
+}
+
+#[command(rename_all = "camelCase")]
+pub async fn notes_alternatives(input: Value) -> Result<Value, String> {
+    let options = refine::alternatives(&refine_input(input)?).await?;
+    serde_json::to_value(options).map_err(map_err)
+}
+
+#[command(rename_all = "camelCase")]
+pub async fn notes_tighten(input: Value) -> Result<Value, String> {
+    let options = refine::tighten(&refine_input(input)?).await?;
+    serde_json::to_value(options).map_err(map_err)
+}
+
+#[command(rename_all = "camelCase")]
+pub async fn notes_voice_edit(input: Value) -> Result<Value, String> {
+    let options = refine::voice_edit(&refine_input(input)?).await?;
+    serde_json::to_value(options).map_err(map_err)
 }
 
 #[command(rename_all = "camelCase")]
