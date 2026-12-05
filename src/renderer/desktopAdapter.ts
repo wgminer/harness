@@ -376,17 +376,6 @@ export function createHarnessAdapter(): HarnessAPI {
           if (p?.conversationId) cb(p.conversationId);
         }),
     },
-    weather: {
-      getCurrent: () =>
-        invoke<{
-          tempF: number;
-          place: string;
-          state: string;
-          zip: string;
-          weather: string;
-          label: string;
-        }>(cmd("weather:getCurrent")),
-    },
     sync: {
       getStatus: () => invoke<SyncStatus>(cmd("sync:getStatus")),
       runNow: () => invoke<SyncResult>(cmd("sync:runNow")),

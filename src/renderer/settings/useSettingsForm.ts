@@ -53,7 +53,6 @@ type PersistedFormState = {
   appearanceTheme: AppearanceTheme;
   cropCursor: boolean;
   chatFont: ChatFont;
-  weatherZip: string;
 };
 
 function serializeFormState(state: PersistedFormState): string {
@@ -136,9 +135,6 @@ export function useSettingsForm({
   const [chatFont, setChatFont] = useState<ChatFont>(
     initialNonSecret?.chatFont ?? D.appearance?.chatFont ?? DEFAULT_CHAT_FONT,
   );
-  const [weatherZip, setWeatherZip] = useState(
-    initialNonSecret?.weatherZip ?? D.weather!.defaultZip,
-  );
   const [secretsLoaded, setSecretsLoaded] = useState(initialSecrets != null);
   const dataRefreshRef = useRef<(() => Promise<void>) | null>(null);
   const registerDataRefresh = useCallback((refresh: () => Promise<void>) => {
@@ -180,7 +176,6 @@ export function useSettingsForm({
       appearanceTheme,
       cropCursor,
       chatFont,
-      weatherZip,
       ...overrides,
     }),
     [
@@ -202,7 +197,6 @@ export function useSettingsForm({
       appearanceTheme,
       cropCursor,
       chatFont,
-      weatherZip,
     ],
   );
   const getFormSnapshotRef = useRef(getFormSnapshot);
@@ -260,7 +254,6 @@ export function useSettingsForm({
         appearanceTheme: nonSecret.appearanceTheme,
         cropCursor: nonSecret.cropCursor,
         chatFont: nonSecret.chatFont,
-        weatherZip: nonSecret.weatherZip,
       };
       if (secrets) {
         setTavilyApiKey(hydrated.tavilyApiKey);
@@ -284,7 +277,6 @@ export function useSettingsForm({
       setAppearanceTheme(hydrated.appearanceTheme);
       setCropCursor(hydrated.cropCursor);
       setChatFont(hydrated.chatFont);
-      setWeatherZip(hydrated.weatherZip);
       applyAccent(hydrated.accent);
       applyAppearanceTheme(hydrated.appearanceTheme);
       applyCropCursor(hydrated.cropCursor);
@@ -434,7 +426,6 @@ export function useSettingsForm({
           cropCursor: next.cropCursor,
           chatFont: normalizeChatFont(next.chatFont),
         },
-        weather: { defaultZip: next.weatherZip.trim() },
       });
       try {
         const refreshed = (await window.harness.settings.get()) as Settings;
@@ -536,7 +527,6 @@ export function useSettingsForm({
     appearanceTheme,
     cropCursor,
     chatFont,
-    weatherZip,
     persistSettings,
   ]);
 
@@ -572,7 +562,6 @@ export function useSettingsForm({
     appearanceTheme, setAppearanceTheme,
     cropCursor, setCropCursor,
     chatFont, setChatFont,
-    weatherZip, setWeatherZip,
     saveStatus,
     secretsLoaded,
     switchAnimationsReady,

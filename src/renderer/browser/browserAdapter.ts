@@ -398,19 +398,6 @@ export function createBrowserAdapter(): HarnessAPI {
       onGlobalTranscriptReady: () => () => {},
       onGlobalTranscriptDelivered: () => () => {},
     },
-    weather: {
-      getCurrent: async () => {
-        const zip = store.settings().weather?.defaultZip ?? "";
-        return {
-          tempF: 0,
-          place: "Browser",
-          state: "",
-          zip,
-          weather: "debug",
-          label: "Browser",
-        };
-      },
-    },
     sync: {
       getStatus: async () => browserSyncStatus(),
       runNow: async (): Promise<SyncResult> => ({

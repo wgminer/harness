@@ -20,7 +20,6 @@ pub mod sync;
 pub mod system;
 pub mod ui_session;
 pub mod updater;
-pub mod weather;
 
 use state::AppState;
 use notes::sticky::persist_open_sticky_windows;
@@ -209,7 +208,6 @@ pub fn run() {
             updater::updater_check,
             updater::updater_get_status,
             updater::updater_download_and_install,
-            weather::weather_get_current,
             notes::print::notes_print,
             commands::notes::notes_open_sticky,
             commands::notes::notes_set_sticky_pinned,

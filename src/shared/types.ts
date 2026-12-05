@@ -180,11 +180,6 @@ export interface Settings {
     /** Font stack for assistant replies in the chat thread. */
     chatFont?: ChatFont;
   };
-  /** Defaults for compose ambient weather (US ZIP → Open-Meteo). */
-  weather?: {
-    /** US ZIP used for compose-corner temperature. */
-    defaultZip: string;
-  };
 }
 
 export interface SearchResult {
@@ -254,8 +249,5 @@ export const DEFAULT_SETTINGS: Settings = {
     theme: DEFAULT_APPEARANCE_THEME,
     cropCursor: false,
     chatFont: DEFAULT_CHAT_FONT,
-  },
-  weather: {
-    defaultZip: "12528",
   },
 };

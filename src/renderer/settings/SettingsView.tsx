@@ -69,7 +69,6 @@ export function SettingsView({
     openToComposeOnLaunch, setOpenToComposeOnLaunch,
     accent, setAccent, appearanceTheme, setAppearanceTheme, cropCursor, setCropCursor,
     chatFont, setChatFont,
-    weatherZip, setWeatherZip,
     saveStatus, secretsLoaded, switchAnimationsReady, persistSettings, registerDataRefresh,
     platform, isMac, accessibilityTrusted, requestAccessibility,
     globalRecordingStatus, refreshGlobalRecordingStatus,
@@ -203,8 +202,6 @@ export function SettingsView({
               setChatFont={setChatFont}
               openToComposeOnLaunch={openToComposeOnLaunch}
               setOpenToComposeOnLaunch={setOpenToComposeOnLaunch}
-              weatherZip={weatherZip}
-              setWeatherZip={setWeatherZip}
             />
           )}
 

@@ -115,7 +115,6 @@ export function mergeSettings(current: Settings, partial: Partial<Settings>): Se
     sync: { ...DEFAULT_SETTINGS.sync!, ...current.sync, ...partial.sync },
     chat: { ...DEFAULT_SETTINGS.chat!, ...current.chat, ...partial.chat },
     appearance: { ...DEFAULT_SETTINGS.appearance, ...current.appearance, ...partial.appearance },
-    weather: { ...DEFAULT_SETTINGS.weather!, ...current.weather, ...partial.weather },
   };
 }
 

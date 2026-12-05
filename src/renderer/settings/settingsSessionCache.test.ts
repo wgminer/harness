@@ -99,7 +99,6 @@ describe("settingsSessionCache", () => {
       expect(hydrated.openToComposeOnLaunch).toBe(false);
       expect(hydrated.accent).toBe("#112233");
       expect(hydrated.appearanceTheme).toBe("time");
-      expect(hydrated.weatherZip).toBe(DEFAULT_SETTINGS.weather!.defaultZip);
     });
 
     it("migrates legacy dictionary entries into preferred spellings", () => {
@@ -111,14 +110,6 @@ describe("settingsSessionCache", () => {
         } as Settings["transcription"],
       });
       expect(hydrated.transcriptGlossary).toEqual(["Cursor"]);
-    });
-
-    it("maps weather ZIP when present", () => {
-      const hydrated = nonSecretHydrationFromSettings({
-        ...DEFAULT_SETTINGS,
-        weather: { defaultZip: "10001" },
-      });
-      expect(hydrated.weatherZip).toBe("10001");
     });
   });
 });

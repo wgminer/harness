@@ -27,8 +27,6 @@ export const SETTINGS_NAV: Array<{
       "compose",
       "font",
       "reply",
-      "weather",
-      "zip",
     ],
   },
   {

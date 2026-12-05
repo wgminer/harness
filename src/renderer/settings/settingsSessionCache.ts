@@ -41,7 +41,6 @@ export type NonSecretSettingsHydration = {
   chatFont: ChatFont;
   noteTemplates: NoteTemplateConfig[];
   defaultNoteTemplateId: string;
-  weatherZip: string;
 };
 
 const D = DEFAULT_SETTINGS;
@@ -143,6 +142,5 @@ export function nonSecretHydrationFromSettings(S: Settings): NonSecretSettingsHy
     chatFont: normalizeChatFont(S.appearance?.chatFont ?? D.appearance?.chatFont),
     noteTemplates: templates,
     defaultNoteTemplateId: normalizeDefaultNoteTemplateId(S.notes?.defaultTemplateId, templates),
-    weatherZip: S.weather?.defaultZip ?? D.weather!.defaultZip,
   };
 }

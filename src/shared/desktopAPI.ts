@@ -391,17 +391,6 @@ export interface HarnessAPI {
     onGlobalTranscriptReady: (cb: (text: string) => void) => () => void;
     onGlobalTranscriptDelivered: (cb: (conversationId: string) => void) => () => void;
   };
-  weather: {
-    /** Current conditions for Settings default ZIP (compose ambient). */
-    getCurrent: () => Promise<{
-      tempF: number;
-      place: string;
-      state: string;
-      zip: string;
-      weather: string;
-      label: string;
-    }>;
-  };
   sync: {
     getStatus: () => Promise<SyncStatus>;
     runNow: () => Promise<SyncResult>;

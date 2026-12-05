@@ -551,12 +551,6 @@ html[data-appearance="light"] .settings-segment--active {
   cursor: var(--cursor-pointer);
 }
 
-.settings-zip-input {
-  width: 88px;
-  text-align: center;
-  font-family: var(--font-family-mono);
-}
-
 /* --- Voice: pipeline, engines, spellings ------------------------------ */
 
 .settings-path-input {

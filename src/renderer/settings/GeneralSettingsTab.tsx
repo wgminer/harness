@@ -38,8 +38,6 @@ export interface GeneralSettingsTabProps {
   setChatFont: (font: ChatFont) => void;
   openToComposeOnLaunch: boolean;
   setOpenToComposeOnLaunch: (value: boolean) => void;
-  weatherZip: string;
-  setWeatherZip: (value: string) => void;
 }
 
 export function GeneralSettingsTab({
@@ -53,8 +51,6 @@ export function GeneralSettingsTab({
   setChatFont,
   openToComposeOnLaunch,
   setOpenToComposeOnLaunch,
-  weatherZip,
-  setWeatherZip,
 }: GeneralSettingsTabProps) {
   const normalizedAccent = normalizeAccentHex(accent);
   const isPreset = ACCENT_PRESETS.some((p) => normalizeAccentHex(p.hex) === normalizedAccent);
@@ -172,25 +168,6 @@ export function GeneralSettingsTab({
           checked={openToComposeOnLaunch}
           onChange={(e) => setOpenToComposeOnLaunch(e.target.checked)}
         />
-        <SettingsRow
-          label="Weather ZIP"
-          description="Shows the temperature on the compose screen. US ZIP codes only."
-          htmlFor="settings-weather-zip"
-        >
-          <input
-            id="settings-weather-zip"
-            data-testid="settings-weather-zip"
-            className="settings-zip-input"
-            type="text"
-            value={weatherZip}
-            onChange={(e) => setWeatherZip(e.target.value)}
-            placeholder="12528"
-            inputMode="numeric"
-            autoComplete="postal-code"
-            spellCheck={false}
-            maxLength={5}
-          />
-        </SettingsRow>
       </SettingsPane>
 
       <SettingsPane title="Chat">
