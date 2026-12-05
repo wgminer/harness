@@ -1,4 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { getListContinuationPrefixForLine } from "../../shared/writing";
+import { markdownMarks, renderMarked } from "./composerMarkdown";
 import { RewriteBar, shownCandidate, VersionStrip } from "./ComposerRewrite";
 import { Flap } from "./Flap";
 import { useComposer } from "./useComposer";
@@ -131,6 +133,7 @@ export function ComposerView() {
     }
     if (!c.span) {
       if (e.key === "Escape" && c.openAtSelection()) e.preventDefault();
+      else if (e.key === "Enter" && !e.shiftKey && !e.altKey && continueList(e.currentTarget)) e.preventDefault();
       return;
     }
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -149,6 +152,18 @@ export function ComposerView() {
     }
   };
 
+  /** Enter at the end of a list item starts the next one, as in notes. */
+  const continueList = (area: HTMLTextAreaElement): boolean => {
+    const at = area.selectionStart;
+    if (at !== area.selectionEnd) return false;
+    const lineEnd = c.text.indexOf("\n", at);
+    if (lineEnd !== -1 && lineEnd !== at) return false;
+    const line = c.text.slice(c.text.lastIndexOf("\n", at - 1) + 1, at);
+    const prefix = getListContinuationPrefixForLine(line);
+    if (!prefix) return false;
+    return document.execCommand("insertText", false, `\n${prefix}`);
+  };
+
   const onMouseUp = () => {
     const area = c.areaRef.current;
     if (!area || previewInText) return;
@@ -156,29 +171,27 @@ export function ComposerView() {
     else if (c.span) c.close();
   };
 
-  const before = c.span ? c.text.slice(0, c.span.start) : c.text;
-  const after = c.span ? c.text.slice(c.span.end) : "";
+  const marks = useMemo(() => markdownMarks(c.text), [c.text]);
   const active = c.preview + 1;
 
   let mirror;
   if (previewInText && c.rewrite && candidate != null) {
-    mirror = peeking ? (
-      <span className="composer-peek">{c.rewrite.source}</span>
-    ) : (
-      <span key={candidate} className="composer-inplace">
-        {candidate}
+    const shown = peeking ? c.rewrite.source : candidate;
+    mirror = (
+      <span key={shown} className={peeking ? "composer-peek" : "composer-inplace"}>
+        {renderMarked(shown, markdownMarks(shown))}
       </span>
     );
   } else {
     mirror = (
       <>
-        <span className="composer-run">{before}</span>
+        <span className="composer-run">{renderMarked(c.text, marks, 0, c.span ? c.span.start : c.text.length)}</span>
         {c.span ? (
           <span className={["composer-selspan", tried ? "composer-selspan--tried" : ""].filter(Boolean).join(" ")}>
-            {tried ? <Flap text={tried.text} /> : c.span.text}
+            {tried ? <Flap text={tried.text} /> : renderMarked(c.text, marks, c.span.start, c.span.end)}
           </span>
         ) : null}
-        <span className="composer-run">{after}</span>
+        {c.span ? <span className="composer-run">{renderMarked(c.text, marks, c.span.end)}</span> : null}
       </>
     );
   }
@@ -270,7 +283,26 @@ export function ComposerView() {
             </div>
           </div>
 
-          <div className="composer-below" />
+          <div className="composer-below">
+            <div className="composer-actions">
+              <button
+                type="button"
+                className="btn btn-compact btn-ghost"
+                onClick={() => startRewrite("clarify")}
+                disabled={!c.text.trim()}
+              >
+                Clarify
+              </button>
+              <button
+                type="button"
+                className="btn btn-compact btn-ghost"
+                onClick={() => startRewrite("tighten")}
+                disabled={!c.text.trim()}
+              >
+                Shorten
+              </button>
+            </div>
+          </div>
         </div>
       </div>
       <aside className="composer-rail" aria-label="Composer tools">
@@ -282,26 +314,7 @@ export function ComposerView() {
             onRevert={c.dismissRewrite}
             onUse={c.applyRewrite}
           />
-        ) : (
-          <div className="composer-rail__row">
-            <button
-              type="button"
-              className="btn btn-compact btn-ghost"
-              onClick={() => startRewrite("clarify")}
-              disabled={!c.text.trim()}
-            >
-              Clarify
-            </button>
-            <button
-              type="button"
-              className="btn btn-compact btn-ghost"
-              onClick={() => startRewrite("tighten")}
-              disabled={!c.text.trim()}
-            >
-              Shorten
-            </button>
-          </div>
-        )}
+        ) : null}
         <VersionStrip versions={c.versions} versionAt={c.versionAt} onGo={c.goToVersion} />
       </aside>
     </div>

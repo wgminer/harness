@@ -21,8 +21,8 @@
 
 /*
  * Centered like a single-message dictation: equal flexible space above the text
- * and below it. The controls sit in the rail at the top right, so the length
- * of the text never pushes them around.
+ * and below it. Clarify and Shorten sit under the text; the rewrite controls
+ * and versions float in the rail at the top right.
  */
 .composer-column {
   flex: 1 0 auto;
@@ -222,7 +222,7 @@
   }
 }
 
-/* Controls float at the top right, like the Notes toolbar. */
+/* Rewrite controls and versions float at the top right, like the Notes toolbar. */
 .composer-rail {
   position: absolute;
   top: var(--space-3);
@@ -235,10 +235,43 @@
   max-width: 280px;
 }
 
-.composer-rail__row {
+/* Clarify and Shorten, centered under the text. */
+.composer-actions {
   display: flex;
-  align-items: center;
+  justify-content: center;
   gap: var(--space-1);
+  margin-top: var(--space-6);
+}
+
+/*
+ * Markdown, styled like the note editor but without size changes or hanging
+ * indents: every character keeps its width so the mirror lines up with the
+ * textarea.
+ */
+.composer-md-marker {
+  color: var(--fg-muted);
+  opacity: 0.5;
+}
+
+.composer-md-h,
+.composer-md-strong {
+  font-weight: 600;
+}
+
+.composer-md-h4,
+.composer-md-h5,
+.composer-md-h6 {
+  font-weight: 500;
+  color: var(--fg-muted);
+}
+
+.composer-md-em {
+  font-style: italic;
+}
+
+.composer-md-code,
+.composer-md-quote {
+  color: var(--fg-muted);
 }
 
 /* ---- rewrite previews --------------------------------------------------- */
