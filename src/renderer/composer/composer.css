@@ -21,8 +21,9 @@
 
 /*
  * Centered like a single-message dictation: equal flexible space above the text
- * and below it. Clarify, Shorten and Structure sit under the text, and a
- * rewrite's controls take their place; versions float at the top right.
+ * and below it. Clarify, Shorten and Structure are pinned to the bottom of
+ * the page like the dictation pills, and a rewrite's controls take their
+ * place; versions float at the top right.
  */
 .composer-column {
   flex: 1 0 auto;
@@ -219,12 +220,18 @@
   max-width: 280px;
 }
 
-/* Clarify, Shorten and Structure, centered under the text; a rewrite's controls replace them. */
+/*
+ * Clarify, Shorten and Structure, pinned to the bottom of the page like the
+ * dictation reply pills; a rewrite's controls replace them.
+ */
 .composer-actions {
+  flex-shrink: 0;
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
+  align-items: center;
   gap: var(--space-2);
-  margin-top: var(--space-6);
+  padding: var(--space-2) var(--space-2) var(--space-8);
   transition: opacity var(--motion-duration-fast);
 }
 
@@ -316,6 +323,14 @@
   display: inline-flex;
   align-items: center;
   height: 24px;
+}
+
+/* In the bottom strip, as tall as the pills beside it. */
+.composer-rewrite-bar .composer-stepper {
+  height: calc(var(--grid) * 8 - var(--space-1));
+}
+
+.composer-stepper {
   border: 1px solid var(--border-input);
   border-radius: var(--radius-control-sm);
   overflow: hidden;

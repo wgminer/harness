@@ -40,7 +40,7 @@ export function RewriteBar({
       ) : null}
       <button
         type="button"
-        className="btn btn-compact btn-ghost btn-icon"
+        className="btn btn-outline btn-compact btn-icon"
         onClick={onRegenerate}
         disabled={rewrite.loading}
         title="Another version"
@@ -50,7 +50,7 @@ export function RewriteBar({
       </button>
       <button
         type="button"
-        className="btn btn-compact btn-ghost btn-icon"
+        className="btn btn-outline btn-compact btn-icon"
         onClick={onRevert}
         title="Revert"
         aria-label="Revert"
