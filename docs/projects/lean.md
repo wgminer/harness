@@ -9,13 +9,13 @@ A **prompt** is the root: a piece of text that came in, dictated or typed. Every
 ```
          ┌─> Chat     (the prompt opens a conversation)
          ├─> Image    (the prompt generates an image)
-Prompt ──┼─> Compose  (the prompt is refined into a draft)
+Prompt ──┼─> Composer (the prompt is refined into a draft)
          └─> Note     (the prompt is copied into a note)
 ```
 
 - **Prompts come in by dictation or typing.** Fn dictation, Parakeet, Tidy, Clarify, paste, glossary and timing stay exactly as they work today. A **take** is still the recording itself, one Fn press through to its transcript; every take produces a prompt. A typed prompt has no take.
-- **Compose** refines a specific line of text into a draft. Getting from a prompt to Compose takes one step. Draws on `~/Projects/sentence`: one editable surface, alternatives tried in place, Clarity marks, Tighten.
-- **Notes** are for capturing and expanding, not refining. Separate from Compose for now. Later, notes may borrow parts of Compose.
+- **Composer** refines a specific line of text into a draft. Getting from a prompt to the Composer takes one step. Draws on `~/Projects/sentence`: one editable surface, alternatives tried in place, Clarity marks, Tighten.
+- **Notes** are for capturing and expanding, not refining. Separate from the Composer for now. Later, notes may borrow parts of it.
 - **Chat and images** stop being places you go first. They are things you do with a prompt.
 
 ## Decisions
@@ -25,18 +25,18 @@ Answered by Will on 2026-12-05.
 1. **The root is called a prompt.** "Take" stays as the internal term for the recording. Entry was tried and dropped. The code already uses "prompt" for model instructions (system prompt, `clarifyPrompt`, suggested prompts), so code for the new object needs a name that doesn't collide.
 2. **Prompts are visible.** They show up in a list you can browse and open into any destination.
 3. **Copy, with a link.** Sending a prompt somewhere, or a draft to a note, copies the text. The prompt stays as it was, and the copy remembers where it came from.
-4. **Compose keeps drafts**, like Sentence's pads.
+4. **The Composer keeps drafts**, like Sentence's pads.
 5. **One mixed list in the sidebar.** Prompts, drafts, notes and conversations sit in one list ordered by time, each marked by kind as today.
 6. **Images are generated from text.** An image is generated from a prompt or a draft.
 7. **Chat stays** as a surface for now, started from a prompt.
 8. **iOS is decided later.** Sync and the shared contracts stay untouched during the desktop rework.
 9. **Fn dictation that pastes into another app still creates a prompt.** Nothing about Fn dictation itself changes.
+10. **The refining tool is the Composer.** The two things that use the name today are renamed: the chat composer becomes the **chat input**, and the compose screen (the empty home, `ComposeHome.tsx`) becomes **New prompt**, since typing there creates a prompt. The composer rim becomes the **input rim**. Editor and Refine were considered.
 
 Add **prompt** to [the glossary](../glossary.md) when it ships, not before.
 
 ## Open questions
 
-- **The refining tool's name.** "Compose" is a working name; "Compose screen" already names the empty chat home (`ComposeHome.tsx`). Editor was considered and is too broad.
 - **Whether the tool's saved work needs its own name.** "Draft" is a placeholder from these notes, not a decision.
 - **Can a draft go to chat or an image too, or only a prompt?** Any text to any destination is simpler to explain; prompts only is simpler to build.
 
@@ -48,7 +48,7 @@ Non-test lines, CSS included, at `pre-lean`.
 |---|---|---|---|
 | Dictation | 1.4k | 6.0k | Keep as is |
 | Providers / LLM | - | 2.1k | Keep |
-| Notes and refine | 4.0k | 1.4k | Keep; refine moves toward Compose |
+| Notes and refine | 4.0k | 1.4k | Keep; refine moves toward the Composer |
 | Settings | 7.4k | 0.6k | Shrink to Voice, Models and keys, a little General |
 | Chat | 8.6k | 2.2k | Keep for now |
 | Memory (conversation store, titles, search, Claude import) | - | 3.1k | Keep with chat |
@@ -65,21 +65,21 @@ Patterns already explored. Each row says where it lives at `pre-lean` so nothing
 |---|---|---|
 | Dictation controls: mic, wave, timer, cancel, finish, one set everywhere | `recording/DictationControls.tsx`, `DictationWave.tsx` | Keep |
 | Floating pill when the take's surface is off screen | `recording/DictationPill.tsx` | Keep |
-| Take pinned to its landing, keeps running across views | `recording/dictationTake.ts` | Keep; a take now produces a prompt, which may open in Compose or a note |
-| Dictate over a selection to edit it | notes editor, commit `eb25460` | Keep; likely belongs in Compose |
-| Refine panel: alternatives and Tighten, compared across providers | `notes/NoteRefinePanel.tsx`, `useNoteRefine.ts`, `src-tauri/src/notes/refine.rs`, commit `e15ebae` | Move toward Compose |
+| Take pinned to its landing, keeps running across views | `recording/dictationTake.ts` | Keep; a take now produces a prompt, which may open in the Composer or a note |
+| Dictate over a selection to edit it | notes editor, commit `eb25460` | Keep; likely belongs in the Composer |
+| Refine panel: alternatives and Tighten, compared across providers | `notes/NoteRefinePanel.tsx`, `useNoteRefine.ts`, `src-tauri/src/notes/refine.rs`, commit `e15ebae` | Move toward the Composer |
 | Note right-click menu | `notes/NoteContextMenu.tsx` | |
 | Sticky note windows | `notes/stickyWindow.ts`, `stickyNote.css`, `src-tauri/src/notes/sticky.rs` | |
 | Note templates | `settings/NotesTemplatesTab.tsx`, `shared/writing.ts` | |
 | Note print | `shared/notePrint.ts`, `src-tauri/src/notes/print.rs` | |
 | Note width control | `notes/useNoteWidth.ts` | |
-| Composer rim | `chat/composerRim/` (with its jig) | |
+| Composer rim (becomes the input rim) | `chat/composerRim/` (with its jig) | Keep |
 | Typed placeholder | `chat/useTypedPlaceholder.ts` | |
-| Stream reveal hold and wait ticker | `chat/streamRevealHold.ts`, `streamWaitTicker.ts`, `streamEndScheduling.ts` | Candidate for Clarify streaming into Compose |
+| Stream reveal hold and wait ticker | `chat/streamRevealHold.ts`, `streamWaitTicker.ts`, `streamEndScheduling.ts` | Candidate for Clarify streaming into the Composer |
 | Chat scroll controller | `chat/scroll/` | |
 | Pasted text, note excerpt, document and attachment cards | `chat/PastedTextCard.tsx`, `NoteExcerptCard.tsx`, `DocumentCard.tsx`, `AttachmentCard.tsx` | |
 | Dictation suggested prompt chips | `chat/DictationSuggestedPromptChips.tsx` | |
-| Header quote on the empty compose screen | `chat/ComposeHome.tsx`, `shared/headerQuote.ts` | |
+| Header quote on the empty compose screen (becomes New prompt) | `chat/ComposeHome.tsx`, `shared/headerQuote.ts` | |
 | Time-of-day background | `shared/timeOfDayBackground.ts` | |
 | Animated sidebar and library arrivals | `sidebar/sidebar.css`, `sidebar/useLibraryArrivals.ts` | |
 | Search palette | `search/SearchPalette.tsx` | |
@@ -93,7 +93,8 @@ Patterns already explored. Each row says where it lives at `pre-lean` so nothing
 One slice and one commit each. Removals go first so the new surfaces are built on the lean base.
 
 1. Settle the open questions.
-2. Design Compose in `npm run dev:browser`, starting from Sentence and the refine panel.
-3. Remove what the decisions rule out (demo and debug surfaces, unused Settings), smallest first.
-4. Add prompts to the sidebar list, then build Compose as its own feature folder and make it a landing for dictation.
-5. Shrink Settings to what is left.
+2. Rename the chat composer to chat input, the compose screen to New prompt, and the composer rim to input rim, in code, iOS and the glossary. One slice, alone. Persisted setting keys such as `openToComposeOnLaunch` keep their stored names unless migrated.
+3. Design the Composer in `npm run dev:browser`, starting from Sentence and the refine panel.
+4. Remove what the decisions rule out (demo and debug surfaces, unused Settings), smallest first.
+5. Add prompts to the sidebar list, then build the Composer as its own feature folder and make it a landing for dictation.
+6. Shrink Settings to what is left.
