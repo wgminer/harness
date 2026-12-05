@@ -11,11 +11,13 @@ use crate::llm::{complete, Completion, ModelTier, Provider, ProviderKind, Task};
 const CONTEXT_CHARS: usize = 600;
 const MAX_ALTERNATIVES: usize = 8;
 
-const ALTERNATIVES_SYSTEM: &str = "You suggest replacements for a word or phrase in someone's writing. \
-Reply with JSON: {\"options\": [\"...\"]}, up to 8 replacements for the span marked with « », \
-ordered from closest in meaning to boldest. Each one must drop into the text in place of the span \
-and read correctly with the words around it. Keep the writer's voice and register. \
-Never repeat the original span. Give only the replacement text: no quotes, notes, or numbering.";
+const ALTERNATIVES_SYSTEM: &str = "You suggest other words for a word or short phrase in someone's writing. \
+The span is marked with « » inside its sentence. Reply with JSON: \
+{\"options\": [{\"word\": \"...\", \"sentence\": \"...\"}]}, up to 8 options ordered from closest in meaning to boldest. \
+`word` is the new word or phrase. `sentence` is the whole marked sentence rewritten so the new word reads naturally: \
+change whatever the word needs (prepositions, articles, verb forms, agreement, word order) and nothing else. \
+Keep the writer's voice, register, punctuation, and markdown. Never repeat the original word. \
+No quotes, « » marks, notes, or numbering.";
 
 const TIGHTEN_SYSTEM: &str = "You tighten a passage of someone's writing: fewer words, active voice, \
 strong verbs, plain words. Keep the meaning, every fact, and the writer's voice; add nothing. \
@@ -38,6 +40,12 @@ pub struct RefineInput {
     pub before_text: String,
     #[serde(default)]
     pub after_text: String,
+    /// The rest of the span's sentence before and after it, so each
+    /// alternative can come back with the sentence rewritten to fit.
+    #[serde(default)]
+    pub sentence_before: String,
+    #[serde(default)]
+    pub sentence_after: String,
     /// Tighten only: one version from every provider with a key, side by side.
     #[serde(default)]
     pub compare: bool,
@@ -50,6 +58,9 @@ pub struct RefineOption {
     /// The model that wrote it, when the panel shows versions side by side.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,
+    /// Alternatives only: the span's whole sentence rewritten around `text`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sentence: Option<String>,
 }
 
 fn tail(text: &str, max: usize) -> &str {
@@ -86,8 +97,13 @@ fn selected(input: &RefineInput) -> Result<&str, String> {
     Ok(text)
 }
 
+fn clean_option(s: &str) -> String {
+    s.trim().trim_matches(|c| c == '"' || c == '«' || c == '»').trim().to_string()
+}
+
 /// Options from the model's JSON reply: trimmed, deduped, without the original.
-pub(crate) fn parse_alternatives(raw: &str, original: &str) -> Vec<String> {
+/// Each is the new word and, when the model gave one, its rewritten sentence.
+pub(crate) fn parse_alternatives(raw: &str, original: &str) -> Vec<(String, Option<String>)> {
     let value: serde_json::Value = serde_json::from_str(raw).unwrap_or_default();
     let list = value
         .get("options")
@@ -98,10 +114,21 @@ pub(crate) fn parse_alternatives(raw: &str, original: &str) -> Vec<String> {
     let original = original.trim().to_lowercase();
     let mut seen = std::collections::HashSet::new();
     list.iter()
-        .filter_map(|v| v.as_str())
-        .map(|s| s.trim().trim_matches(|c| c == '"' || c == '«' || c == '»').trim().to_string())
-        .filter(|s| !s.is_empty() && s.to_lowercase() != original)
-        .filter(|s| seen.insert(s.to_lowercase()))
+        .filter_map(|v| match v {
+            serde_json::Value::String(word) => Some((clean_option(word), None)),
+            serde_json::Value::Object(o) => {
+                let word = clean_option(o.get("word")?.as_str()?);
+                let sentence = o
+                    .get("sentence")
+                    .and_then(|s| s.as_str())
+                    .map(|s| s.trim().replace(['«', '»'], ""))
+                    .filter(|s| !s.is_empty());
+                Some((word, sentence))
+            }
+            _ => None,
+        })
+        .filter(|(w, _)| !w.is_empty() && w.to_lowercase() != original)
+        .filter(|(w, _)| seen.insert(w.to_lowercase()))
         .take(MAX_ALTERNATIVES)
         .collect()
 }
@@ -109,7 +136,12 @@ pub(crate) fn parse_alternatives(raw: &str, original: &str) -> Vec<String> {
 pub async fn alternatives(input: &RefineInput) -> Result<Vec<RefineOption>, String> {
     let original = selected(input)?;
     let provider = Provider::for_task(Task::Writing).await?;
-    let user = format!("Text:\n{}", span_in_context(input));
+    let user = format!(
+        "Sentence:\n{}«{original}»{}\n\nText around it, for context only:\n{}",
+        input.sentence_before.trim_start(),
+        input.sentence_after.trim_end(),
+        span_in_context(input)
+    );
     let raw = complete(
         &provider,
         Completion {
@@ -130,7 +162,7 @@ pub async fn alternatives(input: &RefineInput) -> Result<Vec<RefineOption>, Stri
     }
     Ok(options
         .into_iter()
-        .map(|text| RefineOption { text, label: None })
+        .map(|(text, sentence)| RefineOption { text, label: None, sentence })
         .collect())
 }
 
@@ -171,7 +203,7 @@ pub async fn tighten(input: &RefineInput) -> Result<Vec<RefineOption>, String> {
     }
     let provider = Provider::for_task(Task::Writing).await?;
     let text = tighten_with(&provider, input).await?;
-    Ok(vec![RefineOption { text, label: None }])
+    Ok(vec![RefineOption { text, label: None, sentence: None }])
 }
 
 /// The passage organized into markdown: bullets, numbered steps, short paragraphs.
@@ -183,7 +215,7 @@ pub async fn structure(input: &RefineInput) -> Result<Vec<RefineOption>, String>
         span_in_context(input)
     );
     let text = rewrite(&provider, STRUCTURE_SYSTEM, &user, passage).await?;
-    Ok(vec![RefineOption { text, label: None }])
+    Ok(vec![RefineOption { text, label: None, sentence: None }])
 }
 
 /// What a compared version is labeled with: the provider, and the model where
@@ -228,6 +260,7 @@ async fn tighten_compare(input: &RefineInput) -> Result<Vec<RefineOption>, Strin
             Ok(text) => options.push(RefineOption {
                 text,
                 label: Some(version_label(provider)),
+                sentence: None,
             }),
             Err(err) => {
                 first_error.get_or_insert(format!("{}: {err}", provider.kind.label()));
@@ -247,7 +280,17 @@ mod tests {
     #[test]
     fn alternatives_drop_the_original_duplicates_and_quotes() {
         let raw = r#"{"options": ["\"swift\"", "quick", "Fast", "rapid", "", "Rapid", "brisk"]}"#;
-        assert_eq!(parse_alternatives(raw, "fast"), vec!["swift", "quick", "rapid", "brisk"]);
+        let words: Vec<String> = parse_alternatives(raw, "fast").into_iter().map(|(w, _)| w).collect();
+        assert_eq!(words, vec!["swift", "quick", "rapid", "brisk"]);
+    }
+
+    #[test]
+    fn alternatives_keep_the_rewritten_sentence() {
+        let raw = r#"{"options": [{"word": "push", "sentence": "We should push «the review» back."}, {"word": "move"}]}"#;
+        assert_eq!(
+            parse_alternatives(raw, "move"),
+            vec![("push".to_string(), Some("We should push the review back.".to_string()))]
+        );
     }
 
     #[test]
@@ -263,6 +306,8 @@ mod tests {
             selected_text: "mid".into(),
             before_text: "é".repeat(700),
             after_text: "ü".repeat(700),
+            sentence_before: String::new(),
+            sentence_after: String::new(),
             compare: false,
         };
         let shown = span_in_context(&input);

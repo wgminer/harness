@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { spanForSelection, stepPreview, wordRangeAt } from "./composerText";
+import { sentenceRangeAt, spanForSelection, stepPreview, wordRangeAt, wordRangeIn } from "./composerText";
 
 describe("wordRangeAt", () => {
   const doc = "We can't ship it -- not yet.";
@@ -50,5 +50,40 @@ describe("stepPreview", () => {
 
   it("loops up from the original to the last option", () => {
     expect(stepPreview(-1, -1, 3)).toBe(2);
+  });
+});
+
+describe("spanForSelection word limits", () => {
+  const doc = "We should move the review to Thursday.";
+
+  it("widens a partial selection to whole words", () => {
+    expect(spanForSelection(doc, 11, 13)?.text).toBe("move");
+  });
+
+  it("refuses selections longer than a short phrase", () => {
+    expect(spanForSelection(doc, 0, doc.length)).toBeNull();
+    expect(spanForSelection(doc, 10, 24)?.text).toBe("move the review");
+  });
+});
+
+describe("sentenceRangeAt", () => {
+  it("finds the sentence around a word, with its closing mark", () => {
+    const doc = "First one. We should move it! Last";
+    const at = doc.indexOf("move");
+    const range = sentenceRangeAt(doc, at, at + 4);
+    expect(doc.slice(range.start, range.end)).toBe("We should move it!");
+  });
+
+  it("stops at line breaks", () => {
+    const doc = "- move it\n- next";
+    const range = sentenceRangeAt(doc, 2, 6);
+    expect(doc.slice(range.start, range.end)).toBe("- move it");
+  });
+});
+
+describe("wordRangeIn", () => {
+  it("finds the new word ignoring case", () => {
+    expect(wordRangeIn("Push the review back.", "push")).toEqual({ start: 0, end: 4 });
+    expect(wordRangeIn("Reworded entirely.", "push")).toBeNull();
   });
 });

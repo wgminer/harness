@@ -21,7 +21,7 @@
 
 /*
  * Centered like a single-message dictation: equal flexible space above the text
- * and below it. Clarify and Shorten sit under the text; the rewrite controls
+ * and below it. Clarify, Shorten and Structure sit under the text; the rewrite controls
  * and versions float in the rail at the top right.
  */
 .composer-column {
@@ -132,12 +132,18 @@
   color: var(--accent-readable);
 }
 
-/* The wheel: one option per line in the text's own type. The active row sits on the word, where the text shows it. */
+/*
+ * The options: a plain list under the sentence, in the text's own type, over
+ * the dimmed text below it. The one being tried is marked here and shown,
+ * with its rewritten sentence, in the text.
+ */
 .composer-wheel {
   position: absolute;
+  left: 0;
+  right: 0;
   z-index: 2;
-  max-width: calc(100% + var(--space-5));
-  transition: transform var(--motion-duration-fast) var(--motion-ease-out);
+  padding-top: var(--space-2);
+  background: var(--bg);
   animation: composer-wheel-in var(--motion-duration-fast) var(--motion-ease-out);
 }
 
@@ -156,7 +162,6 @@
 .composer-wheel__row {
   color: var(--fg-muted);
   cursor: pointer;
-  white-space: nowrap;
   transition: color var(--motion-duration-fast);
 }
 
@@ -165,38 +170,7 @@
 }
 
 .composer-wheel__row.is-here {
-  visibility: hidden;
-}
-
-/*
- * A span that wraps: the options open under its last line as a plain list.
- * The original is already in the text above, and the option being tried is
- * shown in the text, so it is marked here rather than hidden.
- */
-.composer-wheel--below {
-  left: 0;
-  right: 0;
-  max-width: none;
-  padding-top: var(--space-2);
-  background: var(--bg);
-}
-
-.composer-wheel--below .composer-wheel__row {
-  white-space: normal;
-}
-
-.composer-wheel--below .composer-wheel__row--original {
-  display: none;
-}
-
-.composer-wheel--below .composer-wheel__row.is-here {
-  visibility: visible;
   color: var(--accent-readable);
-}
-
-.composer-wheel__row--original {
-  color: var(--fg-faint);
-  cursor: default;
 }
 
 .composer-wheel__row--skeleton {
@@ -227,31 +201,9 @@
   max-width: 22rem;
 }
 
-.composer-flap {
-  white-space: nowrap;
-}
-
-.composer-flap__cell {
-  position: relative;
-  display: inline-block;
-}
-
-.composer-flap__hold {
-  visibility: hidden;
-}
-
-.composer-flap__face {
-  position: absolute;
-  inset: 0;
-  text-align: center;
-  animation: composer-flip 90ms var(--motion-ease-out);
-}
-
-@keyframes composer-flip {
-  from {
-    transform: rotateX(70deg);
-    opacity: 0.4;
-  }
+/* A tried option's rewritten sentence fades in, so each try reads as a change. */
+.composer-tried {
+  animation: composer-version-in var(--motion-duration-fast) var(--motion-ease-out);
 }
 
 /* Rewrite controls and versions float at the top right, like the Notes toolbar. */
@@ -440,7 +392,7 @@
 @media (prefers-reduced-motion: reduce) {
   .composer-wheel,
   .composer-run,
-  .composer-flap__face,
+  .composer-tried,
   .composer-inplace,
   .composer-surface--waiting .composer-mirror {
     transition: none;

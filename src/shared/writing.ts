@@ -38,6 +38,9 @@ export interface NoteRefineInput {
   selectedText: string;
   beforeText: string;
   afterText: string;
+  /** Alternatives: the rest of the span's sentence, before and after it. */
+  sentenceBefore?: string;
+  sentenceAfter?: string;
   /** Tighten only: one version from every provider with a key, labeled. */
   compare?: boolean;
 }
@@ -47,6 +50,8 @@ export interface NoteRefineOption {
   text: string;
   /** The model that wrote it, when versions are compared side by side. */
   label?: string;
+  /** Alternatives: the span's whole sentence rewritten around `text`. */
+  sentence?: string;
 }
 
 export interface NoteTemplateConfig {

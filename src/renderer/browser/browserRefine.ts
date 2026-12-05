@@ -1,11 +1,16 @@
-import type { NoteRefineOption } from "../../shared/writing";
+import type { NoteRefineInput, NoteRefineOption } from "../../shared/writing";
 
-/** Stand-in alternatives for the browser shell, so the panel can be laid out without a model. */
-export function demoAlternatives(selected: string): NoteRefineOption[] {
-  const word = selected.trim();
+/**
+ * Stand-in alternatives for the browser shell, so the list can be laid out
+ * without a model. Each comes with its sentence, the word swapped in.
+ */
+export function demoAlternatives(input: NoteRefineInput): NoteRefineOption[] {
+  const word = input.selectedText.trim();
+  const before = input.sentenceBefore ?? "";
+  const after = input.sentenceAfter ?? "";
   return ["plainly", "simply", "quickly", "at once", "without fuss", "outright"]
     .filter((option) => option !== word.toLowerCase())
-    .map((text) => ({ text }));
+    .map((text) => ({ text, sentence: `${before}${text}${after}` }));
 }
 
 /** Stand-in Tighten: drops common filler so the before/after counts move. */

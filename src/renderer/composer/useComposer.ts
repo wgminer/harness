@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { NoteRefineOption } from "../../shared/writing";
-import { spanForSelection, stepPreview, type RefineRange } from "./composerText";
+import { sentenceRangeAt, spanForSelection, stepPreview, type RefineRange } from "./composerText";
 import { useComposerRewrite } from "./useComposerRewrite";
 
 const STORAGE_KEY = "harness.composer.dev.v1";
@@ -26,6 +26,12 @@ export function loadIntoComposer(text: string): void {
   }
 }
 
+/** The words open in the options list, and the sentence an option rewrites. */
+export interface ComposerSpan extends RefineRange {
+  sentenceStart: number;
+  sentenceEnd: number;
+}
+
 export type ComposerStatus = "idle" | "loading" | "error";
 
 /**
@@ -38,7 +44,7 @@ export function useComposer() {
   const notesApi = window.harness.notes;
   const areaRef = useRef<HTMLTextAreaElement | null>(null);
   const [text, setText] = useState(loadText);
-  const [span, setSpan] = useState<RefineRange | null>(null);
+  const [span, setSpan] = useState<ComposerSpan | null>(null);
   const [options, setOptions] = useState<NoteRefineOption[]>([]);
   const [status, setStatus] = useState<ComposerStatus>("idle");
   const [error, setError] = useState<string | null>(null);
@@ -67,7 +73,8 @@ export function useComposer() {
   const open = useCallback(
     async (range: RefineRange) => {
       const key = `${text.slice(0, range.start)}\u0000${range.text}\u0000${text.slice(range.end)}`;
-      setSpan(range);
+      const sentence = sentenceRangeAt(text, range.start, range.end);
+      setSpan({ ...range, sentenceStart: sentence.start, sentenceEnd: sentence.end });
       setPreview(-1);
       setError(null);
       const cached = cache.current.get(key);
@@ -84,6 +91,8 @@ export function useComposer() {
           selectedText: range.text,
           beforeText: text.slice(0, range.start),
           afterText: text.slice(range.end),
+          sentenceBefore: text.slice(sentence.start, range.start),
+          sentenceAfter: text.slice(range.end, sentence.end),
         });
         if (id !== requestId.current) return;
         const usable = result.filter((o) => o.text.trim() !== range.text.trim());
@@ -139,9 +148,13 @@ export function useComposer() {
       const option = options[index];
       close();
       if (!option) return;
-      const next = text.slice(0, span.start) + option.text + text.slice(span.end);
+      // An option rewrites the whole sentence around the new word, when the model gave one.
+      const [start, end, replacement] = option.sentence
+        ? [span.sentenceStart, span.sentenceEnd, option.sentence]
+        : [span.start, span.end, option.text];
+      const next = text.slice(0, start) + replacement + text.slice(end);
       recordVersion(text, next, `${span.text} \u2192 ${option.text}`);
-      replaceRange(span.start, span.end, option.text);
+      replaceRange(start, end, replacement);
     },
     [close, options, recordVersion, replaceRange, span, text],
   );

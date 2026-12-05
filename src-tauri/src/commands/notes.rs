@@ -103,7 +103,7 @@ pub async fn notes_clarify(input: Value) -> Result<Value, String> {
     let input = refine_input(input)?;
     let settings = crate::settings::read_settings_snapshot().await;
     let text = crate::recording::clarify::clarify_text(&settings, input.selected_text.trim()).await?;
-    serde_json::to_value(vec![refine::RefineOption { text, label: None }]).map_err(map_err)
+    serde_json::to_value(vec![refine::RefineOption { text, label: None, sentence: None }]).map_err(map_err)
 }
 
 #[command(rename_all = "camelCase")]

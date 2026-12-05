@@ -1,26 +1,24 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { getListContinuationPrefixForLine } from "../../shared/writing";
 import { markdownMarks, renderMarked } from "./composerMarkdown";
+import { wordRangeIn } from "./composerText";
 import { RewriteBar, shownCandidate, VersionStrip } from "./ComposerRewrite";
-import { Flap } from "./Flap";
 import { useComposer } from "./useComposer";
 import type { RewriteKind } from "./useComposerRewrite";
 import "./composer.css";
 
+/** Where the options list opens: under the last line of the sentence. */
 interface WheelPos {
-  left: number;
   top: number;
-  line: number;
-  /** The span wraps onto more than one line, so the options open under it instead of over it. */
-  below: boolean;
 }
 
 /**
  * The Composer: one surface for refining a short piece of text. The mirror
  * draws the text; a transparent textarea on top takes typing, caret and
- * selection. Select a word or phrase (or press Esc on one) and a wheel of
- * alternatives opens on it, set in the same type; up and down try each one in
- * place, Enter keeps it, Esc puts the words back. Clarify (⌥C), Shorten (⌥T)
+ * selection. Select a word or a short phrase (or press Esc on one) and a list
+ * of other words opens under its sentence. Each comes with the sentence
+ * rewritten to fit it; up and down try each one in place, Enter keeps it, Esc
+ * puts the words back. Clarify (⌥C), Shorten (⌥T)
  * and Structure rewrite the whole text in place, as a preview; hold ⌥ to see
  * the original. ⌥[ and ⌥] roll through saved versions.
  */
@@ -42,25 +40,18 @@ export function ComposerView() {
     }
     const place = () => {
       const surface = surfaceRef.current;
-      const sel = surface?.querySelector(".composer-selspan");
-      const rects = sel ? [...sel.getClientRects()] : [];
-      const first = rects[0];
+      const sentence = surface?.querySelector(".composer-sentence");
+      const rects = sentence ? [...sentence.getClientRects()] : [];
       const last = rects[rects.length - 1];
-      if (!surface || !first || !last) return;
+      if (!surface || !last) return;
       const box = surface.getBoundingClientRect();
-      const line = parseFloat(getComputedStyle(surface).lineHeight) || first.height;
-      const below = last.top - first.top > line / 2;
-      setWheelPos(
-        below
-          ? { left: 0, top: last.top + last.height / 2 + line / 2 - box.top, line, below }
-          : { left: first.left - box.left, top: first.top + first.height / 2 - line / 2 - box.top, line, below },
-      );
+      setWheelPos({ top: last.bottom - box.top });
     };
     place();
     window.addEventListener("resize", place);
     return () => window.removeEventListener("resize", place);
-    // Place once per span, so trying a longer option doesn't drag the wheel.
-  }, [c.span]);
+    // A tried option can change the sentence's length, so place again when it changes.
+  }, [c.span, c.preview, c.options]);
 
   useEffect(() => {
     if (!c.rewrite) {
@@ -179,7 +170,6 @@ export function ComposerView() {
   };
 
   const marks = useMemo(() => markdownMarks(c.text), [c.text]);
-  const active = c.preview + 1;
 
   let mirror;
   if (previewInText && c.rewrite && candidate != null) {
@@ -192,13 +182,11 @@ export function ComposerView() {
   } else {
     mirror = (
       <>
-        <span className="composer-run">{renderMarked(c.text, marks, 0, c.span ? c.span.start : c.text.length)}</span>
-        {c.span ? (
-          <span className={["composer-selspan", tried ? "composer-selspan--tried" : ""].filter(Boolean).join(" ")}>
-            {tried ? <Flap text={tried.text} /> : renderMarked(c.text, marks, c.span.start, c.span.end)}
-          </span>
-        ) : null}
-        {c.span ? <span className="composer-run">{renderMarked(c.text, marks, c.span.end)}</span> : null}
+        <span className="composer-run">
+          {renderMarked(c.text, marks, 0, c.span ? c.span.sentenceStart : c.text.length)}
+        </span>
+        {c.span ? <span className="composer-sentence">{sentenceMirror(c.text, marks, c.span, tried)}</span> : null}
+        {c.span ? <span className="composer-run">{renderMarked(c.text, marks, c.span.sentenceEnd)}</span> : null}
       </>
     );
   }
@@ -237,29 +225,16 @@ export function ComposerView() {
               />
               {c.span ? (
                 <div
-                  className={["composer-wheel", wheelPos?.below ? "composer-wheel--below" : ""].filter(Boolean).join(" ")}
+                  className="composer-wheel"
                   aria-label="Options"
-                  style={
-                    !wheelPos
-                      ? { visibility: "hidden" }
-                      : wheelPos.below
-                        ? { left: wheelPos.left, top: wheelPos.top }
-                        : { left: wheelPos.left, top: wheelPos.top, transform: `translateY(${-active * wheelPos.line}px)` }
-                  }
+                  style={wheelPos ? { top: wheelPos.top } : { visibility: "hidden" }}
                   onMouseDown={(e) => e.preventDefault()}
                 >
                   <ol className="composer-wheel__rows">
-                    <li
-                      className={["composer-wheel__row", "composer-wheel__row--original", active === 0 ? "is-here" : ""].join(
-                        " ",
-                      )}
-                    >
-                      {c.span.text}
-                    </li>
                     {c.options.map((option, i) => (
                       <li
                         key={`${option.text}-${i}`}
-                        className={["composer-wheel__row", active === i + 1 ? "is-here" : ""].join(" ")}
+                        className={["composer-wheel__row", c.preview === i ? "is-here" : ""].join(" ")}
                         onMouseDown={(e) => {
                           e.preventDefault();
                           c.commit(i);
@@ -335,5 +310,38 @@ export function ComposerView() {
         <VersionStrip versions={c.versions} versionAt={c.versionAt} onGo={c.goToVersion} />
       </aside>
     </div>
+  );
+}
+
+/**
+ * The open span's sentence: as written with the words marked, or, while an
+ * option is tried, the sentence the model rewrote around it with the new word
+ * marked.
+ */
+function sentenceMirror(
+  text: string,
+  marks: ReturnType<typeof markdownMarks>,
+  span: { start: number; end: number; sentenceStart: number; sentenceEnd: number },
+  tried: { text: string; sentence?: string } | null,
+) {
+  if (!tried) {
+    return (
+      <>
+        {renderMarked(text, marks, span.sentenceStart, span.start)}
+        <span className="composer-selspan">{renderMarked(text, marks, span.start, span.end)}</span>
+        {renderMarked(text, marks, span.end, span.sentenceEnd)}
+      </>
+    );
+  }
+  const sentence =
+    tried.sentence ?? text.slice(span.sentenceStart, span.start) + tried.text + text.slice(span.end, span.sentenceEnd);
+  const word = wordRangeIn(sentence, tried.text);
+  if (!word) return <span className="composer-tried">{sentence}</span>;
+  return (
+    <span key={sentence} className="composer-tried">
+      {sentence.slice(0, word.start)}
+      <span className="composer-selspan composer-selspan--tried">{sentence.slice(word.start, word.end)}</span>
+      {sentence.slice(word.end)}
+    </span>
   );
 }

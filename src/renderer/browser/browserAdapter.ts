@@ -283,7 +283,7 @@ export function createBrowserAdapter(): HarnessAPI {
       delete: async (id) => store.deleteNote(id),
       showInFolder: async () => {},
       // Canned results so the Composer can be designed without a model.
-      alternatives: async ({ selectedText }) => demoAlternatives(selectedText),
+      alternatives: async (input) => demoAlternatives(input),
       tighten: async ({ selectedText, compare }) =>
         compare
           ? [
