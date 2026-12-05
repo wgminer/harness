@@ -244,7 +244,7 @@
   --input-height: calc(var(--grid) * 9);
   --shell-bar-height: calc(var(--grid) * 13);
   --titlebar-height: 40px;
-  --titlebar-traffic-light-y: 21px;
+  --titlebar-traffic-light-y: 18px;
   --titlebar-traffic-light-size: 12px;
   --titlebar-toggle-size: 16px;
   --titlebar-toggle-gap: 16px;
