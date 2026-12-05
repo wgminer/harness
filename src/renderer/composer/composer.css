@@ -367,45 +367,6 @@
   cursor: default;
 }
 
-/* Saved versions: a row of ticks, the current one filled. */
-.composer-versions {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.composer-versions__ticks {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-}
-
-.composer-versions__tick {
-  width: 6px;
-  height: 6px;
-  padding: 0;
-  border: 1px solid var(--fg-faint);
-  border-radius: 50%;
-  background: transparent;
-  cursor: pointer;
-}
-
-.composer-versions__tick.is-current {
-  background: var(--fg);
-  border-color: var(--fg);
-}
-
-.composer-versions__label {
-  margin-left: var(--space-1);
-  max-width: 14em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--font-size-caption);
-  color: var(--fg-muted);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .composer-wheel,
   .composer-run,

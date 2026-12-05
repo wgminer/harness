@@ -65,7 +65,7 @@ export function RewriteBar({
   );
 }
 
-/** Saved versions as a row of ticks; click one, or ⌥[ and ⌥], to roll the text to it. */
+/** Saved versions as a stepper, ‹ 2/3 ›; ⌥[ and ⌥] step too. */
 export function VersionStrip({
   versions,
   versionAt,
@@ -78,7 +78,7 @@ export function VersionStrip({
   if (versions.length < 2) return null;
   const current = versions[versionAt];
   return (
-    <div className="composer-versions" aria-label="Versions">
+    <span className="composer-stepper" aria-label="Versions">
       <button
         type="button"
         className="composer-stepper__btn"
@@ -89,17 +89,8 @@ export function VersionStrip({
       >
         ‹
       </button>
-      <span className="composer-versions__ticks">
-        {versions.map((v, i) => (
-          <button
-            key={i}
-            type="button"
-            className={`composer-versions__tick${i === versionAt ? " is-current" : ""}`}
-            onClick={() => onGo(i)}
-            title={`${i + 1}. ${v.label}`}
-            aria-label={`Version ${i + 1}: ${v.label}`}
-          />
-        ))}
+      <span className="composer-stepper__value" title={current?.label}>
+        {versionAt + 1}/{versions.length}
       </span>
       <button
         type="button"
@@ -111,7 +102,6 @@ export function VersionStrip({
       >
         ›
       </button>
-      <span className="composer-versions__label">{current?.label}</span>
-    </div>
+    </span>
   );
 }
