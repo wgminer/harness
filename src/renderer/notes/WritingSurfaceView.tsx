@@ -117,6 +117,7 @@ export function NotesView({
   const editorWrapRef = useRef<HTMLDivElement | null>(null);
   const editorRef = useRef<NotesCodeEditorHandle | null>(null);
   const refine = useNoteRefine(editorRef);
+  const voiceEditSelection = refine.voiceEdit;
   const pendingEditorFocusRef = useRef(false);
   const pendingEditorCaretRef = useRef<number | null>(null);
   const setVoiceErrorRef = useRef<(message: string | null) => void>(() => {});
@@ -128,11 +129,13 @@ export function NotesView({
     (text: string, _result?: VoiceTranscriptResult): boolean => {
       const editor = editorRef.current;
       if (!editor || selectedNoteId == null) return false;
+      // Spoken over a selection: replace it or follow the instruction, as a proposal.
+      if (voiceEditSelection(text)) return true;
       const applied = insertNoteDictation(editor, text);
       if (!applied) return false;
       return true;
     },
-    [selectedNoteId],
+    [selectedNoteId, voiceEditSelection],
   );
 
   useEffect(() => {

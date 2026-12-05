@@ -21,9 +21,9 @@ export interface RefinePosition {
   width: number;
 }
 
-/** Modes whose result is a list to pick from, rather than one editable proposal. */
+/** Modes whose result is a list to pick from with the keyboard, rather than one editable proposal. */
 export function isListMode(mode: RefineMode): boolean {
-  return mode === "alternatives" || mode === "tighten";
+  return mode === "alternatives" || mode === "tighten" || mode === "voice";
 }
 
 const PANEL_W_PX = 320;
@@ -220,6 +220,30 @@ export function useNoteRefine(editorRef: RefObject<NotesCodeEditorHandle | null>
     [editorRef, fetchOptions, placeAt],
   );
 
+  /**
+   * Dictation that lands while text is selected (or the panel is open on a span)
+   * becomes a voice edit of that span. False when there's no span, so the caller
+   * inserts the text at the caret as usual.
+   */
+  const voiceEdit = useCallback(
+    (spoken: string): boolean => {
+      const text = spoken.trim();
+      const view = editorRef.current?.getView();
+      if (!text || !view) return false;
+      let range = expandedRef.current ? targetRef.current : null;
+      if (!range) {
+        const { from, to } = view.state.selection.main;
+        const start = Math.min(from, to);
+        const end = Math.max(from, to);
+        const selected = view.state.sliceDoc(start, end);
+        if (start === end || !selected.trim()) return false;
+        range = { start, end, text: selected };
+      }
+      return open("voice", { range, spoken: text });
+    },
+    [editorRef, open],
+  );
+
   const regenerate = useCallback(() => {
     const range = targetRef.current;
     if (!range) return;
@@ -318,6 +342,7 @@ export function useNoteRefine(editorRef: RefObject<NotesCodeEditorHandle | null>
     promptRef,
     listRef,
     open,
+    voiceEdit,
     close,
     dismiss,
     regenerate,

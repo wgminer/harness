@@ -629,7 +629,8 @@
 }
 
 .refine-panel--alternatives .notes-aside-panel__body,
-.refine-panel--tighten .notes-aside-panel__body {
+.refine-panel--tighten .notes-aside-panel__body,
+.refine-panel--voice .notes-aside-panel__body {
   padding: var(--space-1);
 }
 
@@ -673,6 +674,7 @@
 
 .refine-panel__spoken {
   margin: 0;
+  padding: var(--space-1) var(--space-2) 0;
   font-size: var(--font-size-caption);
   color: var(--fg-muted);
   overflow-wrap: anywhere;
