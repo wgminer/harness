@@ -5,7 +5,6 @@ import type { PastedTextBlock } from "./pastedText";
 import { ChatMessageList } from "./ChatMessageList";
 import {
   type Message,
-  type ToolCallDisplay,
   type VoiceState,
   type LiveNoteStream,
 } from "./chatHelpers";
@@ -25,7 +24,6 @@ interface ChatSurfaceProps {
   sending: boolean;
   polishHintAfterDictation: boolean;
   llmActionsEnabled?: boolean;
-  onToolConfirm: (tc: ToolCallDisplay, action: "proceed" | "cancel") => void;
   onPolish: () => void;
   /** Reply-strip controls while awaiting a reply (suggested prompts or mode picker). */
   replyModeControl?: ReactNode;
@@ -77,7 +75,6 @@ export function ChatSurface({
   sending,
   polishHintAfterDictation,
   llmActionsEnabled = true,
-  onToolConfirm,
   onPolish,
   replyModeControl,
   liveNoteStream,
@@ -166,7 +163,6 @@ export function ChatSurface({
             sending={sending}
             polishHintAfterDictation={polishHintAfterDictation}
             llmActionsEnabled={llmActionsEnabled}
-            onToolConfirm={onToolConfirm}
             onPolish={onPolish}
             replyModeControl={replyModeControl}
             liveNoteStream={liveNoteStream}

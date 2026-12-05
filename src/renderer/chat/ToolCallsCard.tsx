@@ -3,7 +3,6 @@ import { ChevronDown, ChevronUp, Image as ImageIcon, MessageCircle, Mic, StickyN
 import {
   type ToolCallDisplay,
   TOOL_CALLS_COMPRESS_THRESHOLD,
-  isToolCallPending,
   memorySearchHitsFromToolCall,
   noteIdFromCreateToolCall,
   summarizeToolCalls,
@@ -12,23 +11,13 @@ import {
   type MemorySearchHit,
 } from "./chatHelpers";
 
-/** Soft cap for approval previews — overflow is clipped, not scrolled. */
-const PREVIEW_MAX_LINES = 24;
-
 interface ToolCallsCardProps {
   toolCalls: ToolCallDisplay[];
   expanded: boolean;
   onToggleExpanded: () => void;
-  onToolConfirm: (tc: ToolCallDisplay, action: "proceed" | "cancel") => void;
   onOpenNote?: (noteId: string) => void;
   onOpenConversation?: (conversationId: string) => void;
   onOpenImage?: (imageId: string) => void;
-}
-
-function isAwaitingToolConfirmation(call: ToolCallDisplay): boolean {
-  if (!isToolCallPending(call)) return false;
-  const payload = call.payload as { resolving?: boolean } | undefined;
-  return payload?.resolving !== true;
 }
 
 function ToolCardSummaryRow({
@@ -148,65 +137,18 @@ function MemorySearchHitsList({
   );
 }
 
-function diffLineClass(line: string): string {
-  if (line.startsWith("+++") || line.startsWith("---") || line.startsWith("@@")) {
-    return "tool-card-preview__line tool-card-preview__line--meta";
-  }
-  if (line.startsWith("+")) {
-    return "tool-card-preview__line tool-card-preview__line--add";
-  }
-  if (line.startsWith("-")) {
-    return "tool-card-preview__line tool-card-preview__line--del";
-  }
-  return "tool-card-preview__line";
-}
-
-function ToolPreview({
-  preview,
-  kind,
-}: {
-  preview: string;
-  kind?: string;
-}) {
-  const rawLines = preview.replace(/\n$/, "").split("\n");
-  const truncated = rawLines.length > PREVIEW_MAX_LINES;
-  const lines = truncated ? rawLines.slice(0, PREVIEW_MAX_LINES) : rawLines;
-  const asDiff = kind === "diff" || lines.some((l) => l.startsWith("+++ ") || l.startsWith("--- "));
-
-  return (
-    <div className={`tool-card-preview${truncated ? " tool-card-preview--truncated" : ""}`}>
-      <pre className="tool-card-preview__code" aria-label={asDiff ? "Diff preview" : "Preview"}>
-        {asDiff
-          ? lines.map((line, i) => (
-              <span key={i} className={diffLineClass(line)}>
-                {line || " "}
-              </span>
-            ))
-          : lines.join("\n")}
-      </pre>
-      {truncated ? <div className="tool-card-preview__fade" aria-hidden /> : null}
-    </div>
-  );
-}
-
 function ToolCallRow({
   call,
-  onToolConfirm,
   onOpenNote,
   onOpenConversation,
   onOpenImage,
 }: {
   call: ToolCallDisplay;
-  onToolConfirm: (tc: ToolCallDisplay, action: "proceed" | "cancel") => void;
   onOpenNote?: (noteId: string) => void;
   onOpenConversation?: (conversationId: string) => void;
   onOpenImage?: (imageId: string) => void;
 }) {
-  const isPending = isToolCallPending(call);
-  const isResolving =
-    isPending &&
-    !!(call.payload as { resolving?: boolean } | undefined)?.resolving;
-  const noteId = !isPending ? noteIdFromCreateToolCall(call) : null;
+  const noteId = noteIdFromCreateToolCall(call);
   const canOpenNote = !!noteId && !!onOpenNote;
   const searchHits =
     call.toolName === "memory_search_conversations" ? memorySearchHitsFromToolCall(call) : [];
@@ -229,18 +171,9 @@ function ToolCallRow({
   }
 
   const label = toolCallLabel(call);
-  const pendingPayload = isPending
-    ? (call.payload as { preview?: string; path?: string; previewKind?: string } | undefined)
-    : undefined;
-  const preview =
-    typeof pendingPayload?.preview === "string" ? pendingPayload.preview : null;
 
   return (
-    <div
-      className={`tool-card-row${preview ? " tool-card-row--preview" : ""}${
-        isPending ? " tool-card-row--pending" : ""
-      }`}
-    >
+    <div className="tool-card-row">
       <div className="tool-card-heading">
         <span className="tool-card-icon">{toolIcon()}</span>
         {canOpenNote ? (
@@ -253,33 +186,9 @@ function ToolCallRow({
             {label}
           </button>
         ) : (
-          <span className="tool-card-label">
-            {label}
-            {pendingPayload?.path ? ` · ${pendingPayload.path}` : ""}
-          </span>
+          <span className="tool-card-label">{label}</span>
         )}
       </div>
-      {preview ? <ToolPreview preview={preview} kind={pendingPayload?.previewKind} /> : null}
-      {isPending && (
-        <span className="tool-card-actions">
-          <button
-            type="button"
-            className="btn btn-sm btn-primary"
-            onClick={() => onToolConfirm(call, "proceed")}
-            disabled={isResolving}
-          >
-            {isResolving ? "Working…" : "Proceed"}
-          </button>
-          <button
-            type="button"
-            className="btn btn-sm"
-            onClick={() => onToolConfirm(call, "cancel")}
-            disabled={isResolving}
-          >
-            Cancel
-          </button>
-        </span>
-      )}
     </div>
   );
 }
@@ -288,15 +197,12 @@ export function ToolCallsCard({
   toolCalls,
   expanded,
   onToggleExpanded,
-  onToolConfirm,
   onOpenNote,
   onOpenConversation,
   onOpenImage,
 }: ToolCallsCardProps) {
-  const hasPending = toolCalls.some(isToolCallPending);
-  const awaitingApproval = toolCalls.some(isAwaitingToolConfirmation);
   const canCompress = toolCalls.length >= TOOL_CALLS_COMPRESS_THRESHOLD;
-  const compressed = canCompress && !expanded && !hasPending;
+  const compressed = canCompress && !expanded;
   const hasSearchHits = toolCalls.some(
     (call) =>
       call.toolName === "memory_search_conversations" &&
@@ -322,7 +228,7 @@ export function ToolCallsCard({
     <div
       className={`tool-card${canCompress ? " tool-card--expandable" : ""}${
         hasSearchHits ? " tool-card--search" : ""
-      }${awaitingApproval ? " tool-card--approval" : ""}`}
+      }`}
     >
       {canCompress && (
         <ToolCardSummaryRow
@@ -337,7 +243,6 @@ export function ToolCallsCard({
         <ToolCallRow
           key={j}
           call={call}
-          onToolConfirm={onToolConfirm}
           onOpenNote={onOpenNote}
           onOpenConversation={onOpenConversation}
           onOpenImage={onOpenImage}

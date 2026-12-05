@@ -247,16 +247,6 @@ pub async fn edit_image(
     decode_image_b64_response(&parsed)
 }
 
-/// Context for one tool invocation inside an OpenAI tool round — used to
-/// checkpoint gated (approval) tools so the turn can resume after restart.
-#[derive(Debug, Clone)]
-pub struct ToolCallExecContext {
-    pub tool_call_id: String,
-    pub messages_before_result: Vec<ChatMessageParam>,
-    pub remaining_tool_calls: Vec<ToolCallParam>,
-    pub content_so_far: String,
-}
-
 pub fn map_http_cancel(err: &OpenAIError) -> bool {
     matches!(err, OpenAIError::Cancelled)
 }

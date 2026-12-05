@@ -123,7 +123,6 @@ function DevDictationTest({
         sending={hasAssistant && (isStreaming || streamContent.length < DEV_STREAM_FIXTURE.length)}
         polishHintAfterDictation={false}
         llmActionsEnabled={false}
-        onToolConfirm={() => {}}
         onPolish={() => {}}
         replyModeControl={replyModeControl}
         input={input}
@@ -290,7 +289,6 @@ function DevChatStreamTest({
         sending={sending}
         polishHintAfterDictation={false}
         llmActionsEnabled={false}
-        onToolConfirm={() => {}}
         onPolish={() => {}}
         input={input}
         onInputChange={setInput}

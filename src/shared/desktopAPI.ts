@@ -228,14 +228,12 @@ export interface HarnessAPI {
     /** Classify-once (or return cached) dictation strip action: `run` or a vocab word. */
     ensureDictationReplyAction: (conversationId: string) => Promise<string>;
     stop: () => Promise<void>;
-    resolveGatedTool: (pendingId: string, action: "proceed" | "cancel") => Promise<void>;
-    /** Live or checkpointed turn waiting on tool approval (for remount / restart rehydrate). */
+    /** The reply still streaming, for rehydrating the chat after a remount. */
     getActiveTurn: () => Promise<{
       conversationId: string | null;
       hasActiveStream: boolean;
       content: string;
       reasoning?: string;
-      pendingTools: Array<{ toolName: string; payload: unknown }>;
     }>;
     getContextPreview: (conversationId?: string | null) => Promise<ContextPreview>;
     onStreamChunk: (cb: (conversationId: string, chunk: string) => void) => () => void;

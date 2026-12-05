@@ -139,15 +139,12 @@ export function createHarnessAdapter(): HarnessAPI {
       ensureDictationReplyAction: (conversationId: string) =>
         invoke<string>(cmd("chat:ensureDictationReplyAction"), { conversationId }),
       stop: () => invoke(cmd("chat:stop")),
-      resolveGatedTool: (pendingId: string, action: "proceed" | "cancel") =>
-        invoke(cmd("chat:resolveGatedTool"), { pendingId, action }),
       getActiveTurn: () =>
         invoke<{
           conversationId: string | null;
           hasActiveStream: boolean;
           content: string;
           reasoning?: string;
-          pendingTools: Array<{ toolName: string; payload: unknown }>;
         }>(cmd("chat:getActiveTurn")),
       getContextPreview: (conversationId?: string | null) =>
         invoke<ContextPreview>(cmd("chat:getContextPreview"), {

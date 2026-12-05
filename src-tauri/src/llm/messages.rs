@@ -1,8 +1,7 @@
 //! Conversion between Harness's stored chat messages and genai's types.
 //!
 //! An assistant tool round keeps its output in `ChatMessageParam::response_items`:
-//! OpenAI rounds as Responses API items (reasoning, text, function calls), the shape
-//! gated-tool checkpoints have always stored; other providers' rounds as one
+//! OpenAI rounds as Responses API items (reasoning, text, function calls); other providers' rounds as one
 //! `harness.genai_parts` item holding genai's parts. Reasoning is only replayed to
 //! the provider that produced it.
 
@@ -297,10 +296,10 @@ mod tests {
         ));
     }
 
-    /// Gated-tool checkpoints written before the Responses migration have no
+    /// Tool rounds stored before the Responses migration have no
     /// `response_items`; they must still load and convert.
     #[test]
-    fn converts_legacy_checkpoint_tool_round() {
+    fn converts_legacy_tool_round() {
         let legacy: Vec<ChatMessageParam> = serde_json::from_value(json!([
             { "role": "assistant", "content": "On it.", "tool_calls": [
                 { "id": "call_a", "type": "function", "function": { "name": "x", "arguments": "{}" } }

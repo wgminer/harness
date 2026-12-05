@@ -971,37 +971,6 @@ html[data-appearance="light"] .message-user-card__toggle {
   opacity: 0.8;
 }
 
-.tool-card--approval {
-  max-width: min(100%, 36rem);
-  width: 100%;
-  opacity: 1;
-  padding: var(--space-3);
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-input);
-  border-radius: var(--radius-md);
-}
-
-.tool-card--approval .tool-card-row {
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--space-3);
-  min-height: 0;
-}
-
-.tool-card--approval .tool-card-heading {
-  flex: 0 1 auto;
-}
-
-.tool-card--approval .tool-card-label {
-  color: var(--fg);
-}
-
-.tool-card--approval .tool-card-actions {
-  margin-left: 0;
-  width: 100%;
-  justify-content: flex-end;
-}
-
 .tool-card-row {
   display: flex;
   flex-wrap: nowrap;
@@ -1188,14 +1157,6 @@ html[data-appearance="light"] .tool-card-search-item__meta {
 .message-block .content .library-ref--static {
   cursor: var(--cursor-default);
   text-decoration-color: color-mix(in oklab, currentColor 28%, transparent);
-}
-
-.tool-card-actions {
-  display: flex;
-  gap: var(--space-2);
-  margin-left: auto;
-  flex-shrink: 0;
-  align-self: center;
 }
 
 .tool-card-summary-toggle {
@@ -1768,82 +1729,6 @@ button.chat-attach-card__main:disabled {
 
 .chat-composer-inner--inline .input-actions .btn {
   --control-size: var(--composer-control);
-}
-
-.tool-card:has(.tool-card-preview) {
-  max-width: 100%;
-  width: 100%;
-}
-
-.tool-card-row--preview {
-  align-items: flex-start;
-  flex-wrap: wrap;
-  width: 100%;
-}
-
-.tool-card-row--preview .tool-card-preview {
-  flex: 1 1 100%;
-}
-
-.tool-card-preview {
-  position: relative;
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  margin: 0;
-  border: 1px solid var(--border-edge);
-  border-radius: var(--radius-sm);
-  background: color-mix(in oklab, var(--fg) 5%, var(--bg));
-  overflow: hidden;
-}
-
-.tool-card-preview__code {
-  display: block;
-  margin: 0;
-  padding: var(--space-2) var(--space-3);
-  max-height: calc(1.4em * 24 + var(--space-2) * 2);
-  overflow: hidden;
-  font-family: var(--font-family-mono);
-  font-size: 11px;
-  line-height: 1.4;
-  white-space: pre-wrap;
-  word-break: break-word;
-  color: var(--fg-muted);
-}
-
-.tool-card-preview__line {
-  display: block;
-  padding: 0 var(--space-1);
-  margin: 0 calc(var(--space-1) * -1);
-  border-radius: var(--radius-xs);
-}
-
-.tool-card-preview__line--add {
-  color: var(--success-fg);
-  background: color-mix(in oklab, var(--success-fg) 12%, transparent);
-}
-
-.tool-card-preview__line--del {
-  color: var(--danger-fg);
-  background: color-mix(in oklab, var(--danger-fg) 12%, transparent);
-}
-
-.tool-card-preview__line--meta {
-  color: color-mix(in oklab, var(--fg-muted) 70%, var(--accent));
-}
-
-.tool-card-preview--truncated .tool-card-preview__fade {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 2.5rem;
-  pointer-events: none;
-  background: linear-gradient(
-    to bottom,
-    transparent,
-    color-mix(in oklab, var(--fg) 5%, var(--bg))
-  );
 }
 
 .input-actions-stop--stopping {

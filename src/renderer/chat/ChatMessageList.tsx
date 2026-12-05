@@ -3,14 +3,12 @@ import { ChevronDown, Loader2 } from "../ui/icons";
 import { stripSentAtPrefix } from "../../shared/chatTemporalContext";
 import {
   type Message,
-  type ToolCallDisplay,
   MarkdownContent,
   CopyButton,
   SaveToNotesButton,
   formatMessageTime,
   getInlineWriteup,
   isAttachedNoteCreate,
-  isToolCallPending,
   type LiveNoteStream,
   memorySearchHitsFromToolCall,
 } from "./chatHelpers";
@@ -27,12 +25,6 @@ import {
   useStreamedAssistantIds,
 } from "./streamRevealHold";
 
-function isAwaitingToolConfirmation(call: ToolCallDisplay): boolean {
-  if (!isToolCallPending(call)) return false;
-  const payload = call.payload as { resolving?: boolean } | undefined;
-  return payload?.resolving !== true;
-}
-
 interface ChatMessageListProps {
   displayMessages: Message[];
   copiedId: string | null;
@@ -43,7 +35,6 @@ interface ChatMessageListProps {
   sending: boolean;
   polishHintAfterDictation: boolean;
   llmActionsEnabled?: boolean;
-  onToolConfirm: (tc: ToolCallDisplay, action: "proceed" | "cancel") => void;
   onPolish: () => void;
   /** Reply-strip controls while awaiting a reply (suggested prompts or mode picker). */
   replyModeControl?: ReactNode;
@@ -65,7 +56,6 @@ export function ChatMessageList({
   sending,
   polishHintAfterDictation,
   llmActionsEnabled = true,
-  onToolConfirm,
   onPolish,
   replyModeControl,
   liveNoteStream,
@@ -143,9 +133,7 @@ export function ChatMessageList({
               m.id,
               streamedAssistantIds,
             ) || (isLatestAssistant && sending);
-          const waitingForHumanInput =
-            isStreamingAssistantText && hasToolCalls && m.toolCalls!.some(isAwaitingToolConfirmation);
-          const showStreamFooterSpinner = isStreamingAssistantText && !waitingForHumanInput;
+          const showStreamFooterSpinner = isStreamingAssistantText;
 
           const cachedNoteBody =
             inlineWriteup?.noteId != null ? noteBodyCache[inlineWriteup.noteId] : undefined;
@@ -181,7 +169,6 @@ export function ChatMessageList({
                 <StreamingAssistantContent
                   content={m.content}
                   isStreaming={isStreamingAssistantText}
-                  waitingForHumanInput={waitingForHumanInput}
                   messageId={m.id}
                   messageTimestamp={m.timestamp}
                   copiedId={copiedId}
@@ -306,7 +293,6 @@ export function ChatMessageList({
                         }
                         expanded={expandedToolCards.has(m.id)}
                         onToggleExpanded={() => toggleToolCardExpanded(m.id)}
-                        onToolConfirm={onToolConfirm}
                         onOpenNote={onOpenNoteInEditor}
                         onOpenConversation={onOpenConversation}
                         onOpenImage={onOpenImage}

@@ -140,7 +140,6 @@ pub fn run() {
             commands::chat::chat_ensure_dictation_reply_action,
             commands::chat::chat_get_context_preview,
             commands::chat::chat_stop,
-            commands::chat::chat_resolve_gated_tool,
             commands::chat::chat_get_active_turn,
             commands::ui::ui_session_get,
             commands::ui::ui_session_set,

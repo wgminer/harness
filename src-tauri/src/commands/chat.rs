@@ -1,4 +1,4 @@
-//! Chat turns, streaming control, and gated tools.
+//! Chat turns and streaming control.
 
 use serde_json::Value;
 use tauri::{command, AppHandle, State};
@@ -59,16 +59,6 @@ pub async fn chat_get_context_preview(
 #[command(rename_all = "camelCase")]
 pub async fn chat_stop(chat: State<'_, ChatController>) -> Result<(), String> {
     chat.stop().await;
-    Ok(())
-}
-
-#[command(rename_all = "camelCase")]
-pub async fn chat_resolve_gated_tool(
-    chat: State<'_, ChatController>,
-    pending_id: String,
-    action: String,
-) -> Result<(), String> {
-    chat.resolve_gated_tool(&pending_id, &action).await;
     Ok(())
 }
 

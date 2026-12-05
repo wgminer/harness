@@ -9,10 +9,8 @@ import { DictationSuggestedPromptChips } from "./DictationSuggestedPromptChips";
 import { useChatComposer, type ComposerDraft } from "./useChatComposer";
 import {
   type Message,
-  type ToolCallDisplay,
   formatMessageNoteTitle,
   type LiveNoteStream,
-  isToolCallPending,
 } from "./chatHelpers";
 import { shouldFocusComposerAfterTurn } from "./composerFocusPolicy";
 import { shouldApplyTurnUpdate } from "./chatTurnFlow";
@@ -276,49 +274,12 @@ export function ChatView({
       prev.map((message) => {
         if (message.id !== assistantId) return message;
         const existing = message.toolCalls ?? [];
-        const record = payload && typeof payload === "object" ? (payload as Record<string, unknown>) : null;
-        const pendingId = typeof record?.pendingId === "string" ? record.pendingId : null;
         const entry = { toolName, payload };
         if (toolName === "note_create" || toolName === "open_long_response") {
           const idx = existing.findIndex((tc) => tc.toolName === toolName);
           const toolCalls =
             idx >= 0 ? existing.map((tc, i) => (i === idx ? entry : tc)) : [...existing, entry];
           return { ...message, toolCalls };
-        }
-        if (pendingId) {
-          const idx = existing.findIndex(
-            (tc) =>
-              tc.payload &&
-              typeof tc.payload === "object" &&
-              (tc.payload as { pendingId?: string }).pendingId === pendingId,
-          );
-          if (idx >= 0) {
-            return {
-              ...message,
-              toolCalls: existing.map((tc, i) => (i === idx ? entry : tc)),
-            };
-          }
-        }
-        if (record && record.pending !== true) {
-          let idx = -1;
-          for (let i = existing.length - 1; i >= 0; i--) {
-            const tc = existing[i];
-            if (
-              tc.toolName === toolName &&
-              tc.payload &&
-              typeof tc.payload === "object" &&
-              (tc.payload as { pending?: boolean }).pending === true
-            ) {
-              idx = i;
-              break;
-            }
-          }
-          if (idx >= 0) {
-            return {
-              ...message,
-              toolCalls: existing.map((tc, i) => (i === idx ? entry : tc)),
-            };
-          }
         }
         return { ...message, toolCalls: [...existing, entry] };
       })
@@ -468,7 +429,7 @@ export function ChatView({
       const pendingForThis =
         activeTurn &&
         activeTurn.conversationId === conversationId &&
-        (activeTurn.hasActiveStream || activeTurn.pendingTools.length > 0);
+        activeTurn.hasActiveStream;
 
       if (pendingForThis) {
         const nextTurnId = turnIdRef.current + 1;
@@ -476,9 +437,9 @@ export function ChatView({
         activeTurnIdRef.current = nextTurnId;
         streamAbortRef.current = new AbortController();
         setIsTurnPending(true);
-        // Live backend stream (incl. parked on approval) must accept later chunks.
-        setIsStreaming(activeTurn.hasActiveStream);
-        isStreamingRef.current = activeTurn.hasActiveStream;
+        // Live backend stream must accept later chunks.
+        setIsStreaming(true);
+        isStreamingRef.current = true;
 
         const assistantId = makeMessageId("assistant");
         activeAssistantMessageIdRef.current = assistantId;
@@ -490,10 +451,6 @@ export function ChatView({
             role: "assistant",
             content: activeTurn.content || "",
             reasoning: activeTurn.reasoning || undefined,
-            toolCalls: activeTurn.pendingTools.map((t) => ({
-              toolName: t.toolName,
-              payload: t.payload,
-            })),
             model: activeChatModelRef.current,
             timestamp: Date.now(),
           },
@@ -667,60 +624,6 @@ export function ChatView({
   const streamingContent = activeAssistantMessageId
     ? messages.find((m) => m.id === activeAssistantMessageId)?.content ?? ""
     : "";
-
-  const handleToolConfirm = useCallback(
-    async (tc: ToolCallDisplay, action: "proceed" | "cancel") => {
-      const payload = tc.payload as {
-        pending?: boolean;
-        resolving?: boolean;
-        tool?: string;
-        args?: Record<string, unknown>;
-        pendingId?: string;
-      } | undefined;
-      if (!payload || payload.pending !== true || payload.resolving === true) return;
-
-      const pendingId = payload.pendingId;
-      const matchesCall = (call: ToolCallDisplay) => {
-        if (pendingId) {
-          const p = call.payload as { pendingId?: string } | undefined;
-          return p?.pendingId === pendingId;
-        }
-        return call === tc;
-      };
-
-      setMessages((prev) =>
-        prev.map((m) => {
-          if (!m.toolCalls || m.toolCalls.length === 0) return m;
-          let changed = false;
-          const updated = m.toolCalls.map((call) => {
-            if (!matchesCall(call)) return call;
-            const base =
-              call.payload && typeof call.payload === "object" ? { ...(call.payload as Record<string, unknown>) } : {};
-            base.resolving = true;
-            if (action === "cancel") base.cancelled = true;
-            changed = true;
-            return { ...call, payload: base };
-          });
-          return changed ? { ...m, toolCalls: updated } : m;
-        })
-      );
-
-      if (action === "proceed") {
-        // Resume may stream more assistant text (esp. after restart checkpoint).
-        isStreamingRef.current = true;
-        setIsStreaming(true);
-      }
-
-      if (pendingId) {
-        try {
-          await window.harness.chat.resolveGatedTool(pendingId, action);
-        } catch {
-          // ignore; stream may have been stopped
-        }
-      }
-    },
-    []
-  );
 
   const setVoiceErrorRef = useRef<(message: string | null) => void>(() => {});
 
@@ -1033,26 +936,6 @@ export function ChatView({
       if (turnId == null || isStopping) return;
       setIsStopping(true);
       streamAbortRef.current?.abort();
-      setMessages((prev) =>
-        prev.map((m) => {
-          if (!m.toolCalls?.some(isToolCallPending)) return m;
-          return {
-            ...m,
-            toolCalls: m.toolCalls.map((call) => {
-              if (!isToolCallPending(call)) return call;
-              const base =
-                call.payload && typeof call.payload === "object"
-                  ? { ...(call.payload as Record<string, unknown>) }
-                  : {};
-              base.pending = false;
-              base.resolving = false;
-              base.cancelled = true;
-              base.stopped = true;
-              return { ...call, payload: base };
-            }),
-          };
-        }),
-      );
       void window.harness.chat
         .stop()
         .catch(() => {})
@@ -1137,7 +1020,6 @@ export function ChatView({
         streamingContent={streamingContent}
         polishHintAfterDictation={polishHintAfterDictation}
         llmActionsEnabled={openAIConfigured}
-        onToolConfirm={handleToolConfirm}
         onPolish={polishLastUserFromStrip}
         replyModeControl={replyModeControl}
         liveNoteStream={liveNoteStream}

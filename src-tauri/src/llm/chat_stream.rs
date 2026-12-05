@@ -14,7 +14,7 @@ use super::messages::{genai_parts_item, genai_tools, response_items, to_genai_me
 use super::raw_frames::{with_raw_frames, RawFrames};
 use super::{error_body, error_status, genai_client, map_genai_error, ModelTier, Provider, ProviderKind};
 use crate::openai::{
-    ChatMessageParam, OpenAIError, ToolCallExecContext, ToolCallParam, CHAT_REASONING_EFFORT,
+    ChatMessageParam, OpenAIError, ToolCallParam, CHAT_REASONING_EFFORT,
     MAX_TOOL_CALL_ITERATIONS,
 };
 
@@ -111,38 +111,8 @@ impl ChatClient {
 
     pub async fn send_message_with_tools<F, R, G, Fut>(
         &self,
-        messages: Vec<ChatMessageParam>,
-        tools: Value,
-        on_content: F,
-        on_reasoning: R,
-        execute_tool: G,
-        cancel: &CancellationToken,
-    ) -> Result<String, OpenAIError>
-    where
-        F: FnMut(&str),
-        R: FnMut(&str),
-        G: Fn(String, Value, ToolCallExecContext) -> Fut,
-        Fut: std::future::Future<Output = String>,
-    {
-        self.send_message_with_tools_from(
-            messages,
-            tools,
-            String::new(),
-            on_content,
-            on_reasoning,
-            execute_tool,
-            cancel,
-        )
-        .await
-    }
-
-    /// Continue a tool loop from an existing message list and content prefix
-    /// (used when resuming a gated approval after app restart).
-    pub async fn send_message_with_tools_from<F, R, G, Fut>(
-        &self,
         mut messages: Vec<ChatMessageParam>,
         tools: Value,
-        initial_content: String,
         mut on_content: F,
         mut on_reasoning: R,
         execute_tool: G,
@@ -151,10 +121,10 @@ impl ChatClient {
     where
         F: FnMut(&str),
         R: FnMut(&str),
-        G: Fn(String, Value, ToolCallExecContext) -> Fut,
+        G: Fn(String, Value) -> Fut,
         Fut: std::future::Future<Output = String>,
     {
-        let mut full_content = initial_content;
+        let mut full_content = String::new();
         let mut iteration = 0usize;
         let mut reasoning_emitted = false;
         let kind = self.provider.kind;
@@ -322,19 +292,13 @@ impl ChatClient {
             });
 
             let tool_calls = round.tool_calls;
-            for (index, tc) in tool_calls.iter().enumerate() {
+            for tc in &tool_calls {
                 if cancel.is_cancelled() {
                     return Err(OpenAIError::Cancelled);
                 }
                 let args: Value =
                     serde_json::from_str(&tc.function.arguments).unwrap_or_else(|_| json!({}));
-                let ctx = ToolCallExecContext {
-                    tool_call_id: tc.id.clone(),
-                    messages_before_result: messages.clone(),
-                    remaining_tool_calls: tool_calls[index + 1..].to_vec(),
-                    content_so_far: full_content.clone(),
-                };
-                let result = execute_tool(tc.function.name.clone(), args, ctx).await;
+                let result = execute_tool(tc.function.name.clone(), args).await;
                 messages.push(ChatMessageParam {
                     role: "tool".into(),
                     content: Some(result),
@@ -418,7 +382,7 @@ mod tests {
                 tools,
                 |chunk| content.lock().unwrap().push_str(chunk),
                 |chunk| reasoning.lock().unwrap().push_str(chunk),
-                |name, args, _ctx| {
+                |name, args| {
                     calls.lock().unwrap().push((name, args));
                     async { json!({ "iso": "2026-10-24T12:00:00Z" }).to_string() }
                 },

@@ -426,11 +426,6 @@ export function MarkdownContent({
 /** Minimum tool rows before the card collapses into a summary (inclusive). */
 export const TOOL_CALLS_COMPRESS_THRESHOLD = 2;
 
-export function isToolCallPending(call: ToolCallDisplay): boolean {
-  const p = call.payload as { pending?: boolean } | undefined;
-  return !!p?.pending;
-}
-
 /** Short summary for a collapsed multi-tool card, e.g. "Listed notes (3), Read note". */
 export function summarizeToolCalls(calls: ToolCallDisplay[]): string {
   if (calls.length === 0) return "";
@@ -455,24 +450,7 @@ export function toolCallLabel(call: ToolCallDisplay): string {
     if (mode === "qa") return "Started grilling";
     if (mode === "chat") return "Back to chat";
   }
-  const detail = codingToolDetail(call);
-  return detail ? `${toolLabel(call.toolName)} · ${detail}` : toolLabel(call.toolName);
-}
-
-/** Path or command of a finished coding tool call, so a turn reads as what was done. */
-function codingToolDetail(call: ToolCallDisplay): string | null {
-  const payload = call.payload as
-    | { pending?: boolean; path?: unknown; command?: unknown; pattern?: unknown; isError?: boolean }
-    | undefined;
-  if (!payload || typeof payload !== "object" || payload.pending === true) return null;
-  if (!/^(ws_|run_command$)/.test(call.toolName)) return null;
-  const subject = [payload.command, payload.path, payload.pattern].find(
-    (value): value is string => typeof value === "string" && value.trim().length > 0,
-  );
-  if (!subject) return null;
-  const oneLine = subject.trim().split("\n")[0];
-  const short = oneLine.length > 80 ? `${oneLine.slice(0, 79)}…` : oneLine;
-  return payload.isError ? `${short} (failed)` : short;
+  return toolLabel(call.toolName);
 }
 
 /** Display labels shared with iOS via resources/contracts/toolLabels.json (includes aliases for older tool IDs in chat history). */

@@ -232,12 +232,10 @@ export function createBrowserAdapter(): HarnessAPI {
       generateReply: (conversationId) => chat.generateReply(conversationId),
       ensureDictationReplyAction: async () => "run",
       stop: () => chat.stop(),
-      resolveGatedTool: async () => {},
       getActiveTurn: async () => ({
         conversationId: null,
         hasActiveStream: false,
         content: "",
-        pendingTools: [],
       }),
       getContextPreview: async (conversationId) => browserContextPreview(store, conversationId),
       onStreamChunk: (cb) =>

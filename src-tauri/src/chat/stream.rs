@@ -12,13 +12,12 @@ use crate::env_util::is_harness_e2e;
 use crate::memory::{append_message, AppendMessageMeta, ToolCallRecord};
 use crate::notes;
 use crate::openai::{
-    map_http_cancel, tool_error_result, ChatMessageParam, ToolCallExecContext,
+    map_http_cancel, tool_error_result, ChatMessageParam,
 };
 
-use super::gated_checkpoint::{clear_checkpoint, load_all_checkpoints, GatedCheckpoint};
 use super::tool::{
     finalize_tool_calls_with_note_stream, finalize_tool_calls_with_note_stream_metadata,
-    message_content_for_turn, strip_note_content_from_tool_calls, GatedTurnSnapshot,
+    message_content_for_turn, strip_note_content_from_tool_calls,
 };
 use super::ChatController;
 
@@ -41,7 +40,6 @@ impl ChatController {
                 token.cancel();
             }
         }
-        self.cancel_all_gated_tools("Stopped.").await;
     }
 
     /// The model a turn runs on; Pi coding turns and e2e runs use OpenAI's.
@@ -154,7 +152,7 @@ impl ChatController {
             }
         }
         drop(guard);
-        // Keep a copy for remount rehydrate while approval is pending.
+        // Keep a copy for remount rehydrate.
         if let Ok(mut content) = self.active_stream_content.try_lock() {
             content.push_str(chunk);
         }
@@ -165,228 +163,21 @@ impl ChatController {
         let live_cid = self.active_stream_conversation.lock().await.clone();
         if let Some(cid) = live_cid {
             let content = self.active_stream_content.lock().await.clone();
-            let pending_tools: Vec<Value> = {
-                let map = self.pending_gated.lock().await;
-                map.values()
-                    .filter(|p| p.conversation_id == cid)
-                    .map(|p| {
-                        json!({
-                            "toolName": p.tool,
-                            "payload": p.preview_payload,
-                        })
-                    })
-                    .collect()
-            };
             let reasoning = self.active_stream_reasoning.lock().unwrap().clone();
             return json!({
                 "conversationId": cid,
                 "hasActiveStream": true,
                 "content": content,
                 "reasoning": reasoning,
-                "pendingTools": pending_tools,
             });
         }
 
-        if let Some(cp) = load_all_checkpoints().into_iter().next() {
-            return json!({
-                "conversationId": cp.conversation_id,
-                "hasActiveStream": false,
-                "content": cp.content_so_far,
-                "pendingTools": [{
-                    "toolName": cp.tool,
-                    "payload": cp.preview_payload,
-                }],
-            });
-        }
 
         json!({
             "conversationId": null,
             "hasActiveStream": false,
             "content": "",
-            "pendingTools": [],
         })
-    }
-
-    pub(crate) async fn resume_from_gated_checkpoint(
-        &self,
-        checkpoint: GatedCheckpoint,
-        action: &str,
-    ) -> Result<(), String> {
-        clear_checkpoint(&checkpoint.pending_id);
-
-        let conversation_id = checkpoint.conversation_id.clone();
-        let provider = Provider::for_task(crate::llm::Task::Chat).await?;
-
-        let cancel = CancellationToken::new();
-        {
-            let mut guard = self.cancel_token.lock().await;
-            *guard = Some(cancel.clone());
-        }
-        {
-            let mut guard = self.active_stream_conversation.lock().await;
-            *guard = Some(conversation_id.clone());
-        }
-        {
-            let mut guard = self.active_stream_content.lock().await;
-            *guard = checkpoint.content_so_far.clone();
-        }
-        *self.note_stream.lock().unwrap() = None;
-        self.active_stream_reasoning.lock().unwrap().clear();
-
-        let model_label = Self::chat_model_label(Some(&provider));
-        let tool_calls_this_turn = Arc::new(Mutex::new(checkpoint.tool_records_so_far.clone()));
-
-        // Show resolving state on the approval card.
-        let mut resolving = checkpoint.preview_payload.clone();
-        if let Some(obj) = resolving.as_object_mut() {
-            obj.insert("resolving".into(), json!(true));
-        }
-        self.emit_tool_panel_update(&conversation_id, &checkpoint.tool, resolving);
-
-        let action_result = if action == "proceed" {
-            crate::chat::assistant_tools::execute_assistant_tool(
-                &self.state,
-                &checkpoint.tool,
-                checkpoint.args.clone(),
-                None,
-            )
-            .await
-            .unwrap_or_else(|e| json!({ "error": e.to_string() }).to_string())
-        } else {
-            json!({ "cancelled": true, "message": "User cancelled the action." }).to_string()
-        };
-
-        let mut result_payload =
-            serde_json::from_str::<Value>(&action_result).unwrap_or_else(|_| json!(action_result));
-        if let Some(obj) = result_payload.as_object_mut() {
-            obj.insert("pendingId".into(), json!(checkpoint.pending_id));
-            obj.insert("pending".into(), json!(false));
-        }
-        self.emit_tool_panel_update(&conversation_id, &checkpoint.tool, result_payload.clone());
-        tool_calls_this_turn.lock().await.push(ToolCallRecord {
-            tool_name: checkpoint.tool.clone(),
-            payload: Some(result_payload),
-        });
-
-        let mut messages = checkpoint.messages;
-        messages.push(ChatMessageParam {
-            role: "tool".into(),
-            content: Some(action_result),
-            tool_calls: None,
-            tool_call_id: Some(checkpoint.tool_call_id.clone()),
-            response_items: None,
-        });
-
-        // Finish any later tools from the same assistant batch.
-        for (index, tc) in checkpoint.remaining_tool_calls.iter().enumerate() {
-            if cancel.is_cancelled() {
-                break;
-            }
-            let args: Value =
-                serde_json::from_str(&tc.function.arguments).unwrap_or_else(|_| json!({}));
-            let records = tool_calls_this_turn.lock().await.clone();
-            let snap = GatedTurnSnapshot {
-                tool_call_id: tc.id.clone(),
-                messages: messages.clone(),
-                remaining_tool_calls: checkpoint.remaining_tool_calls[index + 1..].to_vec(),
-                content_so_far: self.active_stream_content.lock().await.clone(),
-                tool_records_so_far: records,
-            };
-            match self
-                .execute_tool(&tc.function.name, args, &conversation_id, Some(snap))
-                .await
-            {
-                Ok(result) => {
-                    if let Some(payload) = super::tool::tool_record_payload(&tc.function.name, &result) {
-                        tool_calls_this_turn.lock().await.push(ToolCallRecord {
-                            tool_name: tc.function.name.clone(),
-                            payload: Some(payload),
-                        });
-                    }
-                    messages.push(ChatMessageParam {
-                        role: "tool".into(),
-                        content: Some(result),
-                        tool_calls: None,
-                        tool_call_id: Some(tc.id.clone()),
-                        response_items: None,
-                    });
-                }
-                Err(err) => {
-                    let result = tool_error_result(err);
-                    messages.push(ChatMessageParam {
-                        role: "tool".into(),
-                        content: Some(result),
-                        tool_calls: None,
-                        tool_call_id: Some(tc.id.clone()),
-                        response_items: None,
-                    });
-                }
-            }
-        }
-
-        let tools = crate::openai::tools_for_request();
-        let client = ChatClient::new(&provider).map_err(|e| e.to_string())?;
-        let conversation_id_owned = conversation_id.clone();
-        let controller = self.clone();
-        let tool_calls_cb = tool_calls_this_turn.clone();
-        let initial_content = self.active_stream_content.lock().await.clone();
-
-        let stream_result = client
-            .send_message_with_tools_from(
-                messages,
-                tools,
-                initial_content,
-                |chunk| {
-                    controller.emit_ui_text_chunk(&conversation_id_owned, chunk);
-                },
-                |chunk| controller.emit_reasoning_chunk(&conversation_id_owned, chunk),
-                {
-                    let controller = controller.clone();
-                    let conversation_id = conversation_id_owned.clone();
-                    let tool_calls_cb = tool_calls_cb.clone();
-                    move |name, args, ctx| {
-                        let controller = controller.clone();
-                        let conversation_id = conversation_id.clone();
-                        let tool_calls_cb = tool_calls_cb.clone();
-                        async move {
-                            let records = tool_calls_cb.lock().await.clone();
-                            let snap = GatedTurnSnapshot {
-                                tool_call_id: ctx.tool_call_id,
-                                messages: ctx.messages_before_result,
-                                remaining_tool_calls: ctx.remaining_tool_calls,
-                                content_so_far: ctx.content_so_far,
-                                tool_records_so_far: records,
-                            };
-                            match controller
-                                .execute_tool(&name, args, &conversation_id, Some(snap))
-                                .await
-                            {
-                                Ok(result) => {
-                                    if let Some(payload) = super::tool::tool_record_payload(&name, &result) {
-                                        tool_calls_cb.lock().await.push(ToolCallRecord {
-                                            tool_name: name,
-                                            payload: Some(payload),
-                                        });
-                                    }
-                                    result
-                                }
-                                Err(err) => tool_error_result(err),
-                            }
-                        }
-                    }
-                },
-                &cancel,
-            )
-            .await;
-
-        let tool_records = tool_calls_this_turn.lock().await.clone();
-        self.finalize_assistant_stream(
-            &conversation_id,
-            &model_label,
-            stream_result,
-            tool_records,
-        )
-        .await
     }
 
     pub(crate) async fn stream_assistant_reply(
@@ -450,22 +241,12 @@ impl ChatController {
                     let controller = controller.clone();
                     let conversation_id = conversation_id_owned.clone();
                     let tool_calls_cb = tool_calls_cb.clone();
-                    move |name, args, ctx: ToolCallExecContext| {
+                    move |name, args| {
                         let controller = controller.clone();
                         let conversation_id = conversation_id.clone();
                         let tool_calls_cb = tool_calls_cb.clone();
                         async move {
-                            let records = tool_calls_cb.lock().await.clone();
-                            let snap = GatedTurnSnapshot {
-                                tool_call_id: ctx.tool_call_id,
-                                messages: ctx.messages_before_result,
-                                remaining_tool_calls: ctx.remaining_tool_calls,
-                                content_so_far: ctx.content_so_far,
-                                tool_records_so_far: records,
-                            };
-                            match controller
-                                .execute_tool(&name, args, &conversation_id, Some(snap))
-                                .await
+                            match controller.execute_tool(&name, args, &conversation_id).await
                             {
                                 Ok(result) => {
                                     if let Some(payload) = super::tool::tool_record_payload(&name, &result) {
@@ -571,8 +352,7 @@ impl ChatController {
                         stream.summary.clone()
                     } else if captured_content.is_empty() {
                         if is_abort {
-                            "Stopped while waiting for approval — the pending action was not run."
-                                .to_string()
+                            "Stopped.".to_string()
                         } else {
                             format!("Something went wrong: {err}")
                         }
