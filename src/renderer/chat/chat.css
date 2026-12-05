@@ -237,13 +237,6 @@ html[data-appearance="light"] .new-chat-quote__note {
     box-shadow var(--motion-duration-ui) var(--motion-ease-standard);
 }
 
-.new-chat-input .chat-input-inner:focus-within {
-  box-shadow:
-    inset 0 1px 0 color-mix(in oklab, var(--fg) 6%, transparent),
-    0 0 0 3px color-mix(in oklab, var(--fg) 6%, transparent),
-    0 var(--space-2) var(--space-6) var(--shadow-drop);
-}
-
 .new-chat-input .voice-error {
   margin-bottom: var(--space-2);
   text-align: center;
@@ -1405,7 +1398,7 @@ html[data-appearance="light"] .tool-card-search-item__meta {
   text-align: center;
 }
 
-/* Matches the chat input's focus border; the chip is auto-focused so Enter runs it. */
+/* The chip is auto-focused so Enter runs it; the accent border shows which one. */
 .dictation-suggested-prompts__chip:focus,
 .dictation-suggested-prompts__chip:focus-visible {
   outline: none;
@@ -1480,10 +1473,6 @@ html[data-appearance="light"] .tool-card-search-item__meta {
   border: 1px solid var(--border-input);
   box-shadow: 0 calc(var(--space-3) * -1) var(--input-height) rgba(0, 0, 0, 0.2);
   overflow: hidden;
-}
-
-.chat-input-inner:focus-within {
-  border-color: var(--border-input-focus);
 }
 
 .chat-input-inner--drop-target {
