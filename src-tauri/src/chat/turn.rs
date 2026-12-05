@@ -355,7 +355,6 @@ mod context_preview_tests {
     #[test]
     fn tool_summaries_include_known_tools() {
         let tools = tool_summaries();
-        assert!(tools.iter().any(|t| t.name == "set_layout"));
         assert!(tools.iter().any(|t| t.name == "note_create"));
         assert!(tools
             .iter()

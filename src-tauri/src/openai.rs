@@ -291,7 +291,6 @@ mod tests {
             .collect();
 
         for expected in [
-            "set_layout",
             "note_list",
             "note_create",
             "note_read",
@@ -309,7 +308,7 @@ mod tests {
             assert!(names.contains(&expected), "missing shared (also-iOS) tool: {expected}");
         }
 
-        assert_eq!(names.len(), 9, "unexpected tool count — update this test if tools.json changed intentionally");
+        assert_eq!(names.len(), 8, "unexpected tool count — update this test if tools.json changed intentionally");
     }
 }
 

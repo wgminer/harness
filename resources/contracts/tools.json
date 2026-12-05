@@ -2,26 +2,6 @@
   {
     "type": "function",
     "function": {
-      "name": "set_layout",
-      "description": "Change app layout: sidebar position (left/right).",
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "sidebar": {
-            "type": "string",
-            "enum": [
-              "left",
-              "right"
-            ],
-            "description": "Sidebar position"
-          }
-        }
-      }
-    }
-  },
-  {
-    "type": "function",
-    "function": {
       "name": "memory_search_conversations",
       "description": "Search prior chats, dictations, note titles, and image titles for a free-text query. Use when the user is looking for a past thread, dictation, note, or image — or when cross-thread recall, continuity, names, or prior decisions would help. Results include hrefs; cite them as markdown links like [Title](/c/id) and do not invent ids.",
       "parameters": {

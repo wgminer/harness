@@ -36,10 +36,9 @@ describe("resources/contracts/tools.json", () => {
     expect(new Set(names).size).toBe(names.length);
   });
 
-  it("contains the desktop-only tools (layout, notes)", () => {
+  it("contains the desktop-only note tools", () => {
     const names = new Set(readToolDefinitions().map((d) => d.function.name));
     for (const expected of [
-      "set_layout",
       "note_list",
       "note_create",
       "note_read",

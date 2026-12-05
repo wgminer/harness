@@ -19,8 +19,7 @@ final class SharedToolDefinitionsTests: XCTestCase {
 
     func testContainsDesktopOnlyToolNames() {
         let names = toolNames(from: SharedToolDefinitions.all)
-        for name in ["set_layout",
-                     "note_list", "note_create", "note_read", "note_save", "note_delete"] {
+        for name in ["note_list", "note_create", "note_read", "note_save", "note_delete"] {
             XCTAssertTrue(names.contains(name), "shared tools.json is missing desktop-only tool: \(name)")
         }
         for name in ["list_directory", "read_file", "write_file", "delete_file", "create_directory"] {

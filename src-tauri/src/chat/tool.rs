@@ -2,7 +2,6 @@ use serde_json::{json, Value};
 use tokio::sync::oneshot;
 
 use crate::chat::assistant_tools::{execute_assistant_tool, is_assistant_tool_name};
-use crate::customization::{execute_customization_tool, is_customization_tool_name};
 use crate::memory::ToolCallRecord;
 use crate::openai::{ChatMessageParam, ToolCallParam};
 
@@ -104,9 +103,7 @@ impl ChatController {
     ) -> Result<String, String> {
         let skip_tool_panel_update = should_skip_note_stream_tool_panel(name, &args);
 
-        let result = if is_customization_tool_name(name) {
-            execute_customization_tool(name, &args)
-        } else if is_assistant_tool_name(name) {
+        let result = if is_assistant_tool_name(name) {
             execute_assistant_tool(&self.state, name, args, Some(conversation_id))
                 .await
                 .map_err(|e| e.to_string())?

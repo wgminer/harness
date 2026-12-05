@@ -63,22 +63,6 @@ pub fn set_layout(options: &Value) -> LayoutOptions {
     next
 }
 
-pub fn is_customization_tool_name(name: &str) -> bool {
-    matches!(name, "set_layout")
-}
-
-pub fn execute_customization_tool(name: &str, args: &Value) -> String {
-    match name {
-        "set_layout" => {
-            let layout = set_layout(args);
-            serde_json::to_string(&json!({ "ok": true, "layout": layout }))
-                .unwrap_or_else(|_| "{\"ok\":true}".into())
-        }
-        _ => serde_json::to_string(&json!({ "error": format!("Unknown tool: {name}") }))
-            .unwrap_or_else(|_| "{\"error\":\"unknown\"}".into()),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
