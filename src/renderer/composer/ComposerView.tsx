@@ -152,37 +152,39 @@ export function ComposerView() {
             ) : null}
           </div>
 
-          <div className="composer-footer">
-            <span className="composer-count">
-              {words} word{words === 1 ? "" : "s"}
-            </span>
-            <button
-              type="button"
-              className="btn btn-compact btn-ghost"
-              onClick={() => void c.runTighten()}
-              disabled={c.tighten.status === "loading" || !c.text.trim()}
-            >
-              {c.tighten.status === "loading" ? "Tightening…" : "Tighten"}
-            </button>
-          </div>
+          <div className="composer-below">
+            <div className="composer-footer">
+              <span className="composer-count">
+                {words} word{words === 1 ? "" : "s"}
+              </span>
+              <button
+                type="button"
+                className="btn btn-compact btn-ghost"
+                onClick={() => void c.runTighten()}
+                disabled={c.tighten.status === "loading" || !c.text.trim()}
+              >
+                {c.tighten.status === "loading" ? "Tightening…" : "Tighten"}
+              </button>
+            </div>
 
-          {c.tighten.text != null ? (
-            <section className="composer-suggestion" aria-label="Tighter version">
-              <p className="composer-suggestion__text">{c.tighten.text}</p>
-              <div className="composer-suggestion__bar">
-                <span className="composer-count">
-                  {words} → {countComposerWords(c.tighten.text)} words
-                </span>
-                <button type="button" className="btn btn-compact btn-ghost" onClick={c.dismissTighten}>
-                  Dismiss
-                </button>
-                <button type="button" className="btn btn-compact btn-primary" onClick={c.applyTightened}>
-                  Use it
-                </button>
-              </div>
-            </section>
-          ) : null}
-          {c.tighten.error ? <p className="composer-suggestion__error">{c.tighten.error}</p> : null}
+            {c.tighten.text != null ? (
+              <section className="composer-suggestion" aria-label="Tighter version">
+                <p className="composer-suggestion__text">{c.tighten.text}</p>
+                <div className="composer-suggestion__bar">
+                  <span className="composer-count">
+                    {words} → {countComposerWords(c.tighten.text)} words
+                  </span>
+                  <button type="button" className="btn btn-compact btn-ghost" onClick={c.dismissTighten}>
+                    Dismiss
+                  </button>
+                  <button type="button" className="btn btn-compact btn-primary" onClick={c.applyTightened}>
+                    Use it
+                  </button>
+                </div>
+              </section>
+            ) : null}
+            {c.tighten.error ? <p className="composer-suggestion__error">{c.tighten.error}</p> : null}
+          </div>
         </div>
       </div>
     </div>

@@ -372,7 +372,7 @@ export function Sidebar({
               <li className="sidebar-group">
                 <span className="sidebar-group-label">Dev</span>
                 <ul className="sidebar-group-items">
-                  {renderDevItem("dev-composer", "Composer", "note")}
+                  {renderDevItem("dev-composer", "Composer", "composer")}
                   {renderDevItem("dev-chat", "Chat", "chat")}
                   {renderDevItem("dev-dictation", "Dictation", "dictation")}
                   {renderDevItem("dev-note", "Note", "note")}
