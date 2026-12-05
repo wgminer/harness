@@ -1229,7 +1229,9 @@ html[data-appearance="light"] .tool-card-search-item__meta {
 
 .message-block-footer {
   position: absolute;
-  right: 0;
+  /* Pull the row out by the button padding so the last glyph lines up with the card edge
+     (an 18px Lucide glyph draws about 15px wide). */
+  right: calc((var(--message-toolbar-size) - 15px) / -2);
   bottom: var(--message-toolbar-bottom);
   z-index: 3;
   display: flex;
@@ -1268,7 +1270,7 @@ html[data-appearance="light"] .tool-card-search-item__meta {
   letter-spacing: 0.01em;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-  color: var(--fg-muted);
+  color: var(--fg-faint);
 }
 
 /* The card already says whose message it is; a user toolbar only needs the time. */
@@ -1305,7 +1307,8 @@ html[data-appearance="light"] .tool-card-search-item__meta {
 .message-block-footer-actions {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
+  /* Button padding alone spaces the glyphs about as far apart as the time sits from them. */
+  gap: 0;
   flex-shrink: 0;
 }
 
