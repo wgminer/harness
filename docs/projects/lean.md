@@ -97,5 +97,5 @@ One slice and one commit each. Removals go first so the new surfaces are built o
 2. **Done 2026-12-05.** Rename the chat composer to chat input, the compose screen to New prompt, and the composer rim to input rim, in code, iOS and the glossary. Stored names were kept so existing data still loads: the `openToComposeOnLaunch` setting, the iOS draft keys `harness.composeDraft` and `harness.composerDraftCache`, and the rim's localStorage keys. The textarea inside the chat input, which already used the class `chat-input`, is now `chat-input-field`. The inventory below still lists `pre-lean` paths.
 3. Design the Composer in `npm run dev:browser`, starting from Sentence and the refine panel.
 4. Remove what the decisions rule out (demo and debug surfaces, unused Settings), smallest first.
-5. Add prompts to the sidebar list, then build the Composer as its own feature folder and make it a landing for dictation.
+5. Add prompts to the sidebar list, then build the Composer as its own feature folder and make it a landing for dictation. **Landing done 2026-12-05:** a dictation with no reply opens in the Composer, its reply pills in the bottom strip, and edits save into the dictation's own text (Will chose this over keeping the original). The dev Composer page and the Open in Composer button were removed.
 6. Shrink Settings to what is left.

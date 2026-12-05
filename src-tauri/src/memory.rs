@@ -227,6 +227,26 @@ pub async fn pop_last_user_message(
     Ok(Some(content))
 }
 
+/// Replaces the text of a conversation's last message when it is the user's:
+/// the dictation, edited in the Composer. False when there is no such message.
+pub async fn set_last_user_message(
+    state: &AppState,
+    conversation_id: &str,
+    content: &str,
+) -> Result<bool, std::io::Error> {
+    let memory_dir = get_memory_dir();
+    let mut messages = load_messages_in(state, &memory_dir, conversation_id).await;
+    let Some(last) = messages.last_mut().filter(|m| m.role == "user") else {
+        return Ok(false);
+    };
+    if last.content == content {
+        return Ok(true);
+    }
+    last.content = content.to_string();
+    save_messages_in(state, &memory_dir, conversation_id, &messages).await?;
+    Ok(true)
+}
+
 async fn load_conversations_map(
     _state: &AppState,
     memory_dir: &Path,

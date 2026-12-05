@@ -131,6 +131,7 @@ pub fn run() {
             commands::memory::memory_get_data_status,
             commands::memory::memory_cleanup_legacy_memory,
             commands::memory::memory_set_conversation_title,
+            commands::memory::memory_set_dictation_text,
             commands::memory::memory_mark_voice_dictation_session,
             commands::memory::memory_link_dictation_recording,
             commands::memory::memory_get_conversation_recordings,

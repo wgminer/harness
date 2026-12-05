@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import { ChatSurface } from "../chat/ChatSurface";
+import { ComposerView } from "../composer/ComposerView";
 import { DictationSuggestedPromptChips } from "../chat/DictationSuggestedPromptChips";
 import type { Message } from "../chat/chatHelpers";
 import {
@@ -108,6 +109,22 @@ function DevDictationTest({
   const replyModeControl = awaitingReply ? (
     <DictationSuggestedPromptChips prompts={["Run"]} onSelect={handleRun} />
   ) : null;
+
+  // Like the app: a dictation with no reply yet opens in the Composer.
+  if (awaitingReply) {
+    return (
+      <div className="dev-chat-panel">
+        <div className="chat-pane">
+          <ComposerView
+            key={messages[0].timestamp}
+            initialText={messages[0].content}
+            onTextChange={(text) => setMessages((prev) => [{ ...prev[0], content: text }])}
+            actions={replyModeControl}
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="dev-chat-panel">

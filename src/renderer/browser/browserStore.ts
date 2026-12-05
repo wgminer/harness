@@ -300,6 +300,18 @@ export function createBrowserStore(storage: KeyValueStore = defaultStorage()) {
       };
       persist();
     },
+    /** Replaces the last message's text when it is the user's (the dictation, edited in the Composer). */
+    setLastUserMessage(id: string, content: string): void {
+      state = {
+        ...state,
+        conversations: state.conversations.map((c) => {
+          const last = c.messages[c.messages.length - 1];
+          if (c.id !== id || last?.role !== "user") return c;
+          return { ...c, messages: [...c.messages.slice(0, -1), { ...last, content }] };
+        }),
+      };
+      persist();
+    },
     popLastUserMessage(id: string): string | null {
       const conv = state.conversations.find((c) => c.id === id);
       if (!conv) return null;

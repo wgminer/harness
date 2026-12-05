@@ -32,6 +32,8 @@ import type { ConversationSessionKind } from "../../shared/conversationSession";
 import { NewPromptCornerMeta, NewPromptHeaderQuote, NewPromptWordsDictated } from "./NewPromptHome";
 import { useInputRim } from "./inputRim/InputRimJig";
 import { useConversationTitleModal } from "./useConversationTitleModal";
+import { useDictationText } from "./useDictationText";
+import { ComposerView } from "../composer/ComposerView";
 
 interface ChatViewProps {
   conversationId: string | null;
@@ -54,7 +56,6 @@ interface ChatViewProps {
   /** Parent increments when the chat input should be focused. */
   focusChatInputNonce?: number;
   onOpenNotesView?: (noteId: string) => void;
-  onOpenInComposer?: (content: string) => void;
   onOpenConversation?: (conversationId: string) => void;
   onOpenImage?: (imageId: string) => void;
   /** Refresh the notes library after agent tools create/update/delete notes. */
@@ -88,7 +89,6 @@ export function ChatView({
   onChatActivityChange,
   focusChatInputNonce,
   onOpenNotesView,
-  onOpenInComposer,
   onOpenConversation,
   onOpenImage,
   onNotesChanged,
@@ -819,16 +819,20 @@ export function ChatView({
     runAssistantTurn,
   ]);
 
+  const dictationText = useDictationText(effectiveConversationId, setMessages);
+
   const handleDictationStripSelect = useCallback(
-    (prompt: string) => {
+    async (prompt: string) => {
       const action = clampDictationReplyAction(prompt);
+      // The reply reads the stored dictation, so save Composer edits first.
+      await dictationText.flush();
       if (action === "run") {
         void generateReply();
         return;
       }
       void ensureConversationAndSend(action);
     },
-    [ensureConversationAndSend, generateReply],
+    [dictationText, ensureConversationAndSend, generateReply],
   );
 
   const saveMessageToNotes = useCallback(
@@ -865,6 +869,7 @@ export function ChatView({
 
   /** Single user turn (dictation): suggested prompts in the reply strip. */
   const isDictationReplyStrip = awaitingReply && messages.length === 1;
+  const dictationMessage = isDictationReplyStrip ? messages[0] : null;
 
   const chatInputPlaceholder = chatPlaceholder();
 
@@ -1011,30 +1016,41 @@ export function ChatView({
 
   return (
     <>
-      <ChatSurface
-        chatAreaRef={chatAreaRef}
-        chatInputRef={chatInputRef}
-        displayMessages={messages}
-        copiedId={copiedId}
-        savedNoteIds={savedNoteIds}
-        onCopied={setCopiedId}
-        onSaveToNotes={saveMessageToNotes}
-        onOpenInComposer={onOpenInComposer}
-        streamingContent={streamingContent}
-        polishHintAfterDictation={polishHintAfterDictation}
-        llmActionsEnabled={openAIConfigured}
-        onPolish={polishLastUserFromStrip}
-        replyModeControl={replyModeControl}
-        liveNoteStream={liveNoteStream}
-        onOpenNoteInEditor={onOpenNotesView}
-        onOpenConversation={onOpenConversation}
-        onOpenImage={onOpenImage}
-        {...chatInputProps}
-        messagesTestId="chat-messages"
-        chatInputTestId="chat-input"
-        hideChatInput={isDictationReplyStrip}
-        threadKey={effectiveConversationId ?? ""}
-      />
+      {/* A dictation with no reply yet opens in the Composer; its reply pills share the bottom strip. */}
+      {isDictationReplyStrip && dictationMessage ? (
+        <div className="chat-pane">
+          <ComposerView
+            key={`${effectiveConversationId ?? ""}:${dictationMessage.id}`}
+            initialText={dictationMessage.content}
+            onTextChange={dictationText.onChange}
+            actions={replyModeControl}
+          />
+        </div>
+      ) : (
+        <ChatSurface
+          chatAreaRef={chatAreaRef}
+          chatInputRef={chatInputRef}
+          displayMessages={messages}
+          copiedId={copiedId}
+          savedNoteIds={savedNoteIds}
+          onCopied={setCopiedId}
+          onSaveToNotes={saveMessageToNotes}
+          streamingContent={streamingContent}
+          polishHintAfterDictation={polishHintAfterDictation}
+          llmActionsEnabled={openAIConfigured}
+          onPolish={polishLastUserFromStrip}
+          replyModeControl={replyModeControl}
+          liveNoteStream={liveNoteStream}
+          onOpenNoteInEditor={onOpenNotesView}
+          onOpenConversation={onOpenConversation}
+          onOpenImage={onOpenImage}
+          {...chatInputProps}
+          messagesTestId="chat-messages"
+          chatInputTestId="chat-input"
+          hideChatInput={isDictationReplyStrip}
+          threadKey={effectiveConversationId ?? ""}
+        />
+      )}
       <ChatTitleModal
         open={titleModal.open}
         onClose={closeTitleModal}

@@ -3,29 +3,6 @@ import type { NoteRefineOption } from "../../shared/writing";
 import { sentenceRangeAt, spanForSelection, stepPreview, type RefineRange } from "./composerText";
 import { useComposerRewrite } from "./useComposerRewrite";
 
-const STORAGE_KEY = "harness.composer.dev.v1";
-
-const SAMPLE_TEXT =
-  "Hey, so I wanted to follow up on the launch plan. I think we should basically move the review to Thursday, " +
-  "because the design isn't really ready yet and I'd rather we look at it when it's actually done.";
-
-function loadText(): string {
-  try {
-    return window.localStorage.getItem(STORAGE_KEY) ?? SAMPLE_TEXT;
-  } catch {
-    return SAMPLE_TEXT;
-  }
-}
-
-/** Replace the Composer's text, so the next time it opens it starts from `text`. */
-export function loadIntoComposer(text: string): void {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, text);
-  } catch {
-    // Storage full or blocked; the Composer keeps its old text.
-  }
-}
-
 /** The words open in the options list, and the sentence an option rewrites. */
 export interface ComposerSpan extends RefineRange {
   sentenceStart: number;
@@ -39,11 +16,13 @@ export type ComposerStatus = "idle" | "loading" | "error";
  * and the one being tried, plus whole-text rewrites and versions
  * (`useComposerRewrite`).
  * Edits go through the textarea's own insertText so native undo covers them.
+ * Starts from `initialText`; `onChange` hears every change after that.
  */
-export function useComposer() {
+export function useComposer(initialText: string, onChange: (text: string) => void) {
   const notesApi = window.harness.notes;
   const areaRef = useRef<HTMLTextAreaElement | null>(null);
-  const [text, setText] = useState(loadText);
+  const [text, setText] = useState(initialText);
+  const onChangeRef = useRef(onChange);
   const [span, setSpan] = useState<ComposerSpan | null>(null);
   const [options, setOptions] = useState<NoteRefineOption[]>([]);
   const [status, setStatus] = useState<ComposerStatus>("idle");
@@ -54,11 +33,14 @@ export function useComposer() {
   const requestId = useRef(0);
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, text);
-    } catch {
-      // Storage full or blocked; the text still lives in memory.
-    }
+    onChangeRef.current = onChange;
+  }, [onChange]);
+
+  const reported = useRef(initialText);
+  useEffect(() => {
+    if (text === reported.current) return;
+    reported.current = text;
+    onChangeRef.current(text);
   }, [text]);
 
   const close = useCallback(() => {

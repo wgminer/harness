@@ -13,18 +13,16 @@ export type View =
   | "dev-chat"
   | "dev-dictation"
   | "dev-note"
-  | "dev-image"
-  | "dev-composer";
+  | "dev-image";
 
-export type DevView = "dev-chat" | "dev-dictation" | "dev-note" | "dev-image" | "dev-composer";
+export type DevView = "dev-chat" | "dev-dictation" | "dev-note" | "dev-image";
 
 export function isDevView(view: View): view is DevView {
   return (
     view === "dev-chat" ||
     view === "dev-dictation" ||
     view === "dev-note" ||
-    view === "dev-image" ||
-    view === "dev-composer"
+    view === "dev-image"
   );
 }
 

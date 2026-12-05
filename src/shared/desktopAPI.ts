@@ -213,6 +213,8 @@ export interface HarnessAPI {
     }>;
     cleanupLegacyMemory: () => Promise<{ removed: boolean }>;
     setConversationTitle: (conversationId: string, title: string) => Promise<void>;
+    /** Replace the dictation's text (the last user message), as edited in the Composer. */
+    setDictationText: (conversationId: string, content: string) => Promise<void>;
     markVoiceDictationSession: (conversationId: string) => Promise<string>;
     linkDictationRecording: (conversationId: string, path: string) => Promise<void>;
     getConversationRecordings: (conversationId: string) => Promise<{ recordings: RecordingLink[] }>;

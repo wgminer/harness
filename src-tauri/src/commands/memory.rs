@@ -131,6 +131,19 @@ pub async fn memory_cleanup_legacy_memory() -> Result<Value, String> {
     Ok(serde_json::json!({ "removed": removed }))
 }
 
+/// The dictation's text, edited in the Composer: replaces the last user message.
+#[command(rename_all = "camelCase")]
+pub async fn memory_set_dictation_text(
+    state: State<'_, AppState>,
+    conversation_id: String,
+    content: String,
+) -> Result<(), String> {
+    crate::memory::set_last_user_message(&state, &conversation_id, &content)
+        .await
+        .map(|_| ())
+        .map_err(map_err)
+}
+
 #[command(rename_all = "camelCase")]
 pub async fn memory_set_conversation_title(
     state: State<'_, AppState>,

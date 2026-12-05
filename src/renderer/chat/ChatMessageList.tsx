@@ -5,7 +5,6 @@ import {
   type Message,
   MarkdownContent,
   CopyButton,
-  OpenInComposerButton,
   SaveToNotesButton,
   formatMessageTime,
   getInlineWriteup,
@@ -32,8 +31,6 @@ interface ChatMessageListProps {
   savedNoteIds: Record<string, string>;
   onCopied: (id: string | null) => void;
   onSaveToNotes: (id: string, content: string, messageTimestamp?: number) => void | Promise<void>;
-  /** Shown only where the Composer is reachable. */
-  onOpenInComposer?: (content: string) => void;
   streamingContent: string;
   sending: boolean;
   polishHintAfterDictation: boolean;
@@ -55,7 +52,6 @@ export function ChatMessageList({
   savedNoteIds,
   onCopied,
   onSaveToNotes,
-  onOpenInComposer,
   streamingContent,
   sending,
   polishHintAfterDictation,
@@ -352,9 +348,6 @@ export function ChatMessageList({
                       savedNoteIds={savedNoteIds}
                       onSaveToNotes={onSaveToNotes}
                     />
-                  ) : null}
-                  {onOpenInComposer ? (
-                    <OpenInComposerButton content={saveCopyContent} onOpenInComposer={onOpenInComposer} />
                   ) : null}
                   <CopyButton content={saveCopyContent} messageId={m.id} copiedId={copiedId} onCopied={onCopied} />
                 </div>

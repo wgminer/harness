@@ -218,6 +218,9 @@ export function createBrowserAdapter(): HarnessAPI {
         };
       },
       cleanupLegacyMemory: async () => ({ removed: false }),
+      setDictationText: async (conversationId, content) => {
+        store.setLastUserMessage(conversationId, content);
+      },
       setConversationTitle: async (conversationId, title) => {
         store.setConversationTitle(conversationId, title);
         emitBrowserEvent("chat:conversationTitleUpdated", { conversationId });

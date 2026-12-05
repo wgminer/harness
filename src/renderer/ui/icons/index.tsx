@@ -33,7 +33,6 @@ import {
   Cloud as PhCloud,
   Copy as PhCopy,
   DeviceMobile,
-  Diamond as PhDiamond,
   DotsThreeVertical,
   DownloadSimple,
   Eye as PhEye,
@@ -121,7 +120,6 @@ export const CircleCheck = icon(CheckCircle);
 export const ClipboardCopy = icon(PhCopy);
 export const Cloud = icon(PhCloud);
 export const Copy = icon(PhCopy);
-export const Diamond = icon(PhDiamond);
 export const Download = icon(DownloadSimple);
 export const ExternalLink = icon(ArrowSquareOut);
 export const Eye = icon(PhEye);

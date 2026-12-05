@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { getListContinuationPrefixForLine } from "../../shared/writing";
 import { markdownMarks, renderMarked } from "./composerMarkdown";
 import { wordRangeIn } from "./composerText";
@@ -12,6 +12,15 @@ interface WheelPos {
   top: number;
 }
 
+interface ComposerViewProps {
+  /** The text to start from; remount (with a key) to load different text. */
+  initialText: string;
+  /** Every change to the text, typed or applied. */
+  onTextChange: (text: string) => void;
+  /** More buttons for the bottom strip, after Clarify, Shorten and Structure. */
+  actions?: ReactNode;
+}
+
 /**
  * The Composer: one surface for refining a short piece of text. The mirror
  * draws the text; a transparent textarea on top takes typing, caret and
@@ -20,10 +29,11 @@ interface WheelPos {
  * rewritten to fit it; up and down try each one in place, Enter keeps it, Esc
  * puts the words back. Clarify (⌥C), Shorten (⌥T)
  * and Structure rewrite the whole text in place, as a preview; hold ⌥ to see
- * the original. ⌥[ and ⌥] roll through saved versions.
+ * the original. ⌥[ and ⌥] roll through saved versions. A dictation opens
+ * here; its reply pills sit in the bottom strip as `actions`.
  */
-export function ComposerView() {
-  const c = useComposer();
+export function ComposerView({ initialText, onTextChange, actions }: ComposerViewProps) {
+  const c = useComposer(initialText, onTextChange);
   const surfaceRef = useRef<HTMLDivElement>(null);
   const [wheelPos, setWheelPos] = useState<WheelPos | null>(null);
   /** Holding ⌥ during a preview shows the original. */
@@ -305,6 +315,7 @@ export function ComposerView() {
             >
               Structure
             </button>
+            {actions}
           </>
         )}
       </div>

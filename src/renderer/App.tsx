@@ -11,8 +11,6 @@ import { NotesView } from "./notes/WritingSurfaceView";
 import { ImageCanvasView } from "./images/ImageCanvasView";
 import { Sidebar } from "./sidebar/Sidebar";
 import { DevChatView, DevDictationView, DevPlaceholderView } from "./dev/devPlayground";
-import { ComposerView } from "./composer/ComposerView";
-import { loadIntoComposer } from "./composer/useComposer";
 import { isTauriRuntime } from "./browser/isTauriRuntime";
 import { SetupNoticeModal } from "./setup/SetupNoticeModal";
 import { DictationPill } from "./recording/DictationPill";
@@ -362,12 +360,6 @@ export default function App() {
     setView(devView);
   }, []);
 
-  /** Load text into the Composer and switch to it, like Save as note does for notes. */
-  const openInComposer = useCallback((content: string) => {
-    loadIntoComposer(content.trim());
-    setView("dev-composer");
-  }, []);
-
   const chatTitlePending =
     view === "chat" &&
     activeChatConversation != null &&
@@ -396,8 +388,6 @@ export default function App() {
         return "Dev · Note";
       case "dev-image":
         return "Dev · Image";
-      case "dev-composer":
-        return "Composer";
       case "notes": {
         const activeNote = notes.find((note) => note.id === activeNoteId);
         if (!activeNote) return "Notes";
@@ -496,7 +486,6 @@ export default function App() {
                   onOpenNotesView={(noteId) =>
                     openNoteInMain(noteId, { fromConversationId: conversationId })
                   }
-                  onOpenInComposer={isTauriRuntime() ? undefined : openInComposer}
                   onOpenConversation={openConversation}
                   chatInputDraft={chatInputDraft}
                   onChatInputDraftConsumed={() => setChatInputDraft(null)}
@@ -558,7 +547,6 @@ export default function App() {
           {view === "dev-dictation" && <DevDictationView />}
           {view === "dev-note" && <DevPlaceholderView kind="note" />}
           {view === "dev-image" && <DevPlaceholderView kind="image" />}
-          {view === "dev-composer" && <ComposerView />}
         </main>
       </div>
       <SearchPalette
