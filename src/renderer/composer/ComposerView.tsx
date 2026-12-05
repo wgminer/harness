@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
-import { countComposerWords } from "./composerText";
 import { RewriteBar, shownCandidate, VersionStrip } from "./ComposerRewrite";
 import { Flap } from "./Flap";
 import { useComposer } from "./useComposer";
@@ -160,7 +159,6 @@ export function ComposerView() {
   const before = c.span ? c.text.slice(0, c.span.start) : c.text;
   const after = c.span ? c.text.slice(c.span.end) : "";
   const active = c.preview + 1;
-  const words = countComposerWords(c.text);
 
   let mirror;
   if (previewInText && c.rewrite && candidate != null) {
@@ -305,9 +303,6 @@ export function ComposerView() {
           </div>
         )}
         <VersionStrip versions={c.versions} versionAt={c.versionAt} onGo={c.goToVersion} />
-        <span className="composer-count">
-          {words} word{words === 1 ? "" : "s"}
-        </span>
       </aside>
     </div>
   );

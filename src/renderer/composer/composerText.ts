@@ -20,11 +20,6 @@ export function wordRangeAt(doc: string, pos: number): RefineRange | null {
   return { start, end, text: doc.slice(start, end) };
 }
 
-/** Word count for the readout under the text. */
-export function countComposerWords(text: string): number {
-  return text.trim() ? text.trim().split(/\s+/).length : 0;
-}
-
 /**
  * The span to open for a textarea selection: the selected text trimmed of
  * surrounding whitespace, or the word at the caret when nothing is selected.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countComposerWords, spanForSelection, stepPreview, wordRangeAt } from "./composerText";
+import { spanForSelection, stepPreview, wordRangeAt } from "./composerText";
 
 describe("wordRangeAt", () => {
   const doc = "We can't ship it -- not yet.";
@@ -50,12 +50,5 @@ describe("stepPreview", () => {
 
   it("loops up from the original to the last option", () => {
     expect(stepPreview(-1, -1, 3)).toBe(2);
-  });
-});
-
-describe("countComposerWords", () => {
-  it("counts words and ignores extra whitespace", () => {
-    expect(countComposerWords("  two   words ")).toBe(2);
-    expect(countComposerWords("   ")).toBe(0);
   });
 });

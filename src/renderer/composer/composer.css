@@ -52,9 +52,10 @@
 
 .composer-surface {
   position: relative;
-  font-family: var(--font-family);
-  font-size: 22px;
-  line-height: 1.5;
+  /* Same type as the note editor. */
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size);
+  line-height: var(--line-height-prose);
   color: var(--fg);
 }
 
@@ -238,12 +239,6 @@
   display: flex;
   align-items: center;
   gap: var(--space-1);
-}
-
-.composer-count {
-  font-size: var(--font-size-caption);
-  color: var(--fg-muted);
-  font-variant-numeric: tabular-nums;
 }
 
 /* ---- rewrite previews --------------------------------------------------- */
