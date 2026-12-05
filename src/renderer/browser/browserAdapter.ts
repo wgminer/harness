@@ -277,9 +277,6 @@ export function createBrowserAdapter(): HarnessAPI {
       },
       onUpdated: (cb) => onBrowserEvent<{ type: string }>("customization:updated", cb),
     },
-    search: {
-      lookupImage: async () => ({ query: "", error: WEB_UNSUPPORTED }),
-    },
     notes: {
       list: async () => noteSummaries(store.notes()),
       create: async (title, content) => store.createNote(title, content),

@@ -41,7 +41,6 @@ type PersistedFormState = {
   globalFnHotkey: boolean;
   bringToFrontOnBackgroundDictation: boolean;
   openToComposeOnLaunch: boolean;
-  selectionImageLookup: boolean;
   cleanupEnabled: boolean;
   cleanupPrompt: string;
   transcriptGlossary: string[];
@@ -116,9 +115,6 @@ export function useSettingsForm({
   const [openToComposeOnLaunch, setOpenToComposeOnLaunch] = useState(
     initialNonSecret?.openToComposeOnLaunch ?? D.chat!.openToComposeOnLaunch,
   );
-  const [selectionImageLookup, setSelectionImageLookup] = useState(
-    initialNonSecret?.selectionImageLookup ?? D.chat!.selectionImageLookup,
-  );
   const [tavilyApiKey, setTavilyApiKey] = useState(initialSecrets?.tavilyApiKey ?? "");
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
   const [r2AccountId, setR2AccountId] = useState(initialNonSecret?.r2AccountId ?? D.sync!.accountId);
@@ -172,7 +168,6 @@ export function useSettingsForm({
       globalFnHotkey,
       bringToFrontOnBackgroundDictation,
       openToComposeOnLaunch,
-      selectionImageLookup,
       cleanupEnabled,
       cleanupPrompt,
       transcriptGlossary,
@@ -195,7 +190,6 @@ export function useSettingsForm({
       globalFnHotkey,
       bringToFrontOnBackgroundDictation,
       openToComposeOnLaunch,
-      selectionImageLookup,
       cleanupEnabled,
       cleanupPrompt,
       transcriptGlossary,
@@ -254,7 +248,6 @@ export function useSettingsForm({
         globalFnHotkey: nonSecret.globalFnHotkey,
         bringToFrontOnBackgroundDictation: nonSecret.bringToFrontOnBackgroundDictation,
         openToComposeOnLaunch: nonSecret.openToComposeOnLaunch,
-        selectionImageLookup: nonSecret.selectionImageLookup,
         cleanupEnabled: nonSecret.cleanupEnabled,
         cleanupPrompt: nonSecret.cleanupPrompt,
         transcriptGlossary: nonSecret.transcriptGlossary,
@@ -279,7 +272,6 @@ export function useSettingsForm({
       setGlobalFnHotkey(hydrated.globalFnHotkey);
       setBringToFrontOnBackgroundDictation(hydrated.bringToFrontOnBackgroundDictation);
       setOpenToComposeOnLaunch(hydrated.openToComposeOnLaunch);
-      setSelectionImageLookup(hydrated.selectionImageLookup);
       setCleanupEnabled(hydrated.cleanupEnabled);
       setCleanupPrompt(hydrated.cleanupPrompt);
       setTranscriptGlossary(hydrated.transcriptGlossary);
@@ -421,7 +413,6 @@ export function useSettingsForm({
         },
         chat: {
           openToComposeOnLaunch: next.openToComposeOnLaunch,
-          selectionImageLookup: next.selectionImageLookup,
         },
         transcription: {
           cleanup: {
@@ -533,7 +524,6 @@ export function useSettingsForm({
     globalFnHotkey,
     bringToFrontOnBackgroundDictation,
     openToComposeOnLaunch,
-    selectionImageLookup,
     cleanupEnabled,
     cleanupPrompt,
     transcriptGlossary,
@@ -578,7 +568,6 @@ export function useSettingsForm({
     globalFnHotkey, setGlobalFnHotkey,
     bringToFrontOnBackgroundDictation, setBringToFrontOnBackgroundDictation,
     openToComposeOnLaunch, setOpenToComposeOnLaunch,
-    selectionImageLookup, setSelectionImageLookup,
     accent, setAccent,
     appearanceTheme, setAppearanceTheme,
     cropCursor, setCropCursor,

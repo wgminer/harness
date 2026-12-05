@@ -27,7 +27,6 @@ export type NonSecretSettingsHydration = {
   globalFnHotkey: boolean;
   bringToFrontOnBackgroundDictation: boolean;
   openToComposeOnLaunch: boolean;
-  selectionImageLookup: boolean;
   cleanupEnabled: boolean;
   cleanupPrompt: string;
   transcriptGlossary: string[];
@@ -128,8 +127,6 @@ export function nonSecretHydrationFromSettings(S: Settings): NonSecretSettingsHy
       S.chat?.openToComposeOnLaunch ??
       (S.chat as { composeFirst?: boolean } | undefined)?.composeFirst ??
       D.chat!.openToComposeOnLaunch,
-    selectionImageLookup:
-      S.chat?.selectionImageLookup ?? D.chat!.selectionImageLookup,
     cleanupEnabled: S.transcription?.cleanup?.enabled ?? D.transcription?.cleanup?.enabled ?? false,
     cleanupPrompt: migrateCleanupPrompt(S.transcription?.cleanup?.prompt ?? D.transcription?.cleanup?.prompt ?? ""),
     transcriptGlossary: resolveGlossary(S.transcription),

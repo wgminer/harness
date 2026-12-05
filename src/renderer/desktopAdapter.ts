@@ -218,10 +218,6 @@ export function createHarnessAdapter(): HarnessAPI {
       onUpdated: (cb) =>
         subscribe<{ type: string }>("customization:updated", (p) => cb(p)),
     },
-    search: {
-      lookupImage: (query: string) =>
-        invoke(cmd("search:lookupImage"), { query }),
-    },
     notes: {
       list: () => invoke(cmd("notes:list")),
       create: (title?: string, content?: string, options?: { conversationId?: string }) =>

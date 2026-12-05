@@ -54,7 +54,6 @@ describe("tauriCommandName", () => {
     expect(tauriCommandName("images:deleteVersion")).toBe("images_delete_version");
     expect(tauriCommandName("images:copyToClipboard")).toBe("images_copy_to_clipboard");
     expect(tauriCommandName("images:revealInFinder")).toBe("images_reveal_in_finder");
-    expect(tauriCommandName("search:lookupImage")).toBe("search_lookup_image");
     expect(tauriCommandName("chat:getContextPreview")).toBe("chat_get_context_preview");
     expect(tauriCommandName("memory:linkDictationRecording")).toBe("memory_link_dictation_recording");
     expect(tauriCommandName("memory:getConversationRecordings")).toBe(

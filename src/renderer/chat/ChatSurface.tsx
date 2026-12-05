@@ -3,7 +3,6 @@ import type { MutableRefObject, ReactNode, RefObject } from "react";
 import { ChatComposer } from "./ChatComposer";
 import type { PastedTextBlock } from "./pastedText";
 import { ChatMessageList } from "./ChatMessageList";
-import { ChatSelectionImagePopover } from "./ChatSelectionImagePopover";
 import {
   type Message,
   type ToolCallDisplay,
@@ -237,7 +236,6 @@ export function ChatSurface({
           />
         )}
       </div>
-      <ChatSelectionImagePopover containerRef={chatPaneRef} />
     </div>
   );
 }

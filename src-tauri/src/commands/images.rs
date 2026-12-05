@@ -3,7 +3,6 @@
 use serde_json::Value;
 use tauri::{command, State};
 
-use crate::chat::assistant_tools::lookup_image;
 use crate::images::{
     cancel_image_generation, copy_image_to_clipboard, create_image, delete_image,
     delete_image_version, generate_image, list_images, read_image, reveal_image_in_finder,
@@ -12,12 +11,6 @@ use crate::images::{
 use crate::state::AppState;
 
 use super::map_err;
-
-#[command(rename_all = "camelCase")]
-pub async fn search_lookup_image(query: String) -> Result<Value, String> {
-    let payload = lookup_image(&query).await;
-    serde_json::to_value(payload).map_err(map_err)
-}
 
 #[command(rename_all = "camelCase")]
 pub async fn images_list(state: State<'_, AppState>) -> Result<Value, String> {

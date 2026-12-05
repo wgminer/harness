@@ -158,8 +158,6 @@ export interface Settings {
   chat?: {
     /** When true, app launch opens the centered compose splash instead of restoring the last session. */
     openToComposeOnLaunch: boolean;
-    /** When true, selecting text in chat looks up a Tavily image popover. */
-    selectionImageLookup: boolean;
   };
   /** Which provider runs chat and the other text calls (titles, cleanup, notes). */
   model?: {
@@ -244,7 +242,6 @@ export const DEFAULT_SETTINGS: Settings = {
   },
   chat: {
     openToComposeOnLaunch: true,
-    selectionImageLookup: false,
   },
   model: {
     provider: DEFAULT_CHAT_PROVIDER,

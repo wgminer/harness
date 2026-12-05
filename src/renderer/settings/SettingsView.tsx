@@ -66,7 +66,7 @@ export function SettingsView({
     noteTemplates, defaultNoteTemplateId, handleTemplatesChange,
     autoSend, setAutoSend, globalFnHotkey, setGlobalFnHotkey,
     bringToFrontOnBackgroundDictation, setBringToFrontOnBackgroundDictation,
-    openToComposeOnLaunch, setOpenToComposeOnLaunch, selectionImageLookup, setSelectionImageLookup,
+    openToComposeOnLaunch, setOpenToComposeOnLaunch,
     accent, setAccent, appearanceTheme, setAppearanceTheme, cropCursor, setCropCursor,
     chatFont, setChatFont,
     weatherZip, setWeatherZip,
@@ -205,8 +205,6 @@ export function SettingsView({
               setOpenToComposeOnLaunch={setOpenToComposeOnLaunch}
               weatherZip={weatherZip}
               setWeatherZip={setWeatherZip}
-              selectionImageLookup={selectionImageLookup}
-              setSelectionImageLookup={setSelectionImageLookup}
             />
           )}
 

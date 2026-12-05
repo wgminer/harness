@@ -158,7 +158,6 @@ pub fn run() {
             commands::notes::notes_alternatives,
             commands::notes::notes_tighten,
             commands::notes::notes_voice_edit,
-            commands::images::search_lookup_image,
             commands::images::images_list,
             commands::images::images_create,
             commands::images::images_read,

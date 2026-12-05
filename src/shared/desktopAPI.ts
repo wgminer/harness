@@ -264,15 +264,6 @@ export interface HarnessAPI {
     setLayout: (o: Partial<LayoutOptions>) => Promise<void>;
     onUpdated: (cb: (p: { type: string }) => void) => () => void;
   };
-  /** Tavily-backed lookups used by the desktop UI (not assistant tools). */
-  search: {
-    lookupImage: (query: string) => Promise<{
-      query: string;
-      imageUrl?: string;
-      description?: string;
-      error?: string;
-    }>;
-  };
   /** Multi-note Notes surface, separate from chat conversations. */
   notes: {
     list: () => Promise<NoteSummary[]>;

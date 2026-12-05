@@ -40,8 +40,6 @@ export interface GeneralSettingsTabProps {
   setOpenToComposeOnLaunch: (value: boolean) => void;
   weatherZip: string;
   setWeatherZip: (value: string) => void;
-  selectionImageLookup: boolean;
-  setSelectionImageLookup: (value: boolean) => void;
 }
 
 export function GeneralSettingsTab({
@@ -57,8 +55,6 @@ export function GeneralSettingsTab({
   setOpenToComposeOnLaunch,
   weatherZip,
   setWeatherZip,
-  selectionImageLookup,
-  setSelectionImageLookup,
 }: GeneralSettingsTabProps) {
   const normalizedAccent = normalizeAccentHex(accent);
   const isPreset = ACCENT_PRESETS.some((p) => normalizeAccentHex(p.hex) === normalizedAccent);
@@ -209,14 +205,6 @@ export function GeneralSettingsTab({
             }}
           />
         </SettingsRow>
-        <SettingsSwitchRow
-          id="selectionImageLookupToggle"
-          testId="settings-selection-image-lookup"
-          label="Look up images on selection"
-          description="Select text in a reply to find pictures of it."
-          checked={selectionImageLookup}
-          onChange={(e) => setSelectionImageLookup(e.target.checked)}
-        />
       </SettingsPane>
     </SettingsTabPanel>
   );

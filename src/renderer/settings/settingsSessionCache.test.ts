@@ -63,7 +63,7 @@ describe("settingsSessionCache", () => {
     it("fetches and seeds the cache on a cold open", async () => {
       const fetched = {
         ...DEFAULT_SETTINGS,
-        chat: { openToComposeOnLaunch: false, selectionImageLookup: false },
+        chat: { openToComposeOnLaunch: false },
       } satisfies Settings;
       const fetchSettings = vi.fn(async () => fetched);
       const setCache = vi.fn();
@@ -90,14 +90,13 @@ describe("settingsSessionCache", () => {
           globalFnHotkey: false,
           bringToFrontOnBackgroundDictation: true,
         },
-        chat: { openToComposeOnLaunch: false, selectionImageLookup: true },
+        chat: { openToComposeOnLaunch: false },
         appearance: { accent: "#112233", theme: "time" },
       });
       expect(hydrated.autoSend).toBe(false);
       expect(hydrated.globalFnHotkey).toBe(false);
       expect(hydrated.bringToFrontOnBackgroundDictation).toBe(true);
       expect(hydrated.openToComposeOnLaunch).toBe(false);
-      expect(hydrated.selectionImageLookup).toBe(true);
       expect(hydrated.accent).toBe("#112233");
       expect(hydrated.appearanceTheme).toBe("time");
       expect(hydrated.weatherZip).toBe(DEFAULT_SETTINGS.weather!.defaultZip);
