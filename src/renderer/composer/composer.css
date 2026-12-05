@@ -1,0 +1,243 @@
+/*
+ * Composer. The mirror draws the text; the textarea on top has invisible
+ * letters and handles typing, caret and selection. Both must lay out
+ * identically, so they share every type and box property below.
+ */
+.composer-page {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.composer-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.composer-column {
+  width: min(640px, 100%);
+  margin: 0 auto;
+  padding: var(--space-12) var(--space-5) var(--space-12);
+  box-sizing: border-box;
+}
+
+.composer-surface {
+  position: relative;
+  font-family: var(--font-family);
+  font-size: 22px;
+  line-height: 1.5;
+  color: var(--fg);
+}
+
+.composer-mirror,
+.composer-area {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.composer-mirror {
+  pointer-events: none;
+  min-height: 3lh;
+}
+
+.composer-area {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--accent);
+}
+
+.composer-area::selection {
+  background: var(--selection-bg);
+  color: transparent;
+}
+
+.composer-area::placeholder {
+  color: var(--fg-placeholder);
+  -webkit-text-fill-color: var(--fg-placeholder);
+}
+
+/* While a span is open the rest of the text steps back, so the rows read cleanly. */
+.composer-run {
+  transition: opacity var(--motion-duration-normal) var(--motion-ease-out);
+}
+
+.composer-surface--open .composer-run {
+  opacity: 0.15;
+}
+
+.composer-surface--open .composer-area {
+  caret-color: transparent;
+}
+
+.composer-surface--open .composer-area::selection {
+  background: transparent;
+}
+
+.composer-selspan {
+  background: var(--selection-bg);
+  border-radius: var(--radius-xs);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.composer-selspan--tried {
+  color: var(--accent-readable);
+}
+
+/* The wheel: one option per line in the text's own type. The active row sits on the word, where the text shows it. */
+.composer-wheel {
+  position: absolute;
+  z-index: 2;
+  max-width: calc(100% + var(--space-5));
+  transition: transform var(--motion-duration-fast) var(--motion-ease-out);
+  animation: composer-wheel-in var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+@keyframes composer-wheel-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.composer-wheel__rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.composer-wheel__row {
+  color: var(--fg-muted);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color var(--motion-duration-fast);
+}
+
+.composer-wheel__row:hover {
+  color: var(--fg);
+}
+
+.composer-wheel__row.is-here {
+  visibility: hidden;
+}
+
+.composer-wheel__row--original {
+  color: var(--fg-faint);
+  cursor: default;
+}
+
+.composer-wheel__row--skeleton {
+  cursor: default;
+  height: 1.5em;
+  display: flex;
+  align-items: center;
+}
+
+.composer-wheel__bar {
+  display: block;
+  height: 0.4em;
+  border-radius: var(--radius-xs);
+  background: var(--border-light);
+  animation: composer-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes composer-pulse {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+.composer-wheel__error {
+  font-size: var(--font-size-body);
+  color: var(--fg-muted);
+  white-space: normal;
+  max-width: 22rem;
+}
+
+.composer-flap {
+  white-space: nowrap;
+}
+
+.composer-flap__cell {
+  position: relative;
+  display: inline-block;
+}
+
+.composer-flap__hold {
+  visibility: hidden;
+}
+
+.composer-flap__face {
+  position: absolute;
+  inset: 0;
+  text-align: center;
+  animation: composer-flip 90ms var(--motion-ease-out);
+}
+
+@keyframes composer-flip {
+  from {
+    transform: rotateX(70deg);
+    opacity: 0.4;
+  }
+}
+
+.composer-footer,
+.composer-suggestion__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-6);
+}
+
+.composer-count {
+  flex: 1;
+  font-size: var(--font-size-caption);
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.composer-suggestion {
+  margin-top: var(--space-6);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--border-light);
+}
+
+.composer-suggestion__text {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.5;
+  color: var(--fg);
+  white-space: pre-wrap;
+}
+
+.composer-suggestion__bar {
+  margin-top: var(--space-3);
+}
+
+.composer-suggestion__error {
+  margin: var(--space-3) 0 0;
+  font-size: var(--font-size-caption);
+  color: var(--fg-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .composer-wheel,
+  .composer-run,
+  .composer-flap__face {
+    transition: none;
+    animation: none;
+  }
+}

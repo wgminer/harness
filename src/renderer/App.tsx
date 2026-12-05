@@ -11,6 +11,8 @@ import { NotesView } from "./notes/WritingSurfaceView";
 import { ImageCanvasView } from "./images/ImageCanvasView";
 import { Sidebar } from "./sidebar/Sidebar";
 import { DevChatView, DevDictationView, DevPlaceholderView } from "./dev/devPlayground";
+import { ComposerView } from "./composer/ComposerView";
+import { isTauriRuntime } from "./browser/isTauriRuntime";
 import { SetupNoticeModal } from "./setup/SetupNoticeModal";
 import { DictationPill } from "./recording/DictationPill";
 import { wireGlobalHotkeyActions } from "./recording/globalHotkeyController";
@@ -387,6 +389,8 @@ export default function App() {
         return "Dev · Note";
       case "dev-image":
         return "Dev · Image";
+      case "dev-composer":
+        return "Composer";
       case "notes": {
         const activeNote = notes.find((note) => note.id === activeNoteId);
         if (!activeNote) return "Notes";
@@ -452,7 +456,7 @@ export default function App() {
           appVersion={appVersion}
           updateStatus={updateStatus}
           onUpdateClick={startUpdate}
-          showDevSection={false}
+          showDevSection={!isTauriRuntime()}
           onDevViewSelect={handleDevViewSelect}
           arrivedLibraryIds={arrivals.arrivedLibraryIds}
         />
@@ -546,6 +550,7 @@ export default function App() {
           {view === "dev-dictation" && <DevDictationView />}
           {view === "dev-note" && <DevPlaceholderView kind="note" />}
           {view === "dev-image" && <DevPlaceholderView kind="image" />}
+          {view === "dev-composer" && <ComposerView />}
         </main>
       </div>
       <SearchPalette

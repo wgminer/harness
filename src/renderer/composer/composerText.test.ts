@@ -1,0 +1,43 @@
+import { describe, expect, it } from "vitest";
+import { countComposerWords, spanForSelection, stepPreview } from "./composerText";
+
+describe("spanForSelection", () => {
+  const text = "We should move the review to Thursday.";
+
+  it("opens the word at the caret when nothing is selected", () => {
+    expect(spanForSelection(text, 11, 11)).toEqual({ start: 10, end: 14, text: "move" });
+  });
+
+  it("trims whitespace around a dragged selection", () => {
+    expect(spanForSelection(text, 9, 19)).toEqual({ start: 10, end: 18, text: "move the" });
+  });
+
+  it("refuses a selection across a line break", () => {
+    expect(spanForSelection("one\ntwo", 0, 7)).toBeNull();
+  });
+
+  it("returns null between spaces", () => {
+    expect(spanForSelection("a  b", 2, 2)).toBeNull();
+  });
+});
+
+describe("stepPreview", () => {
+  it("moves down from the original into the options", () => {
+    expect(stepPreview(-1, 1, 3)).toBe(0);
+  });
+
+  it("loops from the last option back to the original", () => {
+    expect(stepPreview(2, 1, 3)).toBe(-1);
+  });
+
+  it("loops up from the original to the last option", () => {
+    expect(stepPreview(-1, -1, 3)).toBe(2);
+  });
+});
+
+describe("countComposerWords", () => {
+  it("counts words and ignores extra whitespace", () => {
+    expect(countComposerWords("  two   words ")).toBe(2);
+    expect(countComposerWords("   ")).toBe(0);
+  });
+});
