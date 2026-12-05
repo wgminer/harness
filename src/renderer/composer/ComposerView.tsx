@@ -269,44 +269,47 @@ export function ComposerView() {
 
           <div className="composer-below">
             <div className={["composer-actions", c.span ? "composer-actions--dim" : ""].filter(Boolean).join(" ")}>
-              <button
-                type="button"
-                className="btn btn-compact btn-ghost"
-                onClick={() => startRewrite("clarify")}
-                disabled={!c.text.trim()}
-              >
-                Clarify
-              </button>
-              <button
-                type="button"
-                className="btn btn-compact btn-ghost"
-                onClick={() => startRewrite("tighten")}
-                disabled={!c.text.trim()}
-              >
-                Shorten
-              </button>
-              <button
-                type="button"
-                className="btn btn-compact btn-ghost"
-                onClick={() => startRewrite("structure")}
-                disabled={!c.text.trim()}
-              >
-                Structure
-              </button>
+              {c.rewrite ? (
+                <RewriteBar
+                  rewrite={c.rewrite}
+                  onCycle={c.cycleCandidate}
+                  onRegenerate={c.regenerate}
+                  onRevert={c.dismissRewrite}
+                  onUse={c.applyRewrite}
+                />
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="btn btn-compact btn-ghost"
+                    onClick={() => startRewrite("clarify")}
+                    disabled={!c.text.trim()}
+                  >
+                    Clarify
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-compact btn-ghost"
+                    onClick={() => startRewrite("tighten")}
+                    disabled={!c.text.trim()}
+                  >
+                    Shorten
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-compact btn-ghost"
+                    onClick={() => startRewrite("structure")}
+                    disabled={!c.text.trim()}
+                  >
+                    Structure
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </div>
       </div>
-      <aside className="composer-rail" aria-label="Composer tools">
-        {c.rewrite ? (
-          <RewriteBar
-            rewrite={c.rewrite}
-            onCycle={c.cycleCandidate}
-            onRegenerate={c.regenerate}
-            onRevert={c.dismissRewrite}
-            onUse={c.applyRewrite}
-          />
-        ) : null}
+      <aside className="composer-rail" aria-label="Versions">
         <VersionStrip versions={c.versions} versionAt={c.versionAt} onGo={c.goToVersion} />
       </aside>
     </div>

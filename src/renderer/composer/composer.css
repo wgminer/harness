@@ -21,8 +21,8 @@
 
 /*
  * Centered like a single-message dictation: equal flexible space above the text
- * and below it. Clarify, Shorten and Structure sit under the text; the rewrite controls
- * and versions float in the rail at the top right.
+ * and below it. Clarify, Shorten and Structure sit under the text, and a
+ * rewrite's controls take their place; versions float at the top right.
  */
 .composer-column {
   flex: 1 0 auto;
@@ -206,7 +206,7 @@
   animation: composer-version-in var(--motion-duration-fast) var(--motion-ease-out);
 }
 
-/* Rewrite controls and versions float at the top right, like the Notes toolbar. */
+/* Versions float at the top right, like the Notes toolbar. */
 .composer-rail {
   position: absolute;
   top: var(--space-3);
@@ -219,11 +219,11 @@
   max-width: 280px;
 }
 
-/* Clarify, Shorten and Structure, centered under the text. */
+/* Clarify, Shorten and Structure, centered under the text; a rewrite's controls replace them. */
 .composer-actions {
   display: flex;
   justify-content: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
   margin-top: var(--space-6);
   transition: opacity var(--motion-duration-fast);
 }
@@ -299,8 +299,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-1);
+  justify-content: center;
+  gap: var(--space-2);
 }
 
 .composer-rewrite-bar__error {
@@ -308,6 +308,7 @@
   margin: 0;
   font-size: var(--font-size-caption);
   color: var(--fg-muted);
+  text-align: center;
 }
 
 /* One compact bordered unit: ‹ 2/3 › */
