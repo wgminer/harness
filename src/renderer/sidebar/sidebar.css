@@ -345,7 +345,7 @@ button.sidebar-item {
   justify-content: center;
   width: var(--icon-size-sm);
   height: var(--icon-size-sm);
-  color: color-mix(in oklab, var(--fg-muted) 60%, transparent);
+  color: var(--fg-faint);
   transition: color var(--motion-duration-ui) var(--motion-ease-standard);
 }
 

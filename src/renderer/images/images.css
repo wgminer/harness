@@ -277,6 +277,11 @@
   color: color-mix(in srgb, var(--fg) 55%, transparent);
 }
 
+html[data-appearance="light"] .image-canvas__placeholder,
+html[data-appearance="light"] .image-canvas__empty {
+  color: var(--fg-muted);
+}
+
 .image-canvas__placeholder p,
 .image-canvas__empty p {
   margin: 0;

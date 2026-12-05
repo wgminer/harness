@@ -252,6 +252,11 @@
   background: var(--overlay);
 }
 
+/* Raw accents are pastel on light fills; use the darkened variant for the label. */
+html[data-appearance="light"] .settings-segment--active {
+  color: var(--accent-readable);
+}
+
 .settings-segment:focus-visible {
   outline: var(--focus-ring);
   outline-offset: 2px;

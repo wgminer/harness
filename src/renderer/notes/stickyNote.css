@@ -63,6 +63,11 @@
   color: var(--accent);
 }
 
+html[data-appearance="light"] .windowed-note__action--active,
+html[data-appearance="light"] .windowed-note__action--active:hover:not(:disabled) {
+  color: var(--accent-readable);
+}
+
 .windowed-note__action svg {
   width: 14px;
   height: 14px;

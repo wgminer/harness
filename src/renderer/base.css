@@ -121,6 +121,9 @@
   /* --- Text --- */
   --fg: #ccc;
   --fg-muted: #999;
+  /* Resting icons that brighten on hover (titlebar, sidebar glyphs, copy buttons). */
+  --fg-faint: color-mix(in oklab, var(--fg-muted) 60%, transparent);
+  --fg-placeholder: color-mix(in oklab, var(--fg) 40%, var(--bg));
 
   /* --- Accent (single source; variants derived via color-mix) --- */
   --accent: #5b9cf5;
@@ -315,7 +318,7 @@ html[data-appearance="time"] {
   --scrollbar-thumb: var(--tod-scrollbar-thumb, #6a6c6f);
 }
 
-/* Light theme: same roles, inverted brightness. Accent variants mix toward black for contrast. */
+/* Light theme: same roles, inverted brightness. Accent variants mix toward black so every preset clears 4.5:1. */
 html[data-appearance="light"] {
   color-scheme: light;
 
@@ -323,13 +326,17 @@ html[data-appearance="light"] {
   --bg-secondary: #fff;
   --bg-elevated: #fff;
   --fg: #222;
-  --fg-muted: #6b6b6b;
+  /* Muted text stays at 4.5:1 or better on every light fill (bg, buttons, hovers). */
+  --fg-muted: #5f5f5d;
+  /* Resting icons: 3:1 on --bg, as non-text UI needs. */
+  --fg-faint: #80807e;
+  --fg-placeholder: color-mix(in oklab, var(--fg) 58%, var(--bg));
 
-  --accent-readable: color-mix(in oklab, var(--accent) 70%, black);
+  --accent-readable: color-mix(in oklab, var(--accent) 60%, black);
 
-  --border-light: #a0a0a0;
-  --border-edge: #e0e0de;
-  --border-input: #d2d2d0;
+  --border-light: #929290;
+  --border-edge: #dadad7;
+  --border-input: #c4c4c2;
 
   --btn-bg: #e8e8e6;
   --btn-bg-hover: #dcdcda;
@@ -344,7 +351,7 @@ html[data-appearance="light"] {
 
   --selection-bg: color-mix(in oklab, var(--accent) 30%, var(--bg));
 
-  --scrollbar-thumb: #b4b4b2;
+  --scrollbar-thumb: #9e9e9c;
   --scrollbar-track: #eaeae8;
 
   --waveform-stroke: #222;
@@ -353,7 +360,7 @@ html[data-appearance="light"] {
   --danger-fg: #b3261e;
   --danger-muted: #e6a39b;
   --danger-surface: #f9dedb;
-  --warning-fg: #a86400;
+  --warning-fg: #8f5c00;
   --success-fg: #1f7a35;
 
   --scrim: rgba(0, 0, 0, 0.25);
@@ -736,7 +743,7 @@ hr {
   border-radius: 0;
   line-height: 0;
   background: transparent;
-  color: color-mix(in oklab, var(--fg-muted) 55%, transparent);
+  color: var(--fg-faint);
   cursor: var(--cursor-pointer);
 }
 
@@ -828,7 +835,7 @@ hr {
   border-radius: var(--radius-control-sm);
   background: transparent;
   /* Dim through color, not opacity: fading opacity re-rasterizes the icon and it visibly shifts. */
-  color: color-mix(in oklab, var(--fg-muted) 55%, transparent);
+  color: var(--fg-faint);
   cursor: var(--cursor-pointer);
   transition:
     color var(--motion-duration-ui) var(--motion-ease-standard),
