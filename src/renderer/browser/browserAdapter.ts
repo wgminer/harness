@@ -13,7 +13,8 @@ import { playWebChime } from "../recording/recordingUtils";
 import { createBrowserChat } from "./browserChat";
 import { emitBrowserEvent, onBrowserEvent } from "./browserEvents";
 import { browserContextPreview, browserSystemPromptPreview } from "./browserPrompt";
-import { createBrowserStore } from "./browserStore";
+import { createBrowserStore, type BrowserSecrets } from "./browserStore";
+import type { HostedProviderId } from "../../shared/chatProviders";
 import { demoAlternatives, demoTighten } from "./browserRefine";
 
 const WEB_UNSUPPORTED = "This action is desktop-only. The browser shell keeps chat, notes, and settings in localStorage.";
@@ -27,6 +28,31 @@ const externalButtonStub: ExternalButtonStatus = {
   useMic: false,
   micAvailable: false,
 };
+
+/** The browser store keeps its older per-provider secret names. */
+const BROWSER_PROVIDER_SECRET = {
+  openai: "openaiApiKey",
+  claude: "anthropicApiKey",
+  google: "googleApiKey",
+  openrouter: "openRouterApiKey",
+} as const satisfies Record<HostedProviderId, keyof BrowserSecrets>;
+
+function browserProviderKeys(store: ReturnType<typeof createBrowserStore>): Record<HostedProviderId, string> {
+  const secrets = store.secrets();
+  return mapProviderKeys(BROWSER_PROVIDER_SECRET, (field) => secrets[field]);
+}
+
+function mapProviderKeys<A, B>(
+  keys: Record<HostedProviderId, A>,
+  fn: (value: A) => B,
+): Record<HostedProviderId, B> {
+  return {
+    openai: fn(keys.openai),
+    claude: fn(keys.claude),
+    google: fn(keys.google),
+    openrouter: fn(keys.openrouter),
+  };
+}
 
 function browserSyncStatus(): SyncStatus {
   return {
@@ -88,32 +114,24 @@ export function createBrowserAdapter(): HarnessAPI {
     },
     credentials: {
       getStatus: async () => ({
-        hasOpenAIApiKey: store.secrets().openaiApiKey.trim().length > 0,
-        hasAnthropicApiKey: store.secrets().anthropicApiKey.trim().length > 0,
-        hasOpenRouterApiKey: store.secrets().openRouterApiKey.trim().length > 0,
+        providerKeys: mapProviderKeys(browserProviderKeys(store), (key) => key.trim().length > 0),
         hasTavilyApiKey: store.secrets().tavilyApiKey.trim().length > 0,
         hasR2SecretAccessKey: false,
-        hasGoogleApiKey: false,
         encryptionAvailable: false,
         // The browser shell only streams from OpenAI (or dummy replies).
         chatProvider: "openai",
         chatModelReady: store.secrets().openaiApiKey.trim().length > 0,
       }),
-      getSecretsForSettings: async () => ({ ...store.secrets() }),
-      setOpenAIApiKey: async (value) => {
-        store.setSecret("openaiApiKey", value.trim());
-      },
-      setAnthropicApiKey: async (value) => {
-        store.setSecret("anthropicApiKey", value.trim());
-      },
-      setOpenRouterApiKey: async (value) => {
-        store.setSecret("openRouterApiKey", value.trim());
+      getSecretsForSettings: async () => ({
+        providerApiKeys: browserProviderKeys(store),
+        tavilyApiKey: store.secrets().tavilyApiKey,
+        r2SecretAccessKey: store.secrets().r2SecretAccessKey,
+      }),
+      setProviderApiKey: async (provider, value) => {
+        store.setSecret(BROWSER_PROVIDER_SECRET[provider], value.trim());
       },
       setTavilyApiKey: async (value) => {
         store.setSecret("tavilyApiKey", value.trim());
-      },
-      setGoogleApiKey: async (value) => {
-        store.setSecret("googleApiKey", value.trim());
       },
       setR2SecretAccessKey: async () => {},
     },

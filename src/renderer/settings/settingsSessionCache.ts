@@ -16,10 +16,9 @@ import {
 } from "../../shared/writing";
 import type { SettingsTabId } from "./settingsNavConfig";
 
+/** Secrets the settings form edits; model provider keys are in useModelSettings. */
 export type CachedSettingsSecrets = {
-  openaiApiKey: string;
   tavilyApiKey: string;
-  googleApiKey: string;
   r2SecretAccessKey: string;
 };
 

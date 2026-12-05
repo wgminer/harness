@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::sync::Once;
 
@@ -6,6 +6,7 @@ use keyring::Entry;
 use serde::{Deserialize, Serialize};
 
 use crate::env_util::{is_harness_dev, is_harness_e2e};
+use crate::llm::ProviderKind;
 use crate::paths::get_credentials_path;
 
 pub const SERVICE: &str = "com.harness.credentials";
@@ -75,14 +76,10 @@ impl CredentialKey {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CredentialStatus {
-    #[serde(rename = "hasOpenAIApiKey")]
-    pub has_open_ai_api_key: bool,
-    pub has_anthropic_api_key: bool,
-    pub has_open_router_api_key: bool,
+    /// Hosted provider id → it has a key, saved or from the environment.
+    pub provider_keys: BTreeMap<String, bool>,
     pub has_tavily_api_key: bool,
     pub has_r2_secret_access_key: bool,
-    /// Includes a key supplied through the environment.
-    pub has_google_api_key: bool,
     pub encryption_available: bool,
     /// The provider text calls use (`chatProviders.json` id).
     pub chat_provider: String,
@@ -93,18 +90,10 @@ pub struct CredentialStatus {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SettingsSecrets {
-    #[serde(rename = "openaiApiKey")]
-    pub openai_api_key: String,
-    #[serde(rename = "anthropicApiKey")]
-    pub anthropic_api_key: String,
-    #[serde(rename = "openRouterApiKey")]
-    pub open_router_api_key: String,
-    #[serde(rename = "tavilyApiKey")]
+    /// Hosted provider id → its saved key (not one from the environment).
+    pub provider_api_keys: BTreeMap<String, String>,
     pub tavily_api_key: String,
-    #[serde(rename = "r2SecretAccessKey")]
     pub r2_secret_access_key: String,
-    #[serde(rename = "googleApiKey")]
-    pub google_api_key: String,
 }
 
 fn entry_for(key: CredentialKey) -> Result<Entry, keyring::Error> {
@@ -275,12 +264,12 @@ pub fn delete_credential(key: CredentialKey) -> Result<(), keyring::Error> {
 
 pub async fn get_secrets_for_settings() -> SettingsSecrets {
     SettingsSecrets {
-        openai_api_key: get_credential(CredentialKey::OpenAiApiKey).unwrap_or_default(),
-        anthropic_api_key: get_credential(CredentialKey::AnthropicApiKey).unwrap_or_default(),
-        open_router_api_key: get_credential(CredentialKey::OpenRouterApiKey).unwrap_or_default(),
+        provider_api_keys: ProviderKind::HOSTED
+            .iter()
+            .map(|&kind| (kind.as_str().to_string(), saved_provider_api_key(kind).unwrap_or_default()))
+            .collect(),
         tavily_api_key: get_credential(CredentialKey::TavilyApiKey).unwrap_or_default(),
         r2_secret_access_key: get_credential(CredentialKey::R2SecretAccessKey).unwrap_or_default(),
-        google_api_key: get_credential(CredentialKey::GoogleApiKey).unwrap_or_default(),
     }
 }
 
@@ -288,12 +277,12 @@ pub async fn get_credential_status() -> CredentialStatus {
     let secrets = get_secrets_for_settings().await;
     let chat = crate::llm::chat_provider_status().await;
     CredentialStatus {
-        has_open_ai_api_key: !secrets.openai_api_key.trim().is_empty(),
-        has_anthropic_api_key: !secrets.anthropic_api_key.trim().is_empty(),
-        has_open_router_api_key: !secrets.open_router_api_key.trim().is_empty(),
+        provider_keys: ProviderKind::HOSTED
+            .iter()
+            .map(|&kind| (kind.as_str().to_string(), !resolve_provider_api_key(kind).is_empty()))
+            .collect(),
         has_tavily_api_key: !secrets.tavily_api_key.trim().is_empty(),
         has_r2_secret_access_key: !secrets.r2_secret_access_key.trim().is_empty(),
-        has_google_api_key: !resolve_google_api_key().await.trim().is_empty(),
         encryption_available: encryption_available(),
         chat_provider: chat.provider,
         chat_model_ready: chat.ready,
@@ -338,47 +327,62 @@ pub async fn migrate_secrets_from_settings_raw(raw: &mut serde_json::Value) -> b
     changed
 }
 
-pub async fn resolve_openai_api_key() -> String {
-    get_credential(CredentialKey::OpenAiApiKey).unwrap_or_default()
+fn provider_credential_key(kind: ProviderKind) -> Option<CredentialKey> {
+    kind.api_key_spec()
+        .and_then(|spec| CredentialKey::from_str(&spec.credential))
 }
 
-pub async fn resolve_anthropic_api_key() -> String {
-    get_credential(CredentialKey::AnthropicApiKey).unwrap_or_default()
+fn saved_provider_api_key(kind: ProviderKind) -> Option<String> {
+    provider_credential_key(kind).and_then(get_credential)
 }
 
-pub async fn resolve_open_router_api_key() -> String {
-    get_credential(CredentialKey::OpenRouterApiKey).unwrap_or_default()
+/// Save (or clear, with an empty value) a hosted provider's key.
+pub fn set_provider_api_key(kind: ProviderKind, value: &str) -> Result<(), keyring::Error> {
+    match provider_credential_key(kind) {
+        Some(key) => set_credential(key, value),
+        None => Ok(()),
+    }
 }
 
 pub async fn resolve_tavily_api_key() -> String {
     get_credential(CredentialKey::TavilyApiKey).unwrap_or_default()
 }
 
-/// Dev builds also read `GOOGLE_API_KEY` from the repo's `.env.local`.
+/// Dev builds also read keys from the repo's `.env.local`.
 #[cfg(debug_assertions)]
-fn google_api_key_from_env_local() -> Option<String> {
+fn env_local_value(name: &str) -> Option<String> {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../.env.local");
     let raw = fs::read_to_string(path).ok()?;
+    let prefix = format!("{name}=");
     raw.lines()
-        .find_map(|line| line.trim().strip_prefix("GOOGLE_API_KEY="))
+        .find_map(|line| line.trim().strip_prefix(prefix.as_str()).map(str::to_string))
         .map(|value| value.trim().trim_matches(['"', '\'']).to_string())
         .filter(|value| !value.is_empty())
 }
 
 #[cfg(not(debug_assertions))]
-fn google_api_key_from_env_local() -> Option<String> {
+fn env_local_value(_name: &str) -> Option<String> {
     None
 }
 
-/// Saved key first, then the `GOOGLE_API_KEY` environment variable.
-pub async fn resolve_google_api_key() -> String {
-    get_credential(CredentialKey::GoogleApiKey)
+/// A hosted provider's key: the saved one, else its environment variable
+/// (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, ...), else `.env.local` in dev builds.
+/// Empty for local, and in e2e runs unless saved.
+pub fn resolve_provider_api_key(kind: ProviderKind) -> String {
+    let Some(spec) = kind.api_key_spec() else {
+        return String::new();
+    };
+    saved_provider_api_key(kind)
         .or_else(|| {
-            std::env::var("GOOGLE_API_KEY")
+            if is_harness_e2e() {
+                return None;
+            }
+            std::env::var(&spec.env)
                 .ok()
                 .filter(|value| !value.trim().is_empty())
+                .or_else(|| env_local_value(&spec.env))
         })
-        .or_else(google_api_key_from_env_local)
+        .map(|value| value.trim().to_string())
         .unwrap_or_default()
 }
 
@@ -393,16 +397,12 @@ mod tests {
     #[test]
     fn settings_secrets_use_frontend_field_names() {
         let secrets = SettingsSecrets {
-            openai_api_key: "sk-test".into(),
-            anthropic_api_key: "sk-ant-test".into(),
-            open_router_api_key: "sk-or-test".into(),
+            provider_api_keys: [("claude".to_string(), "sk-ant-test".to_string())].into(),
             tavily_api_key: "tvly-test".into(),
             r2_secret_access_key: "r2-test".into(),
-            google_api_key: "g-test".into(),
         };
         let json = serde_json::to_value(secrets).expect("serialize");
-        assert_eq!(json.get("openaiApiKey").and_then(|v| v.as_str()), Some("sk-test"));
-        assert_eq!(json.get("anthropicApiKey").and_then(|v| v.as_str()), Some("sk-ant-test"));
+        assert_eq!(json.pointer("/providerApiKeys/claude").and_then(|v| v.as_str()), Some("sk-ant-test"));
         assert_eq!(json.get("tavilyApiKey").and_then(|v| v.as_str()), Some("tvly-test"));
         assert_eq!(
             json.get("r2SecretAccessKey").and_then(|v| v.as_str()),

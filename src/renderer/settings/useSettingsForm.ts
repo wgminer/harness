@@ -24,7 +24,6 @@ import {
   getCachedSettings,
   loadSettingsForSystemPage,
   nonSecretHydrationFromSettings,
-  setCachedHasOpenAIApiKey,
   setCachedSecrets,
   setCachedSettings,
   type CachedSettingsSecrets,
@@ -36,9 +35,7 @@ const SECRETS_SAVE_DEBOUNCE_MS = 150;
 const SAVED_TOAST_VISIBLE_MS = 3000;
 
 type PersistedFormState = {
-  apiKey: string;
   tavilyApiKey: string;
-  googleApiKey: string;
   r2SecretAccessKey: string;
   autoSend: boolean;
   globalFnHotkey: boolean;
@@ -90,7 +87,6 @@ export function useSettingsForm({
     : null;
   const initialSecrets = getCachedSecrets();
 
-  const [apiKey, setApiKey] = useState(initialSecrets?.openaiApiKey ?? "");
   const [switchAnimationsReady, setSwitchAnimationsReady] = useState(false);
 
   const [cleanupEnabled, setCleanupEnabled] = useState(
@@ -128,7 +124,6 @@ export function useSettingsForm({
     initialNonSecret?.selectionImageLookup ?? D.chat!.selectionImageLookup,
   );
   const [tavilyApiKey, setTavilyApiKey] = useState(initialSecrets?.tavilyApiKey ?? "");
-  const [googleApiKey, setGoogleApiKey] = useState(initialSecrets?.googleApiKey ?? "");
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
   const [r2AccountId, setR2AccountId] = useState(initialNonSecret?.r2AccountId ?? D.sync!.accountId);
   const [r2Bucket, setR2Bucket] = useState(initialNonSecret?.r2Bucket ?? D.sync!.bucket);
@@ -175,9 +170,7 @@ export function useSettingsForm({
 
   const getFormSnapshot = useCallback(
     (overrides?: Partial<PersistedFormState>): PersistedFormState => ({
-      apiKey,
       tavilyApiKey,
-      googleApiKey,
       r2SecretAccessKey,
       autoSend,
       globalFnHotkey,
@@ -201,9 +194,7 @@ export function useSettingsForm({
       ...overrides,
     }),
     [
-      apiKey,
       tavilyApiKey,
-      googleApiKey,
       r2SecretAccessKey,
       autoSend,
       globalFnHotkey,
@@ -237,16 +228,11 @@ export function useSettingsForm({
   const flushSettingsOnUnmountRef = useRef(false);
   const applySecretsToForm = useCallback((secrets: CachedSettingsSecrets) => {
     skipAutosaveRef.current = true;
-    setApiKey(secrets.openaiApiKey);
     setTavilyApiKey(secrets.tavilyApiKey);
-    setGoogleApiKey(secrets.googleApiKey);
     setR2SecretAccessKey(secrets.r2SecretAccessKey);
-    setCachedHasOpenAIApiKey(secrets.openaiApiKey.trim().length > 0);
     lastPersistedRef.current = serializeFormState(
       getFormSnapshotRef.current({
-        apiKey: secrets.openaiApiKey,
         tavilyApiKey: secrets.tavilyApiKey,
-        googleApiKey: secrets.googleApiKey,
         r2SecretAccessKey: secrets.r2SecretAccessKey,
       }),
     );
@@ -268,9 +254,7 @@ export function useSettingsForm({
       skipAutosaveRef.current = true;
       const nonSecret = nonSecretHydrationFromSettings(S);
       const hydrated: PersistedFormState = {
-        apiKey: secrets?.openaiApiKey ?? "",
         tavilyApiKey: secrets?.tavilyApiKey ?? "",
-        googleApiKey: secrets?.googleApiKey ?? "",
         r2SecretAccessKey: secrets?.r2SecretAccessKey ?? "",
         autoSend: nonSecret.autoSend,
         globalFnHotkey: nonSecret.globalFnHotkey,
@@ -293,9 +277,7 @@ export function useSettingsForm({
         weatherZip: nonSecret.weatherZip,
       };
       if (secrets) {
-        setApiKey(hydrated.apiKey);
         setTavilyApiKey(hydrated.tavilyApiKey);
-        setGoogleApiKey(hydrated.googleApiKey);
         setR2SecretAccessKey(hydrated.r2SecretAccessKey);
         secretsLoadedRef.current = true;
         setSecretsLoaded(true);
@@ -433,15 +415,8 @@ export function useSettingsForm({
     setSaveStatus("saving");
 
     try {
-      if (next.apiKey !== (prev.apiKey ?? "")) {
-        await window.harness.credentials.setOpenAIApiKey(next.apiKey.trim());
-        setCachedHasOpenAIApiKey(next.apiKey.trim().length > 0);
-      }
       if (next.tavilyApiKey !== (prev.tavilyApiKey ?? "")) {
         await window.harness.credentials.setTavilyApiKey(next.tavilyApiKey.trim());
-      }
-      if (next.googleApiKey !== (prev.googleApiKey ?? "")) {
-        await window.harness.credentials.setGoogleApiKey(next.googleApiKey.trim());
       }
       if (next.r2SecretAccessKey !== (prev.r2SecretAccessKey ?? "")) {
         await window.harness.credentials.setR2SecretAccessKey(next.r2SecretAccessKey.trim());
@@ -487,9 +462,7 @@ export function useSettingsForm({
       }
       if (secretsLoadedRef.current) {
         setCachedSecrets({
-          openaiApiKey: next.apiKey,
           tavilyApiKey: next.tavilyApiKey,
-          googleApiKey: next.googleApiKey,
           r2SecretAccessKey: next.r2SecretAccessKey,
         });
       }
@@ -546,7 +519,7 @@ export function useSettingsForm({
     }, SECRETS_SAVE_DEBOUNCE_MS);
 
     return () => clearTimeout(timer);
-  }, [apiKey, tavilyApiKey, googleApiKey, r2SecretAccessKey, persistSettings]);
+  }, [tavilyApiKey, r2SecretAccessKey, persistSettings]);
 
   useEffect(() => {
     if (!settingsHydratedRef.current) return;
@@ -600,9 +573,7 @@ export function useSettingsForm({
   );
 
   return {
-    apiKey, setApiKey,
     tavilyApiKey, setTavilyApiKey,
-    googleApiKey, setGoogleApiKey,
     r2SecretAccessKey, setR2SecretAccessKey,
     r2AccountId, setR2AccountId,
     r2Bucket, setR2Bucket,

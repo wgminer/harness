@@ -34,7 +34,7 @@ export interface WritingStyleStatus {
   state: "none" | "loaded" | "missing";
   chars?: number;
 }
-import type { ChatProviderId } from "./chatProviders";
+import type { ChatProviderId, HostedProviderId } from "./chatProviders";
 import type { UiSession } from "./uiSession";
 import type { UpdateStatus } from "./updateStatus";
 
@@ -142,13 +142,10 @@ export interface HarnessAPI {
   };
   credentials: {
     getStatus: () => Promise<{
-      hasOpenAIApiKey: boolean;
-      hasAnthropicApiKey: boolean;
-      hasOpenRouterApiKey: boolean;
+      /** Each hosted provider has a key, saved or from its environment variable. */
+      providerKeys: Record<HostedProviderId, boolean>;
       hasTavilyApiKey: boolean;
       hasR2SecretAccessKey: boolean;
-      /** True when a Google AI key is saved or supplied by the environment; images then use Google. */
-      hasGoogleApiKey: boolean;
       encryptionAvailable: boolean;
       /** Provider picked in Settings > Model. */
       chatProvider: ChatProviderId;
@@ -156,18 +153,13 @@ export interface HarnessAPI {
       chatModelReady: boolean;
     }>;
     getSecretsForSettings: () => Promise<{
-      openaiApiKey: string;
-      anthropicApiKey: string;
-      openRouterApiKey: string;
+      /** Saved keys only; one from the environment shows in getStatus, not here. */
+      providerApiKeys: Record<HostedProviderId, string>;
       tavilyApiKey: string;
       r2SecretAccessKey: string;
-      googleApiKey: string;
     }>;
-    setOpenAIApiKey: (value: string) => Promise<void>;
-    setAnthropicApiKey: (value: string) => Promise<void>;
-    setOpenRouterApiKey: (value: string) => Promise<void>;
+    setProviderApiKey: (provider: HostedProviderId, value: string) => Promise<void>;
     setTavilyApiKey: (value: string) => Promise<void>;
-    setGoogleApiKey: (value: string) => Promise<void>;
     setR2SecretAccessKey: (value: string) => Promise<void>;
   };
   /** Voice PE centre button over the ESPHome API, standing in for Fn. */

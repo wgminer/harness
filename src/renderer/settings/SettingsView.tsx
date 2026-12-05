@@ -57,7 +57,7 @@ export function SettingsView({
     pollRecordingStatus: activeTab === "voice" || activeTab === "status",
   });
   const {
-    apiKey, setApiKey, tavilyApiKey, setTavilyApiKey, googleApiKey, setGoogleApiKey,
+    tavilyApiKey, setTavilyApiKey,
     r2SecretAccessKey, setR2SecretAccessKey, r2AccountId, setR2AccountId, r2Bucket, setR2Bucket,
     r2Prefix, setR2Prefix, r2AccessKeyId, setR2AccessKeyId,
     cleanupEnabled, setCleanupEnabled, cleanupPrompt, setCleanupPrompt,
@@ -260,12 +260,8 @@ export function SettingsView({
 
           {activeTab === "connections" && (
             <ConnectionsSettingsTab
-              apiKey={apiKey}
-              setApiKey={setApiKey}
               tavilyApiKey={tavilyApiKey}
               setTavilyApiKey={setTavilyApiKey}
-              googleApiKey={googleApiKey}
-              setGoogleApiKey={setGoogleApiKey}
               persistSettings={persistSettings}
               secretsLoaded={secretsLoaded}
               onModelSaved={onSettingsChanged}
@@ -302,7 +298,6 @@ export function SettingsView({
             prefix={r2Prefix}
             accessKeyId={r2AccessKeyId}
             secretAccessKey={r2SecretAccessKey}
-            openaiApiKey={apiKey}
           />
         </div>
         </SettingsSwitchProvider>

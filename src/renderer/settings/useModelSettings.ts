@@ -6,20 +6,25 @@ import {
   DEFAULT_OPENROUTER_MODEL,
   normalizeChatProvider,
   type ChatProviderId,
+  type HostedProviderId,
 } from "../../shared/chatProviders";
 import type { Settings } from "../../shared/types";
 
 type ModelSettings = NonNullable<Settings["model"]>;
 
-/** System > Connections > Chat model: provider choice, local endpoint, OpenRouter model, and keys. Saves on its own. */
+const NO_KEYS: Record<HostedProviderId, string> = { openai: "", claude: "", google: "", openrouter: "" };
+const NO_STATUS: Record<HostedProviderId, boolean> = { openai: false, claude: false, google: false, openrouter: false };
+
+/** Settings > Connections: provider choice, local endpoint, OpenRouter model, and every provider's key. Saves on its own. */
 export function useModelSettings({ onSaved }: { onSaved?: () => void }) {
   const [provider, setProvider] = useState<ChatProviderId>(DEFAULT_CHAT_PROVIDER);
   const [localBaseUrl, setLocalBaseUrl] = useState(DEFAULT_LOCAL_BASE_URL);
   const [localModel, setLocalModel] = useState(DEFAULT_LOCAL_MODEL);
   const [openRouterModel, setOpenRouterModel] = useState(DEFAULT_OPENROUTER_MODEL);
-  const [anthropicApiKey, setAnthropicApiKey] = useState("");
-  const [openRouterApiKey, setOpenRouterApiKey] = useState("");
-  const [hasGoogleApiKey, setHasGoogleApiKey] = useState(false);
+  /** Saved keys, as edited. */
+  const [apiKeys, setApiKeys] = useState(NO_KEYS);
+  /** A key is available, saved or from the environment. */
+  const [keyAvailable, setKeyAvailable] = useState(NO_STATUS);
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
@@ -35,9 +40,8 @@ export function useModelSettings({ onSaved }: { onSaved?: () => void }) {
       setLocalBaseUrl(settings.model?.localBaseUrl || DEFAULT_LOCAL_BASE_URL);
       setLocalModel(settings.model?.localModel || DEFAULT_LOCAL_MODEL);
       setOpenRouterModel(settings.model?.openRouterModel || DEFAULT_OPENROUTER_MODEL);
-      setAnthropicApiKey(secrets.anthropicApiKey ?? "");
-      setOpenRouterApiKey(secrets.openRouterApiKey ?? "");
-      setHasGoogleApiKey(status.hasGoogleApiKey);
+      setApiKeys({ ...NO_KEYS, ...secrets.providerApiKeys });
+      setKeyAvailable({ ...NO_STATUS, ...status.providerKeys });
       setLoaded(true);
     })();
     return () => {
@@ -79,15 +83,19 @@ export function useModelSettings({ onSaved }: { onSaved?: () => void }) {
     void saveModel(next);
   }, [current, saveModel]);
 
-  const saveAnthropicApiKey = useCallback(async () => {
-    await window.harness.credentials.setAnthropicApiKey(anthropicApiKey.trim());
-    onSaved?.();
-  }, [anthropicApiKey, onSaved]);
+  const setApiKey = useCallback((id: HostedProviderId, value: string) => {
+    setApiKeys((prev) => ({ ...prev, [id]: value }));
+  }, []);
 
-  const saveOpenRouterApiKey = useCallback(async () => {
-    await window.harness.credentials.setOpenRouterApiKey(openRouterApiKey.trim());
-    onSaved?.();
-  }, [openRouterApiKey, onSaved]);
+  const saveApiKey = useCallback(
+    async (id: HostedProviderId) => {
+      await window.harness.credentials.setProviderApiKey(id, apiKeys[id].trim());
+      const status = await window.harness.credentials.getStatus();
+      setKeyAvailable({ ...NO_STATUS, ...status.providerKeys });
+      onSaved?.();
+    },
+    [apiKeys, onSaved],
+  );
 
   return {
     loaded,
@@ -98,14 +106,11 @@ export function useModelSettings({ onSaved }: { onSaved?: () => void }) {
     localModel,
     setLocalModel,
     saveLocal,
-    anthropicApiKey,
-    setAnthropicApiKey,
-    saveAnthropicApiKey,
     openRouterModel,
     setOpenRouterModel,
-    openRouterApiKey,
-    setOpenRouterApiKey,
-    saveOpenRouterApiKey,
-    hasGoogleApiKey,
+    apiKeys,
+    setApiKey,
+    saveApiKey,
+    keyAvailable,
   };
 }

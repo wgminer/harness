@@ -18,7 +18,6 @@ export interface SyncQrModalProps {
   prefix: string;
   accessKeyId: string;
   secretAccessKey: string;
-  openaiApiKey: string;
 }
 
 function formatCountdown(seconds: number): string {
@@ -35,7 +34,6 @@ export function SyncQrModal({
   prefix,
   accessKeyId,
   secretAccessKey,
-  openaiApiKey,
 }: SyncQrModalProps) {
   const [encoded, setEncoded] = useState<string | null>(null);
   const [payload, setPayload] = useState<Pick<PairingPayloadV1, "exp"> | null>(null);
@@ -48,13 +46,15 @@ export function SyncQrModal({
     setError(null);
     clearCopied();
     try {
+      // The iPhone app chats through OpenAI, so pairing hands it the saved OpenAI key.
+      const { providerApiKeys } = await window.harness.credentials.getSecretsForSettings();
       const code = encodePairingPayload({
         accountId,
         bucket,
         prefix,
         accessKeyId,
         secretAccessKey,
-        openaiApiKey,
+        openaiApiKey: providerApiKeys.openai,
       });
       const parsed = decodePairingPayload(code);
       const url = await QRCode.toDataURL(code, {
@@ -73,7 +73,7 @@ export function SyncQrModal({
       setDataUrl(null);
       setError(e instanceof Error ? e.message : String(e));
     }
-  }, [accountId, bucket, prefix, accessKeyId, secretAccessKey, openaiApiKey, clearCopied]);
+  }, [accountId, bucket, prefix, accessKeyId, secretAccessKey, clearCopied]);
 
   useEffect(() => {
     if (!open) {

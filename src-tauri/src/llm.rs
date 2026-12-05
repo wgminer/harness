@@ -21,7 +21,7 @@ use crate::openai::OpenAIError;
 pub use chat_stream::ChatClient;
 pub use json::{complete, generate_thread_title, Completion};
 pub use provider::{
-    chat_provider_status, contract_models, parse_model_settings, ModelTier, Provider, ProviderKind,
+    chat_provider_status, contract_models, missing_key_message, parse_model_settings, ModelTier, Provider, ProviderKind,
 };
 
 const OPENAI_BASE_URL: &str = "https://api.openai.com/v1/";

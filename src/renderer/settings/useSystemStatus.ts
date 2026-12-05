@@ -80,9 +80,9 @@ export function useSystemStatus({ isMac }: { isMac: boolean }) {
     settle(api.credentials.getStatus(), (s) =>
       patch({
         keys: {
-          openai: s.hasOpenAIApiKey,
+          openai: s.providerKeys.openai,
           tavily: s.hasTavilyApiKey,
-          google: s.hasGoogleApiKey,
+          google: s.providerKeys.google,
           chatReady: s.chatModelReady,
           chatProvider: s.chatProvider,
         },

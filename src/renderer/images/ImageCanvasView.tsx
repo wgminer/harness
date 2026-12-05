@@ -197,7 +197,7 @@ export function ImageCanvasView({
     });
     void window.harness.credentials.getStatus().then((keys) => {
       if (cancelled) return;
-      setProviderKeys({ google: keys.hasGoogleApiKey, openai: keys.hasOpenAIApiKey });
+      setProviderKeys({ google: keys.providerKeys.google, openai: keys.providerKeys.openai });
     });
     return () => {
       cancelled = true;

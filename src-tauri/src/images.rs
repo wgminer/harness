@@ -395,14 +395,16 @@ impl ImageProvider {
 /// Uses the requested provider; with none requested, Google is the default and
 /// OpenAI is used when no Google key is set.
 async fn resolve_image_provider(requested: Option<&str>) -> Result<ImageProvider, String> {
-    let google = crate::credentials::resolve_google_api_key().await;
+    use crate::credentials::resolve_provider_api_key;
+    use crate::llm::{missing_key_message, ProviderKind};
+    let google = resolve_provider_api_key(ProviderKind::Google);
     let google = google.trim();
-    let openai = crate::credentials::resolve_openai_api_key().await;
+    let openai = resolve_provider_api_key(ProviderKind::OpenAi);
     let openai = openai.trim();
     match requested.map(str::trim).filter(|s| !s.is_empty()) {
-        Some("google") if google.is_empty() => Err("Google AI API key required.".into()),
+        Some("google") if google.is_empty() => Err(missing_key_message(ProviderKind::Google)),
         Some("google") => Ok(ImageProvider::Google(google.to_string())),
-        Some("openai") if openai.is_empty() => Err("OpenAI API key required.".into()),
+        Some("openai") if openai.is_empty() => Err(missing_key_message(ProviderKind::OpenAi)),
         Some("openai") => Ok(ImageProvider::OpenAi(openai.to_string())),
         Some(_) => Err("Provider must be \"google\" or \"openai\".".into()),
         None if !google.is_empty() => Ok(ImageProvider::Google(google.to_string())),

@@ -12,7 +12,7 @@ export interface SetupGap {
 }
 
 export function chatRequiresApiKeyMessage(): string {
-  return `Chat needs a model. Add an OpenAI API key, or pick another provider, in ${settingsSection("Connections")}.`;
+  return `Chat needs a model. Add an API key or pick a local model in ${settingsSection("Connections")}.`;
 }
 
 export function collectSetupGaps(input: {

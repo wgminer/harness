@@ -54,11 +54,12 @@ function attentionItems(
 ): Attention[] {
   const items: Attention[] = [];
   if (status.keys && !status.keys.chatReady) {
+    const keyName = CHAT_PROVIDERS.find((p) => p.id === status.keys?.chatProvider)?.apiKey?.name;
     items.push({
       id: "openai",
       icon: <KeyRound size={16} aria-hidden />,
       title: "Chat needs a model",
-      detail: "Add an OpenAI key, or pick another provider. Chat and cleanup don't run without one.",
+      detail: `Add ${keyName ? `the ${keyName} key` : "an API key"}, or pick another provider. Chat and cleanup don't run without one.`,
       actionLabel: "Set up",
       onAction: () => actions.openTab("connections"),
     });

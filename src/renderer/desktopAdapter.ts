@@ -70,16 +70,10 @@ export function createHarnessAdapter(): HarnessAPI {
     credentials: {
       getStatus: () => invoke(cmd("credentials:getStatus")),
       getSecretsForSettings: () => invoke(cmd("credentials:getSecretsForSettings")),
-      setOpenAIApiKey: (value: string) =>
-        invoke(cmd("credentials:setOpenAIApiKey"), { value }),
-      setAnthropicApiKey: (value: string) =>
-        invoke(cmd("credentials:setAnthropicApiKey"), { value }),
-      setOpenRouterApiKey: (value: string) =>
-        invoke(cmd("credentials:setOpenRouterApiKey"), { value }),
+      setProviderApiKey: (provider, value: string) =>
+        invoke(cmd("credentials:setProviderApiKey"), { provider, value }),
       setTavilyApiKey: (value: string) =>
         invoke(cmd("credentials:setTavilyApiKey"), { value }),
-      setGoogleApiKey: (value: string) =>
-        invoke(cmd("credentials:setGoogleApiKey"), { value }),
       setR2SecretAccessKey: (value: string) =>
         invoke(cmd("credentials:setR2SecretAccessKey"), { value }),
     },

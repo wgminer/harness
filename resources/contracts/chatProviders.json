@@ -4,21 +4,39 @@
     {
       "id": "openai",
       "label": "OpenAI",
-      "description": "OpenAI's models, with the API key in Accounts.",
+      "description": "GPT models and image generation",
+      "apiKey": {
+        "credential": "openai.apiKey",
+        "env": "OPENAI_API_KEY",
+        "name": "OpenAI",
+        "url": "https://platform.openai.com/api-keys"
+      },
       "chatModel": "gpt-6.1-sol",
       "smallModel": "gpt-6-luna"
     },
     {
       "id": "claude",
       "label": "Claude",
-      "description": "Anthropic's models. Needs an Anthropic API key.",
+      "description": "Claude models",
+      "apiKey": {
+        "credential": "anthropic.apiKey",
+        "env": "ANTHROPIC_API_KEY",
+        "name": "Anthropic",
+        "url": "https://console.anthropic.com/settings/keys"
+      },
       "chatModel": "claude-opus-5-5",
       "smallModel": "claude-haiku-5-5"
     },
     {
       "id": "google",
       "label": "Google",
-      "description": "Google's Gemini models, with the Google API key in Connections.",
+      "description": "Gemini models and image generation",
+      "apiKey": {
+        "credential": "google.apiKey",
+        "env": "GOOGLE_API_KEY",
+        "name": "Google AI",
+        "url": "https://aistudio.google.com/apikey"
+      },
       "chatModel": "gemini-pro-latest",
       "smallModel": "gemini-flash-latest",
       "defaultBaseUrl": "https://generativelanguage.googleapis.com/v1beta/openai/"
@@ -26,7 +44,13 @@
     {
       "id": "openrouter",
       "label": "OpenRouter",
-      "description": "Any model on OpenRouter, with one key.",
+      "description": "Models from many labs on one key",
+      "apiKey": {
+        "credential": "openrouter.apiKey",
+        "env": "OPENROUTER_API_KEY",
+        "name": "OpenRouter",
+        "url": "https://openrouter.ai/keys"
+      },
       "chatModel": "openrouter/auto",
       "smallModel": "openrouter/auto",
       "defaultBaseUrl": "https://openrouter.ai/api/v1/"
@@ -34,7 +58,7 @@
     {
       "id": "local",
       "label": "Local",
-      "description": "A model running on this Mac in Ollama or LM Studio. No API key.",
+      "description": "A model running on this Mac in Ollama or LM Studio, with no key",
       "chatModel": "qwen3:4b",
       "smallModel": "qwen3:4b",
       "defaultBaseUrl": "http://localhost:11434/v1"

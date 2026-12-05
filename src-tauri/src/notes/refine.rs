@@ -205,7 +205,7 @@ async fn tighten_compare(input: &RefineInput) -> Result<Vec<RefineOption>, Strin
     selected(input)?;
     let providers = compare_providers().await;
     if providers.is_empty() {
-        return Err("Add an API key in Settings > Model first.".into());
+        return Err("Add a model provider's API key in System → Connections first.".into());
     }
     let runs = providers.iter().map(|provider| async move {
         (provider, tighten_with(provider, input).await)

@@ -4,8 +4,9 @@ use serde_json::Value;
 use tauri::command;
 
 use crate::credentials::{
-    get_credential_status, get_secrets_for_settings, set_credential, CredentialKey,
+    get_credential_status, get_secrets_for_settings, set_credential, set_provider_api_key, CredentialKey,
 };
+use crate::llm::ProviderKind;
 
 use super::map_err;
 
@@ -21,19 +22,13 @@ pub async fn credentials_get_secrets_for_settings() -> Result<Value, String> {
     serde_json::to_value(secrets).map_err(map_err)
 }
 
+/// Save a hosted model provider's key, by `chatProviders.json` id.
 #[command(rename_all = "camelCase")]
-pub fn credentials_set_open_ai_api_key(value: String) -> Result<(), String> {
-    set_credential(CredentialKey::OpenAiApiKey, &value).map_err(map_err)
-}
-
-#[command(rename_all = "camelCase")]
-pub fn credentials_set_anthropic_api_key(value: String) -> Result<(), String> {
-    set_credential(CredentialKey::AnthropicApiKey, &value).map_err(map_err)
-}
-
-#[command(rename_all = "camelCase")]
-pub fn credentials_set_open_router_api_key(value: String) -> Result<(), String> {
-    set_credential(CredentialKey::OpenRouterApiKey, &value).map_err(map_err)
+pub fn credentials_set_provider_api_key(provider: String, value: String) -> Result<(), String> {
+    let kind = ProviderKind::from_id(&provider)
+        .filter(|kind| kind.api_key_spec().is_some())
+        .ok_or_else(|| format!("No API key for provider \"{provider}\"."))?;
+    set_provider_api_key(kind, &value).map_err(map_err)
 }
 
 #[command(rename_all = "camelCase")]
@@ -44,9 +39,4 @@ pub fn credentials_set_tavily_api_key(value: String) -> Result<(), String> {
 #[command(rename_all = "camelCase")]
 pub fn credentials_set_r2_secret_access_key(value: String) -> Result<(), String> {
     set_credential(CredentialKey::R2SecretAccessKey, &value).map_err(map_err)
-}
-
-#[command(rename_all = "camelCase")]
-pub fn credentials_set_google_api_key(value: String) -> Result<(), String> {
-    set_credential(CredentialKey::GoogleApiKey, &value).map_err(map_err)
 }

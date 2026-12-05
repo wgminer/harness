@@ -28,7 +28,7 @@ impl ProviderKind {
         }
     }
 
-    fn from_id(id: &str) -> Option<ProviderKind> {
+    pub fn from_id(id: &str) -> Option<ProviderKind> {
         match id.trim() {
             "openai" => Some(ProviderKind::OpenAi),
             "claude" => Some(ProviderKind::Claude),
@@ -52,6 +52,11 @@ impl ProviderKind {
         &contract_provider(self).label
     }
 
+    /// The key this provider needs; `None` for local.
+    pub fn api_key_spec(self) -> Option<&'static ApiKeySpec> {
+        contract_provider(self).api_key.as_ref()
+    }
+
     pub fn parse(raw: Option<&str>) -> ProviderKind {
         raw.and_then(ProviderKind::from_id)
             .or_else(|| ProviderKind::from_id(&contract().default))
@@ -59,11 +64,23 @@ impl ProviderKind {
     }
 }
 
+/// Where a hosted provider's API key is saved and which environment variable stands in for it.
+#[derive(Deserialize)]
+pub struct ApiKeySpec {
+    /// The credential store entry, such as `openai.apiKey`.
+    pub credential: String,
+    pub env: String,
+    /// What the provider's own site calls the key's owner, such as "Anthropic".
+    pub name: String,
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct ContractProvider {
     id: String,
     label: String,
+    #[serde(default)]
+    api_key: Option<ApiKeySpec>,
     chat_model: String,
     small_model: String,
     #[serde(default)]
@@ -153,13 +170,7 @@ impl Provider {
     }
 
     async fn for_kind_with(settings: &Value, kind: ProviderKind) -> Result<Provider, String> {
-        let key = match kind {
-            ProviderKind::OpenAi => crate::credentials::resolve_openai_api_key().await,
-            ProviderKind::Claude => crate::credentials::resolve_anthropic_api_key().await,
-            ProviderKind::Google => crate::credentials::resolve_google_api_key().await,
-            ProviderKind::OpenRouter => crate::credentials::resolve_open_router_api_key().await,
-            ProviderKind::Local => String::new(),
-        };
+        let key = crate::credentials::resolve_provider_api_key(kind);
         Provider::from_settings(settings, kind, key.trim())
     }
 
@@ -171,14 +182,8 @@ impl Provider {
             ProviderKind::Google | ProviderKind::OpenRouter => default_base_url(kind).to_string(),
             ProviderKind::Local => with_trailing_slash(model["localBaseUrl"].as_str().unwrap_or("")),
         };
-        match kind {
-            ProviderKind::OpenAi if api_key.is_empty() => return Err("OpenAI API key required.".into()),
-            ProviderKind::Claude if api_key.is_empty() => return Err("Anthropic API key required.".into()),
-            ProviderKind::Google if api_key.is_empty() => return Err("Google API key required.".into()),
-            ProviderKind::OpenRouter if api_key.is_empty() => {
-                return Err("OpenRouter API key required.".into())
-            }
-            _ => {}
+        if kind.api_key_spec().is_some() && api_key.is_empty() {
+            return Err(missing_key_message(kind));
         }
         let custom_model = match kind {
             ProviderKind::OpenRouter => model["openRouterModel"].as_str(),
@@ -214,6 +219,12 @@ impl Provider {
             custom_model: custom_model.into(),
         }
     }
+}
+
+/// "Anthropic API key required." and the like.
+pub fn missing_key_message(kind: ProviderKind) -> String {
+    let name = kind.api_key_spec().map_or(kind.label(), |spec| spec.name.as_str());
+    format!("{name} API key required.")
 }
 
 fn with_trailing_slash(url: &str) -> String {
@@ -252,6 +263,20 @@ mod tests {
     }
 
     #[test]
+    fn hosted_providers_and_only_they_name_a_key() {
+        for kind in ProviderKind::HOSTED {
+            let spec = kind.api_key_spec().expect("hosted provider has a key");
+            assert!(
+                crate::credentials::CredentialKey::from_str(&spec.credential).is_some(),
+                "{} names an unknown credential {}",
+                kind.as_str(),
+                spec.credential
+            );
+        }
+        assert!(ProviderKind::Local.api_key_spec().is_none());
+    }
+
+    #[test]
     fn model_settings_default_from_the_contract() {
         let parsed = parse_model_settings(None);
         assert_eq!(parsed["provider"], "openai");
@@ -282,7 +307,7 @@ mod tests {
         assert_eq!(claude.model(ModelTier::Cleanup), "claude-haiku-5-5");
         assert_eq!(
             Provider::from_settings(&settings("google"), ProviderKind::Google, "").unwrap_err(),
-            "Google API key required."
+            "Google AI API key required."
         );
         let google = Provider::from_settings(&settings("google"), ProviderKind::Google, "g").unwrap();
         assert_eq!(google.base_url, "https://generativelanguage.googleapis.com/v1beta/openai/");

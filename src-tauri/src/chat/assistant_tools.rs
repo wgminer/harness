@@ -12,7 +12,7 @@ use crate::memory::MemorySearchHit;
 use crate::notes;
 
 const TAVILY_SEARCH_URL: &str = "https://api.tavily.com/search";
-const SETTINGS_SECTION_GENERAL: &str = "System → General";
+const SETTINGS_SECTION_CONNECTIONS: &str = "System → Connections";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -147,7 +147,7 @@ async fn search_web_tavily(api_key: &str, query: &str, max_results: i64) -> WebS
             answer: None,
             results: Vec::new(),
             error: Some(format!(
-                "Tavily API key is not set. Add it in {SETTINGS_SECTION_GENERAL}."
+                "Tavily API key is not set. Add it in {SETTINGS_SECTION_CONNECTIONS}."
             )),
         };
     }
@@ -324,7 +324,7 @@ pub async fn lookup_image(query: &str) -> LookupImagePayload {
             image_url: None,
             description: None,
             error: Some(format!(
-                "Tavily API key is not set. Add it in {SETTINGS_SECTION_GENERAL}."
+                "Tavily API key is not set. Add it in {SETTINGS_SECTION_CONNECTIONS}."
             )),
         };
     }

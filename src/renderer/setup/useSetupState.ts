@@ -24,7 +24,7 @@ export function useSetupState({ uiSessionReady }: { uiSessionReady: boolean }) {
       window.harness.env.isHarnessWeb(),
     ]);
     setCachedSettings(settings);
-    setCachedHasOpenAIApiKey(credentialStatus.hasOpenAIApiKey);
+    setCachedHasOpenAIApiKey(credentialStatus.providerKeys.openai);
     let accessibilityTrusted: boolean | null = null;
     if (platform === "darwin") {
       accessibilityTrusted = await window.harness.system.macosAccessibilityTrusted();
@@ -32,7 +32,7 @@ export function useSetupState({ uiSessionReady }: { uiSessionReady: boolean }) {
     }
     const gaps = collectSetupGaps({
       // The welcome notice asks for an OpenAI key, so only nag while OpenAI is picked.
-      hasOpenAIApiKey: credentialStatus.chatProvider !== "openai" || credentialStatus.hasOpenAIApiKey,
+      hasOpenAIApiKey: credentialStatus.chatProvider !== "openai" || credentialStatus.providerKeys.openai,
       syncConfigured: syncStatus.configured,
       platform,
       accessibilityTrusted,
@@ -69,7 +69,7 @@ export function useSetupState({ uiSessionReady }: { uiSessionReady: boolean }) {
 
   const saveSetupApiKey = useCallback(
     async (apiKey: string) => {
-      await window.harness.credentials.setOpenAIApiKey(apiKey);
+      await window.harness.credentials.setProviderApiKey("openai", apiKey);
       setCachedHasOpenAIApiKey(true);
       await refreshSetupState();
       setSetupNoticeOpen(false);

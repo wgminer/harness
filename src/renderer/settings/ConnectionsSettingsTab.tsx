@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { HOSTED_PROVIDERS } from "../../shared/chatProviders";
 import { GmailRows } from "./GmailRows";
 import { ModelPane } from "./ModelPane";
 import { SecretField } from "./SecretField";
@@ -13,6 +14,8 @@ interface ProviderKeyRowProps {
   /** Where to get a key; shown beside the field while it is open. */
   keyUrl?: string;
   required?: boolean;
+  /** A key comes from this environment variable while none is saved. */
+  envKey?: string;
   value: string;
   onChange: (value: string) => void;
   onCommit: () => void;
@@ -26,6 +29,7 @@ function ProviderKeyRow({
   description,
   keyUrl,
   required = false,
+  envKey,
   value,
   onChange,
   onCommit,
@@ -33,12 +37,17 @@ function ProviderKeyRow({
 }: ProviderKeyRowProps) {
   const [editing, setEditing] = useState(false);
   const hasKey = value.trim().length > 0;
-  const open = editing || (secretsLoaded && required && !hasKey);
+  const fromEnv = !hasKey && envKey != null;
+  const open = editing || (secretsLoaded && required && !hasKey && !fromEnv);
 
   return (
     <>
-      <SettingsRow label={name} description={description} testId={`settings-provider-${id}`}>
-        {!secretsLoaded ? null : required && !hasKey ? (
+      <SettingsRow
+        label={name}
+        description={fromEnv ? `${description}. Using ${envKey}` : description}
+        testId={`settings-provider-${id}`}
+      >
+        {!secretsLoaded ? null : required && !hasKey && !fromEnv ? (
           <SettingsPill tone="attention">Required</SettingsPill>
         ) : (
           <button
@@ -77,12 +86,8 @@ function ProviderKeyRow({
 }
 
 export interface ConnectionsSettingsTabProps {
-  apiKey: string;
-  setApiKey: (value: string) => void;
   tavilyApiKey: string;
   setTavilyApiKey: (value: string) => void;
-  googleApiKey: string;
-  setGoogleApiKey: (value: string) => void;
   persistSettings: () => Promise<boolean>;
   secretsLoaded: boolean;
   /** After the provider or its settings save, so setup state can refresh. */
@@ -90,12 +95,8 @@ export interface ConnectionsSettingsTabProps {
 }
 
 export function ConnectionsSettingsTab({
-  apiKey,
-  setApiKey,
   tavilyApiKey,
   setTavilyApiKey,
-  googleApiKey,
-  setGoogleApiKey,
   persistSettings,
   secretsLoaded,
   onModelSaved,
@@ -105,33 +106,24 @@ export function ConnectionsSettingsTab({
 
   return (
     <SettingsTabPanel id="connections">
-      {model.loaded ? (
-        <ModelPane model={model} googleKeySaved={model.hasGoogleApiKey || googleApiKey.trim().length > 0} />
-      ) : null}
+      {model.loaded ? <ModelPane model={model} /> : null}
 
       <SettingsPane title="Services">
-        <ProviderKeyRow
-          id="openai"
-          name="OpenAI"
-          description="Chat and images"
-          keyUrl="https://platform.openai.com/api-keys"
-          required={model.provider === "openai"}
-          value={apiKey}
-          onChange={setApiKey}
-          onCommit={commit}
-          secretsLoaded={secretsLoaded}
-        />
-        <ProviderKeyRow
-          id="google"
-          name="Google AI"
-          description={model.provider === "google" ? "Chat and images" : "Images"}
-          required={model.provider === "google"}
-          keyUrl="https://aistudio.google.com/apikey"
-          value={googleApiKey}
-          onChange={setGoogleApiKey}
-          onCommit={commit}
-          secretsLoaded={secretsLoaded}
-        />
+        {HOSTED_PROVIDERS.map((provider) => (
+          <ProviderKeyRow
+            key={provider.id}
+            id={provider.id}
+            name={provider.apiKey.name}
+            description={provider.description}
+            keyUrl={provider.apiKey.url}
+            required={model.provider === provider.id}
+            envKey={model.keyAvailable[provider.id] ? provider.apiKey.env : undefined}
+            value={model.apiKeys[provider.id]}
+            onChange={(value) => model.setApiKey(provider.id, value)}
+            onCommit={() => void model.saveApiKey(provider.id)}
+            secretsLoaded={model.loaded}
+          />
+        ))}
         <ProviderKeyRow
           id="tavily"
           name="Tavily"
