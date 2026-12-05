@@ -130,6 +130,9 @@ export function ChatInput({
 
   const attachDisabled =
     voiceState !== "idle" || sending || attachmentTranscribing;
+  const hasDraft = Boolean(input.trim() || attachedAudioName || pastedBlocks.length > 0);
+  /** With nothing to send, the mic takes the filled slot; send returns once there is a draft. */
+  const micIsPrimary = voiceState === "idle" && !sending && !hasDraft;
   attachDisabledRef.current = attachDisabled;
 
   // Auto-grow textarea to fit content (up to CSS max-height). Inline mode stays
@@ -462,7 +465,7 @@ export function ChatInput({
               startDisabled={sending}
               startLabel="Dictate a message"
               showWave={false}
-              buttonClassName="chat-pane-btn chat-pane-btn--icon"
+              buttonClassName={`chat-pane-btn chat-pane-btn--icon${micIsPrimary ? " chat-pane-btn--primary" : ""}`}
             />
             {sending ? (
               <button
@@ -476,17 +479,14 @@ export function ChatInput({
               >
                 {stopping ? "Stopping…" : "Stop"}
               </button>
-            ) : voiceState === "idle" ? (
+            ) : voiceState === "idle" && !micIsPrimary ? (
               <button
                 type="button"
                 className="btn btn-icon chat-pane-btn chat-pane-btn--icon"
                 data-testid="chat-send"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={onSend}
-                disabled={
-                  (!input.trim() && !attachedAudioName && pastedBlocks.length === 0) ||
-                  attachmentTranscribing
-                }
+                disabled={attachmentTranscribing}
                 title="Send message"
                 aria-label="Send message"
               >
