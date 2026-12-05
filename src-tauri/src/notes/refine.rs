@@ -22,6 +22,14 @@ strong verbs, plain words. Keep the meaning, every fact, and the writer's voice;
 It was probably dictated, so drop filler, false starts, and repeated points. \
 Keep its markdown (lists, emphasis) where it has any. Return only the revised passage.";
 
+const STRUCTURE_SYSTEM: &str = "You give a passage of someone's writing a clear structure in markdown. \
+Group related points and put them in a sensible order. Use bullet points for lists of items, steps, \
+options, or separate points; use a numbered list only when order matters; keep connected reasoning as \
+short paragraphs. Add a short bold lead-in or a heading only when it helps scanning. \
+Keep the meaning, every fact, and the writer's voice; add nothing. It was probably dictated, so drop \
+filler, false starts, and repeated points. Don't force bullets onto text that reads better as a \
+sentence or two. Return only the restructured passage.";
+
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RefineInput {
@@ -163,6 +171,18 @@ pub async fn tighten(input: &RefineInput) -> Result<Vec<RefineOption>, String> {
     }
     let provider = Provider::for_task(Task::Writing).await?;
     let text = tighten_with(&provider, input).await?;
+    Ok(vec![RefineOption { text, label: None }])
+}
+
+/// The passage organized into markdown: bullets, numbered steps, short paragraphs.
+pub async fn structure(input: &RefineInput) -> Result<Vec<RefineOption>, String> {
+    let passage = selected(input)?;
+    let provider = Provider::for_task(Task::Writing).await?;
+    let user = format!(
+        "Passage:\n{passage}\n\nText around it, for context only:\n{}",
+        span_in_context(input)
+    );
+    let text = rewrite(&provider, STRUCTURE_SYSTEM, &user, passage).await?;
     Ok(vec![RefineOption { text, label: None }])
 }
 

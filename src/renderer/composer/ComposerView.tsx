@@ -4,6 +4,7 @@ import { markdownMarks, renderMarked } from "./composerMarkdown";
 import { RewriteBar, shownCandidate, VersionStrip } from "./ComposerRewrite";
 import { Flap } from "./Flap";
 import { useComposer } from "./useComposer";
+import type { RewriteKind } from "./useComposerRewrite";
 import "./composer.css";
 
 interface WheelPos {
@@ -18,7 +19,7 @@ interface WheelPos {
  * selection. Select a word or phrase (or press Esc on one) and a wheel of
  * alternatives opens on it, set in the same type; up and down try each one in
  * place, Enter keeps it, Esc puts the words back. ⌥T and ⌥C rewrite the whole
- * text (Shorten, Clarify) in place, as a preview; hold ⌥ to see the original; ⌥[ and ⌥] roll through saved versions.
+ * text (Clarify, Shorten, Structure) in place, as a preview; hold ⌥ to see the original; ⌥[ and ⌥] roll through saved versions.
  */
 export function ComposerView() {
   const c = useComposer();
@@ -77,7 +78,7 @@ export function ComposerView() {
     };
   }, [c.rewrite]);
 
-  const startRewrite = (kind: "tighten" | "clarify") => {
+  const startRewrite = (kind: RewriteKind) => {
     c.close();
     c.runRewrite(kind);
     c.areaRef.current?.focus();
@@ -300,6 +301,14 @@ export function ComposerView() {
                 disabled={!c.text.trim()}
               >
                 Shorten
+              </button>
+              <button
+                type="button"
+                className="btn btn-compact btn-ghost"
+                onClick={() => startRewrite("structure")}
+                disabled={!c.text.trim()}
+              >
+                Structure
               </button>
             </div>
           </div>

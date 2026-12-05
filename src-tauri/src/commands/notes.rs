@@ -89,6 +89,13 @@ pub async fn notes_tighten(input: Value) -> Result<Value, String> {
     serde_json::to_value(options).map_err(map_err)
 }
 
+/// Composer: the whole text organized into markdown lists and short paragraphs.
+#[command(rename_all = "camelCase")]
+pub async fn notes_structure(input: Value) -> Result<Value, String> {
+    let options = refine::structure(&refine_input(input)?).await?;
+    serde_json::to_value(options).map_err(map_err)
+}
+
 /// Composer: the whole text said more clearly, in the writing style, with
 /// preferred spellings. The same rewrite as Clarify on a dictation.
 #[command(rename_all = "camelCase")]

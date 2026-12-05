@@ -229,6 +229,7 @@ export function createHarnessAdapter(): HarnessAPI {
       alternatives: (input: NoteRefineInput) => invoke(cmd("notes:alternatives"), { input }),
       tighten: (input: NoteRefineInput) => invoke(cmd("notes:tighten"), { input }),
       clarify: (input: NoteRefineInput) => invoke(cmd("notes:clarify"), { input }),
+      structure: (input: NoteRefineInput) => invoke(cmd("notes:structure"), { input }),
       print: (html: string, jobName?: string) =>
         invoke(cmd("notes:print"), { html, jobName }),
       openSticky: (noteId: string) => invoke(cmd("notes:openSticky"), { noteId }),

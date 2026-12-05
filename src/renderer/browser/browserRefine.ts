@@ -51,3 +51,12 @@ export function demoClarifyVersion(selected: string): Promise<NoteRefineOption[]
   const rules = CLARIFY_VARIANTS[demoCalls.clarify++ % CLARIFY_VARIANTS.length];
   return demoDelay([{ text: applyVariant(demoTighten(selected), rules) }]);
 }
+
+/** Stand-in Structure: one bullet per sentence, so the markdown styling can be seen. */
+export function demoStructureVersion(selected: string): Promise<NoteRefineOption[]> {
+  const sentences = selected
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return demoDelay([{ text: sentences.map((s) => `- ${s}`).join("\n") }]);
+}

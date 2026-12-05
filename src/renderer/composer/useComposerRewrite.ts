@@ -1,11 +1,12 @@
 import { useCallback, useRef, useState } from "react";
 import type { NoteRefineInput, NoteRefineOption } from "../../shared/writing";
 
-export type RewriteKind = "tighten" | "clarify";
+export type RewriteKind = "tighten" | "clarify" | "structure";
 
 export const REWRITE_LABELS: Record<RewriteKind, { verb: string; done: string }> = {
   tighten: { verb: "Shorten", done: "Shortened" },
   clarify: { verb: "Clarify", done: "Clarified" },
+  structure: { verb: "Structure", done: "Structured" },
 };
 
 /** A whole-text rewrite being previewed: every version asked for so far, and the one showing. */
@@ -26,7 +27,7 @@ export interface ComposerVersion {
 }
 
 /**
- * Whole-text rewrites (Shorten, Clarify) with regenerate, and a version history
+ * Whole-text rewrites (Clarify, Shorten, Structure) with regenerate, and a version history
  * the user can step back and forth through. A version is saved for every
  * applied change; typing in between is saved as "Edited" before the next one,
  * so stepping back never loses words.
@@ -58,7 +59,11 @@ export function useComposerRewrite(text: string, replaceAll: (next: string) => v
       const input: NoteRefineInput = { selectedText: source, beforeText: "", afterText: "" };
       try {
         const result: NoteRefineOption[] =
-          kind === "tighten" ? await notesApi.tighten(input) : await notesApi.clarify(input);
+          kind === "tighten"
+            ? await notesApi.tighten(input)
+            : kind === "structure"
+              ? await notesApi.structure(input)
+              : await notesApi.clarify(input);
         if (id !== requestId.current) return;
         const next = result[0]?.text?.trim();
         setRewrite((r) => {
