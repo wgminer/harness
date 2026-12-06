@@ -21,6 +21,7 @@ import { SpellingSuggestions } from "./SpellingSuggestions";
 import { SpellingTagInput } from "./SpellingTagInput";
 import { VoicePermissionRows } from "./VoicePermissionRows";
 import { VoicePipeline } from "./VoicePipeline";
+import { VOICE_SECTION } from "./settingsSections";
 import { useExternalButtonStatus } from "./useExternalButtonStatus";
 
 const D = DEFAULT_SETTINGS;
@@ -28,14 +29,7 @@ const D = DEFAULT_SETTINGS;
 const MODEL_STATUS_POLL_MS = 2000;
 const STYLE_STATUS_DEBOUNCE_MS = 400;
 
-const SECTION = {
-  trigger: "settings-voice-trigger",
-  deskButton: "settings-voice-desk-button",
-  transcribe: "settings-voice-transcribe",
-  cleanup: "settings-voice-cleanup",
-  clarify: "settings-voice-clarify",
-  deliver: "settings-voice-deliver",
-} as const;
+const SECTION = VOICE_SECTION;
 
 /** Parakeet model readiness; starts the one-time download when it's missing. */
 function useSpeechModelStatus() {

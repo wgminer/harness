@@ -914,3 +914,25 @@ html[data-appearance="light"] .settings-segment--active {
 .app-modal .settings-section input:not([type="checkbox"]):not([type="radio"]) {
   max-width: none;
 }
+
+/* A pane reached from a link elsewhere (Status, the sync banner) rings once so the eye finds it. */
+.settings-pane[data-landed] > .settings-panel {
+  animation: settings-landed 1400ms var(--motion-ease-out) both;
+}
+
+@keyframes settings-landed {
+  0%,
+  30% {
+    box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent) 55%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 2px transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-pane[data-landed] > .settings-panel {
+    animation: none;
+    box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent) 55%, transparent);
+  }
+}

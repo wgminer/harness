@@ -2,6 +2,7 @@ import { CHAT_PROVIDERS } from "../../shared/chatProviders";
 import { ModelTaskRows } from "./ModelTaskRows";
 import { SettingsField } from "./SettingsField";
 import { SettingsNote, SettingsPane, SettingsPanelBlock, SettingsRow, SettingsSegmented } from "./SettingsPanel";
+import { CONNECTIONS_SECTION } from "./settingsSections";
 import type { useModelSettings } from "./useModelSettings";
 
 /** The default provider, and the provider and model for each task. Keys are under Services. */
@@ -11,7 +12,7 @@ export function ModelPane({ model }: { model: ReturnType<typeof useModelSettings
     active?.apiKey && active.id !== "local" && !model.keyAvailable[active.id] ? active.apiKey.name : null;
 
   return (
-    <SettingsPane title="Model">
+    <SettingsPane title="Model" id={CONNECTIONS_SECTION.model}>
       <SettingsRow
         label="Default provider"
         description="Used by any task below that has no choice of its own"

@@ -108,3 +108,23 @@ export function normalizeSettingsTab(tab: string | undefined): SettingsTabId {
   if (SETTINGS_NAV.some((item) => item.id === tab)) return tab as SettingsTabId;
   return "status";
 }
+
+/** The tab `delta` steps from `id`, wrapping at either end. */
+export function stepSettingsTab(id: SettingsTabId, delta: number): SettingsTabId {
+  const n = SETTINGS_TABS.length;
+  const idx = Math.max(0, SETTINGS_TABS.findIndex((tab) => tab.id === id));
+  return SETTINGS_TABS[(((idx + delta) % n) + n) % n].id;
+}
+
+type TabShortcutKey = Pick<KeyboardEvent, "key" | "code" | "ctrlKey" | "metaKey" | "shiftKey" | "altKey">;
+
+/** Ctrl+Tab / Ctrl+Shift+Tab and Cmd+Shift+] / [ move between tabs: +1, -1, or 0 for no match. */
+export function settingsTabShortcutDelta(e: TabShortcutKey): -1 | 0 | 1 {
+  if (e.altKey) return 0;
+  if (e.ctrlKey && !e.metaKey && e.key === "Tab") return e.shiftKey ? -1 : 1;
+  if (e.metaKey && !e.ctrlKey && e.shiftKey) {
+    if (e.code === "BracketRight") return 1;
+    if (e.code === "BracketLeft") return -1;
+  }
+  return 0;
+}

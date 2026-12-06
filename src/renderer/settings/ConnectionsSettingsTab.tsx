@@ -4,6 +4,7 @@ import { ModelPane } from "./ModelPane";
 import { SecretField } from "./SecretField";
 import { SettingsPane, SettingsPanelBlock, SettingsPill, SettingsRow } from "./SettingsPanel";
 import { SettingsTabPanel } from "./SettingsTabPanel";
+import { CONNECTIONS_SECTION } from "./settingsSections";
 import { useModelSettings } from "./useModelSettings";
 
 interface ProviderKeyRowProps {
@@ -138,7 +139,7 @@ export function ConnectionsSettingsTab({
     <SettingsTabPanel id="connections">
       {model.loaded ? <ModelPane model={model} /> : null}
 
-      <SettingsPane title="Services">
+      <SettingsPane title="Services" id={CONNECTIONS_SECTION.services}>
         {HOSTED_PROVIDERS.map((provider) => (
           <ProviderKeyRow
             key={provider.id}

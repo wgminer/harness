@@ -5,6 +5,9 @@ import { formatAudioDuration, formatRelativeTime } from "../../shared/usageForma
 import { SettingsPane, SettingsRow } from "./SettingsPanel";
 import { SettingsTabPanel } from "./SettingsTabPanel";
 import type { SettingsTabId } from "./settingsNavConfig";
+import { CONNECTIONS_SECTION, VOICE_SECTION } from "./settingsSections";
+import { SETTINGS_SYNC_SECTION_ID } from "./SyncPane";
+import type { OpenSettingsTab } from "./useSettingsNavigation";
 import { useSystemStatus, type SystemStatus } from "./useSystemStatus";
 
 type Tone = "ok" | "attention" | "idle";
@@ -24,13 +27,15 @@ interface Tile {
   value: string;
   detail: string;
   tone: Tone;
-  tab?: SettingsTabId;
+  tab: SettingsTabId;
+  /** Pane the tile lands on. */
+  section: string;
 }
 
 export interface StatusTabProps {
   globalFnHotkey: boolean;
   isMac: boolean;
-  onOpenTab: (tab: SettingsTabId) => void;
+  onOpenTab: OpenSettingsTab;
 }
 
 const LOADING = "…";
@@ -47,7 +52,7 @@ function attentionItems(
   status: SystemStatus,
   { globalFnHotkey, isMac }: Omit<StatusTabProps, "onOpenTab">,
   actions: {
-    openTab: (tab: SettingsTabId) => void;
+    openTab: OpenSettingsTab;
     allowMicrophone: () => void;
     allowAccessibility: () => void;
   },
@@ -61,7 +66,7 @@ function attentionItems(
       title: "Chat needs a model",
       detail: `Add ${keyName ? `the ${keyName} key` : "an API key"}, or pick another provider. Chat and cleanup don't run without one.`,
       actionLabel: "Set up",
-      onAction: () => actions.openTab("connections"),
+      onAction: () => actions.openTab("connections", { section: CONNECTIONS_SECTION.services }),
     });
   }
   if (needsMicrophone(status)) {
@@ -91,7 +96,7 @@ function attentionItems(
       title: "Sync failed",
       detail: status.sync.lastError,
       actionLabel: "Review",
-      onAction: () => actions.openTab("data"),
+      onAction: () => actions.openTab("data", { section: SETTINGS_SYNC_SECTION_ID, focusEmpty: true }),
     });
   }
   if (status.speechModel === "failed") {
@@ -101,7 +106,7 @@ function attentionItems(
       title: "The speech model didn't download",
       detail: "Dictation needs it to work.",
       actionLabel: "Open Voice",
-      onAction: () => actions.openTab("voice"),
+      onAction: () => actions.openTab("voice", { section: VOICE_SECTION.transcribe }),
     });
   }
   return items;
@@ -110,8 +115,16 @@ function attentionItems(
 const READY = "Ready";
 const OFF = "Off";
 
-function tile(id: string, label: string, tab: SettingsTabId, value: string, detail: string, tone: Tone): Tile {
-  return { id, label, value, detail, tone, tab };
+/** Where each tile lands: the pane that holds its setting. */
+const TILE_TARGET: Record<string, { tab: SettingsTabId; section: string }> = {
+  chat: { tab: "connections", section: CONNECTIONS_SECTION.model },
+  dictation: { tab: "voice", section: VOICE_SECTION.trigger },
+  sync: { tab: "data", section: SETTINGS_SYNC_SECTION_ID },
+  tools: { tab: "connections", section: CONNECTIONS_SECTION.services },
+};
+
+function tile(id: keyof typeof TILE_TARGET, label: string, value: string, detail: string, tone: Tone): Tile {
+  return { id, label, value, detail, tone, ...TILE_TARGET[id] };
 }
 
 function statusTiles(
@@ -122,27 +135,27 @@ function statusTiles(
   const sync = status.sync;
 
   const chat = !keys
-    ? tile("chat", "Chat", "connections", LOADING, "", "idle")
+    ? tile("chat", "Chat", LOADING, "", "idle")
     : keys.chatReady
-      ? tile("chat", "Chat", "connections", READY, CHAT_PROVIDERS.find((p) => p.id === keys.chatProvider)?.label ?? "", "ok")
-      : tile("chat", "Chat", "connections", "No model", "", "attention");
+      ? tile("chat", "Chat", READY, CHAT_PROVIDERS.find((p) => p.id === keys.chatProvider)?.label ?? "", "ok")
+      : tile("chat", "Chat", "No model", "", "attention");
 
   const hotkey = isMac && globalFnHotkey && status.accessibilityTrusted !== false ? "Fn in any app" : "Fn in Harness only";
   const dictation = needsMicrophone(status)
-    ? tile("dictation", "Dictation", "voice", "No microphone", "", "attention")
+    ? tile("dictation", "Dictation", "No microphone", "", "attention")
     : status.speechModel === "failed"
-      ? tile("dictation", "Dictation", "voice", "Model missing", "Parakeet", "attention")
+      ? { ...tile("dictation", "Dictation", "Model missing", "Parakeet", "attention"), section: VOICE_SECTION.transcribe }
       : status.speechModel === "downloading" || status.speechModel === "missing"
-        ? tile("dictation", "Dictation", "voice", "Downloading", "Parakeet", "idle")
-        : tile("dictation", "Dictation", "voice", READY, `Parakeet · ${hotkey}`, "ok");
+        ? { ...tile("dictation", "Dictation", "Downloading", "Parakeet", "idle"), section: VOICE_SECTION.transcribe }
+        : tile("dictation", "Dictation", READY, `Parakeet · ${hotkey}`, "ok");
 
   const syncTile = !sync
-    ? tile("sync", "Sync", "data", LOADING, "", "idle")
+    ? tile("sync", "Sync", LOADING, "", "idle")
     : !sync.configured
-      ? tile("sync", "Sync", "data", OFF, "", "idle")
+      ? tile("sync", "Sync", OFF, "", "idle")
       : sync.lastError
-        ? tile("sync", "Sync", "data", "Failed", "", "attention")
-        : tile("sync", "Sync", "data", READY, sync.lastSuccessAt ? `Synced ${formatRelativeTime(sync.lastSuccessAt)}` : "Not synced yet", "ok");
+        ? tile("sync", "Sync", "Failed", "", "attention")
+        : tile("sync", "Sync", READY, sync.lastSuccessAt ? `Synced ${formatRelativeTime(sync.lastSuccessAt)}` : "Not synced yet", "ok");
 
   const tools = [
     { name: "Web search", on: keys?.tavily === true },
@@ -151,10 +164,10 @@ function statusTiles(
   const onTools = tools.filter((t) => t.on).map((t) => t.name);
   const toolsTile =
     !keys
-      ? tile("tools", "Tools", "connections", LOADING, "", "idle")
+      ? tile("tools", "Tools", LOADING, "", "idle")
       : onTools.length === 0
-        ? tile("tools", "Tools", "connections", OFF, "", "idle")
-        : tile("tools", "Tools", "connections", `${onTools.length} of ${tools.length} on`, onTools.join(", "), "ok");
+        ? tile("tools", "Tools", OFF, "", "idle")
+        : tile("tools", "Tools", `${onTools.length} of ${tools.length} on`, onTools.join(", "), "ok");
 
   return [chat, dictation, syncTile, toolsTile];
 }
@@ -220,7 +233,7 @@ export function StatusTab({ globalFnHotkey, isMac, onOpenTab }: StatusTabProps) 
               type="button"
               className={`settings-tile${tile.tone === "attention" ? " settings-tile--attention" : ""}`}
               data-testid={`settings-status-${tile.id}`}
-              onClick={() => tile.tab && onOpenTab(tile.tab)}
+              onClick={() => onOpenTab(tile.tab, { section: tile.section })}
             >
               <TileBody tile={tile} />
             </button>
