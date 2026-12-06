@@ -196,7 +196,9 @@ export function ComposerView({ initialText, onTextChange, actions }: ComposerVie
           {renderMarked(c.text, marks, 0, c.span ? c.span.sentenceStart : c.text.length)}
         </span>
         {c.span ? <span className="composer-sentence">{sentenceMirror(c.text, marks, c.span, tried)}</span> : null}
-        {c.span ? <span className="composer-run">{renderMarked(c.text, marks, c.span.sentenceEnd)}</span> : null}
+        {c.span ? (
+          <span className="composer-run composer-run--after">{renderMarked(c.text, marks, c.span.sentenceEnd)}</span>
+        ) : null}
       </>
     );
   }

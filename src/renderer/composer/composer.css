@@ -114,6 +114,15 @@
   opacity: 0.15;
 }
 
+/*
+ * The text after the sentence is hidden, not dimmed: the options list covers
+ * the lines below, so a dimmed tail on the sentence's last line read as text
+ * cut off mid-paragraph.
+ */
+.composer-surface--open .composer-run--after {
+  opacity: 0;
+}
+
 .composer-surface--open .composer-area {
   caret-color: transparent;
 }
