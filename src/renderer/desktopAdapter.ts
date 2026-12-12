@@ -228,7 +228,6 @@ export function createHarnessAdapter(): HarnessAPI {
         }),
       delete: (id: string) => invoke(cmd("notes:delete"), { id }),
       showInFolder: (id: string) => invoke(cmd("notes:showInFolder"), { id }),
-      alternatives: (input: NoteRefineInput) => invoke(cmd("notes:alternatives"), { input }),
       tighten: (input: NoteRefineInput) => invoke(cmd("notes:tighten"), { input }),
       clarify: (input: NoteRefineInput) => invoke(cmd("notes:clarify"), { input }),
       structure: (input: NoteRefineInput) => invoke(cmd("notes:structure"), { input }),

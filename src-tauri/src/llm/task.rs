@@ -9,7 +9,7 @@ use super::provider::ProviderKind;
 pub enum Task {
     /// Conversations.
     Chat,
-    /// Note edits, Tighten, alternatives, Clarify.
+    /// Clarify, Shorten (tighten) and Structure.
     Writing,
     /// Dictation cleanup and spell check.
     Cleanup,

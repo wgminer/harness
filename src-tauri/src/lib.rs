@@ -152,7 +152,6 @@ pub fn run() {
             commands::notes::notes_save,
             commands::notes::notes_delete,
             commands::notes::notes_show_in_folder,
-            commands::notes::notes_alternatives,
             commands::notes::notes_tighten,
             commands::notes::notes_clarify,
             commands::notes::notes_structure,

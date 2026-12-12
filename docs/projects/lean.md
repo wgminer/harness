@@ -14,7 +14,7 @@ Prompt ──┼─> Composer (the prompt is refined into a draft)
 ```
 
 - **Prompts come in by dictation or typing.** Fn dictation, Parakeet, Tidy, Clarify, paste, glossary and timing stay exactly as they work today. A **take** is still the recording itself, one Fn press through to its transcript; every take produces a prompt. A typed prompt has no take.
-- **Composer** refines a specific line of text into a draft. Getting from a prompt to the Composer takes one step. Draws on `~/Projects/sentence`: one editable surface, alternatives tried in place, Clarity marks, Tighten.
+- **Composer** refines a specific line of text into a draft. Getting from a prompt to the Composer takes one step. Draws on `~/Projects/sentence`: one editable surface, whole-text rewrites previewed in place, saved versions. Word alternatives were tried and removed 2026-12-11.
 - **Notes** are for capturing and expanding, not refining. Separate from the Composer for now. Later, notes may borrow parts of it.
 - **Chat and images** stop being places you go first. They are things you do with a prompt.
 
@@ -68,7 +68,7 @@ Patterns already explored. Each row says where it lives at `pre-lean` so nothing
 | Floating pill when the take's surface is off screen | `recording/DictationPill.tsx` | Keep |
 | Take pinned to its landing, keeps running across views | `recording/dictationTake.ts` | Keep; a take now produces a prompt, which may open in the Composer or a note |
 | Dictate over a selection to edit it | notes editor, commit `eb25460` | Removed from notes 2026-12-05; candidate for the Composer |
-| Refine panel: alternatives and Tighten, compared across providers | `notes/NoteRefinePanel.tsx`, `useNoteRefine.ts`, `src-tauri/src/notes/refine.rs`, commit `e15ebae` | Removed from notes 2026-12-05, with Ask AI and Fix spelling; alternatives and Tighten now serve the Composer |
+| Refine panel: alternatives and Tighten, compared across providers | `notes/NoteRefinePanel.tsx`, `useNoteRefine.ts`, `src-tauri/src/notes/refine.rs`, commit `e15ebae` | Removed from notes 2026-12-05, with Ask AI and Fix spelling; Tighten now serves the Composer; alternatives were removed 2026-12-11 |
 | Note right-click menu | `notes/NoteContextMenu.tsx` | Keep: Cut, Copy, Paste, Ask in chat |
 | Sticky note windows | `notes/stickyWindow.ts`, `stickyNote.css`, `src-tauri/src/notes/sticky.rs` | |
 | Note templates | `settings/NotesTemplatesTab.tsx`, `shared/writing.ts` | |

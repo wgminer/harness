@@ -78,12 +78,6 @@ fn refine_input(input: Value) -> Result<RefineInput, String> {
 }
 
 #[command(rename_all = "camelCase")]
-pub async fn notes_alternatives(input: Value) -> Result<Value, String> {
-    let options = refine::alternatives(&refine_input(input)?).await?;
-    serde_json::to_value(options).map_err(map_err)
-}
-
-#[command(rename_all = "camelCase")]
 pub async fn notes_tighten(input: Value) -> Result<Value, String> {
     let options = refine::tighten(&refine_input(input)?).await?;
     serde_json::to_value(options).map_err(map_err)
@@ -103,7 +97,7 @@ pub async fn notes_clarify(input: Value) -> Result<Value, String> {
     let input = refine_input(input)?;
     let settings = crate::settings::read_settings_snapshot().await;
     let text = crate::recording::clarify::clarify_text(&settings, input.selected_text.trim()).await?;
-    serde_json::to_value(vec![refine::RefineOption { text, label: None, sentence: None }]).map_err(map_err)
+    serde_json::to_value(vec![refine::RefineOption { text, label: None }]).map_err(map_err)
 }
 
 #[command(rename_all = "camelCase")]

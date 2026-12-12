@@ -33,25 +33,20 @@ export interface Note extends NoteSummary {
   initialCursorOffset?: number;
 }
 
-/** A span of text sent to refine in the Composer: alternatives or tighten. */
+/** A passage sent to the Composer's rewrites: Clarify, Shorten or Structure. */
 export interface NoteRefineInput {
   selectedText: string;
   beforeText: string;
   afterText: string;
-  /** Alternatives: the rest of the span's sentence, before and after it. */
-  sentenceBefore?: string;
-  sentenceAfter?: string;
   /** Tighten only: one version from every provider with a key, labeled. */
   compare?: boolean;
 }
 
-/** One candidate replacement for a refined span. */
+/** One rewritten version of a passage. */
 export interface NoteRefineOption {
   text: string;
   /** The model that wrote it, when versions are compared side by side. */
   label?: string;
-  /** Alternatives: the span's whole sentence rewritten around `text`. */
-  sentence?: string;
 }
 
 export interface NoteTemplateConfig {

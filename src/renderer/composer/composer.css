@@ -105,117 +105,6 @@
   -webkit-text-fill-color: var(--fg-placeholder);
 }
 
-/* While a span is open the rest of the text steps back, so the rows read cleanly. */
-.composer-run {
-  transition: opacity var(--motion-duration-normal) var(--motion-ease-out);
-}
-
-.composer-surface--open .composer-run {
-  opacity: 0.15;
-}
-
-/*
- * The text after the sentence is hidden, not dimmed: the options list covers
- * the lines below, so a dimmed tail on the sentence's last line read as text
- * cut off mid-paragraph.
- */
-.composer-surface--open .composer-run--after {
-  opacity: 0;
-}
-
-.composer-surface--open .composer-area {
-  caret-color: transparent;
-}
-
-.composer-surface--open .composer-area::selection {
-  background: transparent;
-}
-
-.composer-selspan {
-  background: var(--selection-bg);
-  border-radius: var(--radius-xs);
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-}
-
-.composer-selspan--tried {
-  color: var(--accent-readable);
-}
-
-/*
- * The options: a plain list under the sentence, in the text's own type, over
- * the dimmed text below it. The one being tried is marked here and shown,
- * with its rewritten sentence, in the text.
- */
-.composer-wheel {
-  position: absolute;
-  left: 0;
-  right: 0;
-  z-index: 2;
-  padding-top: var(--space-2);
-  background: var(--bg);
-  animation: composer-wheel-in var(--motion-duration-fast) var(--motion-ease-out);
-}
-
-@keyframes composer-wheel-in {
-  from {
-    opacity: 0;
-  }
-}
-
-.composer-wheel__rows {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.composer-wheel__row {
-  color: var(--fg-muted);
-  cursor: pointer;
-  transition: color var(--motion-duration-fast);
-}
-
-.composer-wheel__row:hover {
-  color: var(--fg);
-}
-
-.composer-wheel__row.is-here {
-  color: var(--accent-readable);
-}
-
-.composer-wheel__row--skeleton {
-  cursor: default;
-  height: 1.5em;
-  display: flex;
-  align-items: center;
-}
-
-.composer-wheel__bar {
-  display: block;
-  height: 0.4em;
-  border-radius: var(--radius-xs);
-  background: var(--border-light);
-  animation: composer-pulse 1.2s ease-in-out infinite;
-}
-
-@keyframes composer-pulse {
-  50% {
-    opacity: 0.4;
-  }
-}
-
-.composer-wheel__error {
-  font-size: var(--font-size-body);
-  color: var(--fg-muted);
-  white-space: normal;
-  max-width: 22rem;
-}
-
-/* A tried option's rewritten sentence fades in, so each try reads as a change. */
-.composer-tried {
-  animation: composer-version-in var(--motion-duration-fast) var(--motion-ease-out);
-}
-
 /* Versions float at the top right, like the Notes toolbar. */
 .composer-rail {
   position: absolute;
@@ -241,12 +130,6 @@
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-2) var(--space-8);
-  transition: opacity var(--motion-duration-fast);
-}
-
-/* Dimmed with the text while the options wheel is open. */
-.composer-actions--dim {
-  opacity: 0.15;
 }
 
 /*
@@ -294,6 +177,12 @@
 
 .composer-surface--waiting .composer-mirror {
   animation: composer-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes composer-pulse {
+  50% {
+    opacity: 0.4;
+  }
 }
 
 /* Each new version fades in, so cycling and regenerating read as a change. */
@@ -377,9 +266,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .composer-wheel,
-  .composer-run,
-  .composer-tried,
   .composer-inplace,
   .composer-surface--waiting .composer-mirror {
     transition: none;

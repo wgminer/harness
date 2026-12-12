@@ -274,8 +274,6 @@ export interface HarnessAPI {
     save: (id: string, content: string, options?: { expectedUpdatedAt?: number }) => Promise<Note>;
     delete: (id: string) => Promise<NoteSummary[]>;
     showInFolder: (id: string) => Promise<void>;
-    /** Composer: up to eight drop-in replacements for a word or phrase, closest first. */
-    alternatives: (input: NoteRefineInput) => Promise<NoteRefineOption[]>;
     /** Composer: a shorter, plainer version of a passage. */
     tighten: (input: NoteRefineInput) => Promise<NoteRefineOption[]>;
     /** Composer: the passage said more clearly, in the writing style (same rewrite as dictation Clarify). */

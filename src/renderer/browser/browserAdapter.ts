@@ -14,7 +14,7 @@ import { emitBrowserEvent, onBrowserEvent } from "./browserEvents";
 import { browserContextPreview, browserSystemPromptPreview } from "./browserPrompt";
 import { createBrowserStore, type BrowserSecrets } from "./browserStore";
 import type { HostedProviderId } from "../../shared/chatProviders";
-import { demoAlternatives, demoClarifyVersion, demoStructureVersion, demoTighten, demoTightenVersion } from "./browserRefine";
+import { demoClarifyVersion, demoStructureVersion, demoTighten, demoTightenVersion } from "./browserRefine";
 
 const WEB_UNSUPPORTED = "This action is desktop-only. The browser shell keeps chat, notes, and settings in localStorage.";
 const externalButtonStub: ExternalButtonStatus = {
@@ -286,7 +286,6 @@ export function createBrowserAdapter(): HarnessAPI {
       delete: async (id) => store.deleteNote(id),
       showInFolder: async () => {},
       // Canned results so the Composer can be designed without a model.
-      alternatives: async (input) => demoAlternatives(input),
       tighten: async ({ selectedText, compare }) =>
         compare
           ? [
