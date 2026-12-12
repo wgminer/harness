@@ -999,6 +999,7 @@ hr {
   left: calc(min(var(--sidebar-width), 50%) - 2px);
   z-index: 1;
   width: var(--space-2);
+  cursor: w-resize; /* points the way the sidebar closes */
   user-select: none;
   -webkit-user-select: none;
 }
@@ -1006,6 +1007,7 @@ hr {
 .app[data-sidebar="right"] .sidebar-divider {
   left: auto;
   right: calc(min(var(--sidebar-width), 50%) - var(--space-2) + 2px);
+  cursor: e-resize;
 }
 
 .main {
