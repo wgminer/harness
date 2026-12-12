@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { MessageSquareText } from "../ui/icons";
 
 interface AskInChatButtonProps {
   onClick: () => void;
@@ -27,12 +28,14 @@ export function AskInChatButton({ onClick, disabled }: AskInChatButtonProps) {
     <button
       ref={ref}
       type="button"
-      className="btn btn-compact ask-in-chat"
+      className="btn btn-compact btn-icon ask-in-chat"
       disabled={disabled}
       data-testid="ask-in-chat"
+      title="Ask in chat"
+      aria-label="Ask in chat"
       onClick={onClick}
     >
-      Ask in chat
+      <MessageSquareText size={14} aria-hidden />
     </button>
   );
 }

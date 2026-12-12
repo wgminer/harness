@@ -165,20 +165,6 @@
   background: var(--border-input);
 }
 
-/* The check takes the label's place, so the button keeps the width of "Copy". */
-.btn.composer-copy {
-  display: inline-grid;
-  place-items: center;
-}
-
-.composer-copy > * {
-  grid-area: 1 / 1;
-}
-
-.composer-copy[data-copied] > span {
-  visibility: hidden;
-}
-
 /* Focused on arrival so Enter runs it; the accent border shows that. */
 .ask-in-chat:focus,
 .ask-in-chat:focus-visible {
