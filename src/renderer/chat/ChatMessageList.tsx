@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { ChevronDown, Loader2 } from "../ui/icons";
+import { ChevronDown, ChevronRight, Loader2 } from "../ui/icons";
 import { stripSentAtPrefix } from "../../shared/chatTemporalContext";
 import {
   type Message,
@@ -254,8 +254,11 @@ export function ChatMessageList({
                 ) : (
                   <>
                     {isAssistant && m.reasoning?.trim() ? (
-                      <details className="md-details message-reasoning">
-                        <summary className="md-details__summary">Reasoning</summary>
+                      <details className="md-details">
+                        <summary className="md-details__summary">
+                          Reasoning
+                          <ChevronRight size={12} className="md-details__chevron" aria-hidden />
+                        </summary>
                         <div className="md-details__body">
                           <MarkdownContent content={m.reasoning} {...markdownActions} />
                         </div>

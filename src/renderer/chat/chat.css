@@ -1776,95 +1776,51 @@ button.chat-attach-card__main:disabled {
   border-bottom: 1px solid var(--border-edge);
 }
 
-/* Collapsible disclosure (reasoning summary). */
+/* Collapsible disclosure (reasoning summary). Flush with the reply; size and color set it apart. */
 .message-block .content .md-details {
-  margin: var(--space-3) 0;
-  border: 1px solid var(--border-edge);
-  border-radius: var(--radius-md);
-  background: var(--bg-secondary);
+  margin: 0 0 var(--space-4);
+  font-family: var(--font-family);
+  font-size: var(--font-size-caption);
+  line-height: var(--space-5);
+  color: var(--fg-muted);
 }
 
 .message-block .content .md-details__summary {
-  padding: var(--space-2) var(--space-3);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   cursor: var(--cursor-pointer);
-  font-size: var(--font-size-caption);
-  font-weight: 600;
-  color: var(--fg);
   list-style: none;
   user-select: none;
+  transition: color var(--motion-duration-ui) var(--motion-ease-standard);
 }
 
 .message-block .content .md-details__summary::-webkit-details-marker {
   display: none;
 }
 
-.message-block .content .md-details__summary::before {
-  content: "▸";
-  display: inline-block;
-  margin-right: var(--space-2);
-  font-size: var(--font-size-caption);
-  color: var(--fg-muted);
-  transition: transform var(--motion-duration-ui, 120ms) ease;
+.message-block .content .md-details__summary:hover {
+  color: var(--fg);
 }
 
-.message-block .content .md-details[open] > .md-details__summary::before {
+.message-block .content .md-details__chevron {
+  flex-shrink: 0;
+  transition: transform var(--motion-duration-ui) var(--motion-ease-standard);
+}
+
+.message-block .content .md-details[open] > .md-details__summary .md-details__chevron {
   transform: rotate(90deg);
 }
 
 .message-block .content .md-details__body {
-  padding: 0 var(--space-3) var(--space-2);
+  margin-top: var(--space-1);
 }
 
-.message-block .content .md-details__body > p:first-child {
-  margin-top: 0;
-}
-.message-block .content .md-details__body > p:last-child {
-  margin-bottom: 0;
-}
-
-.message-block .content .message-reasoning {
-  margin: 0 0 var(--space-2);
-  border: none;
-  border-radius: 0;
-  background: none;
-  font-family: var(--font-family);
-  font-size: var(--font-size-caption);
-  line-height: var(--line-height-normal);
-  letter-spacing: normal;
-  opacity: 0.8;
-}
-
-.message-block .content .message-reasoning .md-details__summary {
-  display: inline-flex;
-  align-items: center;
-  padding: 0;
-  font-weight: 400;
-  color: var(--fg-muted);
-}
-
-.message-block .content .message-reasoning .md-details__summary:hover {
-  color: var(--fg);
-}
-
-.message-block .content .message-reasoning .md-details__summary::before {
-  margin-right: var(--space-1);
-}
-
-.message-block .content .message-reasoning .md-details__body {
-  margin-top: var(--space-2);
-  padding: 0 0 0 var(--space-3);
-  border-left: 1px solid var(--border-edge);
-  font-size: var(--font-size-caption);
-  color: var(--fg-muted);
-}
-
-.message-block .content .message-reasoning .md-details__body p,
-.message-block .content .message-reasoning .md-details__body ul,
-.message-block .content .message-reasoning .md-details__body ol {
+.message-block.assistant .content .md-details__body :is(p, ul, ol) {
   margin-bottom: var(--space-2);
 }
 
-.message-block .content .message-reasoning .md-details__body > :last-child {
+.message-block.assistant .content .md-details__body > :last-child {
   margin-bottom: 0;
 }
 

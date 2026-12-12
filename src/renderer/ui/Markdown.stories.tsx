@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MarkdownContent } from "../chat/chatHelpers";
+import { ChevronRight } from "./icons";
 import { MessageContent, Section } from "./storyHelpers";
 
 function MarkdownGallery() {
@@ -7,7 +8,10 @@ function MarkdownGallery() {
     <MessageContent>
       <Section title="Details" stack>
         <details className="md-details" open>
-          <summary className="md-details__summary">Expand for context</summary>
+          <summary className="md-details__summary">
+            Expand for context
+            <ChevronRight size={12} className="md-details__chevron" aria-hidden />
+          </summary>
           <div className="md-details__body">
             <p>Collapsed by default in chat; open here for the catalog.</p>
           </div>
