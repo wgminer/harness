@@ -98,7 +98,6 @@ export const DEMO_SCENES: DemoScene[] = [
     desktop: { mail: MAIL, terminal: { cwd: "~/projects/harness", branch: "main" } },
     session: newPromptHome,
     run: async (d) => {
-      d.suggest("Breakdown");
       d.reply({ text: AGENT_BREAKDOWN, thinkMs: 1300 });
       await openLibrary(d);
       d.showCursor({ x: 960, y: 540 });
@@ -121,7 +120,7 @@ export const DEMO_SCENES: DemoScene[] = [
       // Harness's titlebar, above the other two windows.
       await d.activate("harness", { x: 430, y: 78 });
       await d.wait(500);
-      await d.click('[data-testid="dictation-suggested-prompt"]');
+      await d.click('[data-testid="ask-in-chat"]');
       await d.wait(4400);
     },
   },

@@ -160,7 +160,6 @@ export interface HarnessAPI {
         sessionKind?: "dictation" | "chat";
         hasAssistantReply?: boolean;
         hasMessages?: boolean;
-        dictationReplyAction?: string;
       }[]
     >;
     deleteConversation: (id: string) => Promise<void>;
@@ -224,8 +223,6 @@ export interface HarnessAPI {
     /** Replace last user message with polish instruction + same text, then stream. */
     polishLastUser: (conversationId: string) => Promise<void>;
     generateReply: (conversationId: string) => Promise<void>;
-    /** Classify-once (or return cached) dictation strip action: `run` or a vocab word. */
-    ensureDictationReplyAction: (conversationId: string) => Promise<string>;
     stop: () => Promise<void>;
     /** The reply still streaming, for rehydrating the chat after a remount. */
     getActiveTurn: () => Promise<{
@@ -248,9 +245,6 @@ export interface HarnessAPI {
     onConversationTitleUpdated: (cb: (conversationId: string) => void) => () => void;
     onTitleGenerationStarted: (cb: (conversationId: string) => void) => () => void;
     onTitleGenerationEnded: (cb: (conversationId: string) => void) => () => void;
-    onDictationReplyActionUpdated: (
-      cb: (conversationId: string, action: string) => void,
-    ) => () => void;
   };
   uiSession: {
     get: () => Promise<UiSession>;

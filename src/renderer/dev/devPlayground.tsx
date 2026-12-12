@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import { ChatSurface } from "../chat/ChatSurface";
 import { ComposerView } from "../composer/ComposerView";
-import { DictationSuggestedPromptChips } from "../chat/DictationSuggestedPromptChips";
+import { AskInChatButton } from "../chat/AskInChatButton";
 import type { Message } from "../chat/chatHelpers";
 import {
   DEV_CHAT_ASSISTANT_1,
@@ -100,15 +100,10 @@ function DevDictationTest({
 
   const awaitingReply =
     messages.length === 1 && messages[0]?.role === "user" && !isStreaming;
-  const hideChatInput = awaitingReply;
 
   useEffect(() => {
     onShowResetChange(!awaitingReply);
   }, [awaitingReply, onShowResetChange]);
-
-  const replyModeControl = awaitingReply ? (
-    <DictationSuggestedPromptChips prompts={["Run"]} onSelect={handleRun} />
-  ) : null;
 
   // Like the app: a dictation with no reply yet opens in the Composer.
   if (awaitingReply) {
@@ -119,7 +114,7 @@ function DevDictationTest({
             key={messages[0].timestamp}
             initialText={messages[0].content}
             onTextChange={(text) => setMessages((prev) => [{ ...prev[0], content: text }])}
-            actions={replyModeControl}
+            actions={<AskInChatButton onClick={handleRun} />}
           />
         </div>
       </div>
@@ -141,7 +136,6 @@ function DevDictationTest({
         polishHintAfterDictation={false}
         llmActionsEnabled={false}
         onPolish={() => {}}
-        replyModeControl={replyModeControl}
         input={input}
         onInputChange={setInput}
         onSend={() => {}}
@@ -160,7 +154,6 @@ function DevDictationTest({
         messagesTestId="dev-dictation-messages"
         chatInputTestId="dev-dictation-input"
         inputRef={inputRef}
-        hideChatInput={hideChatInput}
       />
     </div>
   );

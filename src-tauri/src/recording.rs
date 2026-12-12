@@ -14,7 +14,6 @@ pub mod global_session;
 pub mod macos_paste;
 pub mod mic_permission;
 pub mod paste_target;
-pub mod suggested_prompts;
 pub mod transcript_cleanup;
 pub mod speech;
 pub mod speech_service;

@@ -5,7 +5,7 @@ import { chatPlaceholder } from "../../shared/chatModes";
 import { ChatTitleModal } from "./ChatTitleModal";
 import { ChatSurface } from "./ChatSurface";
 import { ChatInput } from "./ChatInput";
-import { DictationSuggestedPromptChips } from "./DictationSuggestedPromptChips";
+import { AskInChatButton } from "./AskInChatButton";
 import { useChatInput, type ChatInputDraft } from "./useChatInput";
 import {
   type Message,
@@ -23,11 +23,6 @@ import {
 import { scheduleAfterStreamEndSync } from "./streamEndScheduling";
 import { stripSentAtPrefix } from "../../shared/chatTemporalContext";
 import { chatRequiresApiKeyMessage } from "../../shared/setupState";
-import {
-  clampDictationReplyAction,
-  dictationReplyActionLabel,
-  type DictationReplyAction,
-} from "../../shared/dictationSuggestedPrompts";
 import type { ConversationSessionKind } from "../../shared/conversationSession";
 import { NewPromptCornerMeta, NewPromptHeaderQuote, NewPromptWordsDictated } from "./NewPromptHome";
 import { useInputRim } from "./inputRim/InputRimJig";
@@ -64,9 +59,6 @@ interface ChatViewProps {
   openAIConfigured?: boolean;
   /** True while the chat view is on screen and can show focused Fn recording. */
   mirrorGlobalFnRecording?: boolean;
-  /** Persisted mode for the open conversation (from list meta). */
-  /** Cached dictation strip action from conversation meta (`run` or vocab word). */
-  conversationDictationReplyAction?: string | null;
   /** When the conversation was created (ms); used in the details modal. */
   conversationCreatedAt?: number | null;
   /** Dictation vs chat session kind from list meta. */
@@ -94,7 +86,6 @@ export function ChatView({
   onNotesChanged,
   openAIConfigured = true,
   mirrorGlobalFnRecording = false,
-  conversationDictationReplyAction = null,
   conversationCreatedAt = null,
   conversationSessionKind = null,
   conversationHasAssistantReply = false,
@@ -120,11 +111,6 @@ export function ChatView({
 
   /** After plain dictation, show polish next to reply (polish targets the dictated turn only). */
   const [polishHintAfterDictation, setPolishHintAfterDictation] = useState(false);
-  const [dictationReplyAction, setDictationReplyAction] = useState<DictationReplyAction | null>(
-    null,
-  );
-  const [dictationReplyActionLoading, setDictationReplyActionLoading] = useState(false);
-  const dictationReplyEnsureForRef = useRef<string | null>(null);
 
   const [liveNoteStream, setLiveNoteStream] = useState<LiveNoteStream | null>(null);
 
@@ -362,9 +348,6 @@ export function ChatView({
         setCopiedId(null);
         setSavedNoteIds({});
         setPolishHintAfterDictation(false);
-        setDictationReplyAction(null);
-        setDictationReplyActionLoading(false);
-        dictationReplyEnsureForRef.current = null;
         closeTitleModal();
         setLiveNoteStream(null);
         resetChatInputRef.current();
@@ -389,13 +372,6 @@ export function ChatView({
     setCopiedId(null);
     setSavedNoteIds({});
     setPolishHintAfterDictation(false);
-    setDictationReplyAction(
-      conversationDictationReplyAction
-        ? clampDictationReplyAction(conversationDictationReplyAction)
-        : null,
-    );
-    setDictationReplyActionLoading(false);
-    dictationReplyEnsureForRef.current = null;
     closeTitleModal();
     setLiveNoteStream(null);
     if (switchingConversations) {
@@ -821,19 +797,11 @@ export function ChatView({
 
   const dictationText = useDictationText(effectiveConversationId, setMessages);
 
-  const handleDictationStripSelect = useCallback(
-    async (prompt: string) => {
-      const action = clampDictationReplyAction(prompt);
-      // The reply reads the stored dictation, so save Composer edits first.
-      await dictationText.flush();
-      if (action === "run") {
-        void generateReply();
-        return;
-      }
-      void ensureConversationAndSend(action);
-    },
-    [dictationText, ensureConversationAndSend, generateReply],
-  );
+  /** Answers the dictation in chat; the reply reads the stored text, so Composer edits are saved first. */
+  const askInChat = useCallback(async () => {
+    await dictationText.flush();
+    await generateReply();
+  }, [dictationText, generateReply]);
 
   const saveMessageToNotes = useCallback(
     async (messageId: string, content: string, messageTimestamp?: number) => {
@@ -867,72 +835,10 @@ export function ChatView({
     messages[messages.length - 1]?.role === "user" &&
     !activeAssistantMessageId;
 
-  /** Single user turn (dictation): suggested prompts in the reply strip. */
-  const isDictationReplyStrip = awaitingReply && messages.length === 1;
-  const dictationMessage = isDictationReplyStrip ? messages[0] : null;
+  /** Single user turn (dictation) with no reply yet: it opens in the Composer. */
+  const dictationMessage = awaitingReply && messages.length === 1 ? messages[0] : null;
 
   const chatInputPlaceholder = chatPlaceholder();
-
-  useEffect(() => {
-    if (conversationDictationReplyAction) {
-      setDictationReplyAction(clampDictationReplyAction(conversationDictationReplyAction));
-    }
-  }, [conversationDictationReplyAction, effectiveConversationId]);
-
-  useEffect(() => {
-    if (!isDictationReplyStrip || !effectiveConversationId) {
-      dictationReplyEnsureForRef.current = null;
-      if (!isDictationReplyStrip) {
-        setDictationReplyActionLoading(false);
-      }
-      return;
-    }
-
-    const unsub = window.harness.chat.onDictationReplyActionUpdated((cid, action) => {
-      if (cid !== effectiveConversationId) return;
-      setDictationReplyAction(clampDictationReplyAction(action));
-      setDictationReplyActionLoading(false);
-    });
-
-    if (dictationReplyAction != null) {
-      setDictationReplyActionLoading(false);
-      return () => unsub();
-    }
-
-    if (dictationReplyEnsureForRef.current === effectiveConversationId) {
-      return () => unsub();
-    }
-    dictationReplyEnsureForRef.current = effectiveConversationId;
-    setDictationReplyActionLoading(true);
-    void window.harness.chat
-      .ensureDictationReplyAction(effectiveConversationId)
-      .then((action) => {
-        if (dictationReplyEnsureForRef.current !== effectiveConversationId) return;
-        setDictationReplyAction(clampDictationReplyAction(action));
-      })
-      .catch(() => {
-        if (dictationReplyEnsureForRef.current !== effectiveConversationId) return;
-        setDictationReplyAction("run");
-      })
-      .finally(() => {
-        if (dictationReplyEnsureForRef.current === effectiveConversationId) {
-          setDictationReplyActionLoading(false);
-        }
-      });
-
-    return () => unsub();
-  }, [isDictationReplyStrip, effectiveConversationId, dictationReplyAction]);
-
-  const replyModeControl = isDictationReplyStrip ? (
-    <DictationSuggestedPromptChips
-      prompts={
-        dictationReplyAction != null ? [dictationReplyActionLabel(dictationReplyAction)] : []
-      }
-      loading={dictationReplyActionLoading || dictationReplyAction == null}
-      onSelect={handleDictationStripSelect}
-      disabled={sending || !openAIConfigured || dictationReplyActionLoading}
-    />
-  ) : null;
 
   const chatInputProps = {
     input: chatInput.input,
@@ -1016,14 +922,19 @@ export function ChatView({
 
   return (
     <>
-      {/* A dictation with no reply yet opens in the Composer; its reply pills share the bottom strip. */}
-      {isDictationReplyStrip && dictationMessage ? (
+      {/* A dictation with no reply yet opens in the Composer; Ask in chat shares the bottom strip. */}
+      {dictationMessage ? (
         <div className="chat-pane">
           <ComposerView
             key={`${effectiveConversationId ?? ""}:${dictationMessage.id}`}
             initialText={dictationMessage.content}
             onTextChange={dictationText.onChange}
-            actions={replyModeControl}
+            actions={
+              <AskInChatButton
+                onClick={() => void askInChat()}
+                disabled={sending || !openAIConfigured || !dictationMessage.content.trim()}
+              />
+            }
           />
         </div>
       ) : (
@@ -1039,7 +950,6 @@ export function ChatView({
           polishHintAfterDictation={polishHintAfterDictation}
           llmActionsEnabled={openAIConfigured}
           onPolish={polishLastUserFromStrip}
-          replyModeControl={replyModeControl}
           liveNoteStream={liveNoteStream}
           onOpenNoteInEditor={onOpenNotesView}
           onOpenConversation={onOpenConversation}
@@ -1047,7 +957,6 @@ export function ChatView({
           {...chatInputProps}
           messagesTestId="chat-messages"
           chatInputTestId="chat-input"
-          hideChatInput={isDictationReplyStrip}
           threadKey={effectiveConversationId ?? ""}
         />
       )}

@@ -36,14 +36,10 @@ interface ChatMessageListProps {
   polishHintAfterDictation: boolean;
   llmActionsEnabled?: boolean;
   onPolish: () => void;
-  /** Reply-strip controls while awaiting a reply (suggested prompts or mode picker). */
-  replyModeControl?: ReactNode;
   liveNoteStream?: LiveNoteStream | null;
   onOpenNoteInEditor?: (noteId: string) => void;
   onOpenConversation?: (conversationId: string) => void;
   onOpenImage?: (imageId: string) => void;
-  /** When true, secondary actions are rendered by the parent (bottom dock). */
-  dockSecondaryActions?: boolean;
 }
 
 export function ChatMessageList({
@@ -57,12 +53,10 @@ export function ChatMessageList({
   polishHintAfterDictation,
   llmActionsEnabled = true,
   onPolish,
-  replyModeControl,
   liveNoteStream,
   onOpenNoteInEditor,
   onOpenConversation,
   onOpenImage,
-  dockSecondaryActions = false,
 }: ChatMessageListProps) {
   const [expandedUserCards, setExpandedUserCards] = useState<Set<string>>(new Set());
   const [expandedToolCards, setExpandedToolCards] = useState<Set<string>>(new Set());
@@ -110,12 +104,8 @@ export function ChatMessageList({
   const openingUserId = displayMessages.find((msg) => msg.role === "user")?.id;
   const liveAssistantId = lastMessage?.role === "assistant" ? lastMessage.id : null;
   const streamedAssistantIds = useStreamedAssistantIds(sending, liveAssistantId);
-  const showReplyActions =
-    displayMessages.length > 0 && lastMessage?.role === "user" && !streamingContent;
-  const showPolishInStrip = showReplyActions && polishHintAfterDictation;
-  const showStripModes = showReplyActions && !!replyModeControl;
-  const showSecondaryActions =
-    !dockSecondaryActions && (showPolishInStrip || showStripModes);
+  const showPolish =
+    polishHintAfterDictation && lastMessage?.role === "user" && !streamingContent;
   return (
     <>
       <div className="chat-messages-stack">
@@ -356,19 +346,16 @@ export function ChatMessageList({
           );
         })}
       </div>
-      {showSecondaryActions && (
+      {showPolish && (
         <div className="chat-secondary-actions" data-testid="chat-secondary-actions">
-          {showPolishInStrip && (
-            <button
-              type="button"
-              className="btn btn-compact chat-pane-btn"
-              onClick={onPolish}
-              disabled={!llmActionsEnabled}
-            >
-              Polish
-            </button>
-          )}
-          {showStripModes ? replyModeControl : null}
+          <button
+            type="button"
+            className="btn btn-compact chat-pane-btn"
+            onClick={onPolish}
+            disabled={!llmActionsEnabled}
+          >
+            Polish
+          </button>
         </div>
       )}
     </>

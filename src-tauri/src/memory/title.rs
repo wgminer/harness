@@ -153,12 +153,7 @@ pub async fn finalize_voice_dictation_session(
 ) -> Result<String, std::io::Error> {
   mark_voice_dictation_session(state, conversation_id).await?;
   crate::dictation_timing::link_conversation(conversation_id);
-  schedule_conversation_title_refinement(app.clone(), state.clone(), conversation_id.to_string());
-  crate::recording::suggested_prompts::schedule_dictation_reply_action(
-    app,
-    state.clone(),
-    conversation_id.to_string(),
-  );
+  schedule_conversation_title_refinement(app, state.clone(), conversation_id.to_string());
   Ok(String::new())
 }
 

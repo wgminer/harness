@@ -69,7 +69,7 @@ pub struct ConversationMeta {
     /// Scope from the retired coding agent; kept so old files round-trip unchanged.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub coding_scope: Option<serde_json::Value>,
-    /// Dictation reply-strip action (`run` | Summarize | Distill | Breakdown | Clarify).
+    /// Suggested reply to a dictation, written by the iPhone app; kept here so it round-trips.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub dictation_reply_action: Option<String>,
 }
@@ -135,8 +135,6 @@ pub struct ConversationSummary {
     pub has_assistant_reply: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub has_messages: Option<bool>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub dictation_reply_action: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -472,7 +470,6 @@ pub async fn get_conversation(
         session_kind: c.session_kind,
         has_assistant_reply: c.has_assistant_reply,
         has_messages: c.has_messages,
-        dictation_reply_action: c.dictation_reply_action.clone(),
     }))
 }
 
@@ -488,7 +485,6 @@ pub async fn list_conversations(state: &AppState) -> Result<Vec<ConversationSumm
             session_kind: c.session_kind,
             has_assistant_reply: c.has_assistant_reply,
             has_messages: c.has_messages,
-            dictation_reply_action: c.dictation_reply_action,
         })
         .collect();
     rows.sort_by(|a, b| b.created_at.cmp(&a.created_at));
@@ -818,7 +814,6 @@ struct ConversationMetaPatch {
     session_kind: Option<ConversationSessionKind>,
     has_assistant_reply: Option<bool>,
     has_messages: Option<bool>,
-    dictation_reply_action: Option<String>,
 }
 
 async fn patch_conversation_meta(
@@ -846,26 +841,7 @@ async fn patch_conversation_meta(
     if let Some(has_messages) = patch.has_messages {
         meta.has_messages = Some(has_messages);
     }
-    if let Some(dictation_reply_action) = patch.dictation_reply_action {
-        meta.dictation_reply_action = Some(dictation_reply_action);
-    }
     save_conversations_map(state, &memory_dir, &conv).await
-}
-
-pub async fn patch_conversation_dictation_reply_action(
-    state: &AppState,
-    conversation_id: &str,
-    action: &str,
-) -> Result<(), std::io::Error> {
-    patch_conversation_meta(
-        state,
-        conversation_id,
-        ConversationMetaPatch {
-            dictation_reply_action: Some(action.to_string()),
-            ..Default::default()
-        },
-    )
-    .await
 }
 
 fn open_path_in_file_manager(path: &Path) -> Result<(), std::io::Error> {

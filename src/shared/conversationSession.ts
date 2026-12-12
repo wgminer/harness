@@ -21,8 +21,6 @@ export type ConversationListRow = {
   hasAssistantReply?: boolean;
   /** True once the conversation has at least one persisted message. */
   hasMessages?: boolean;
-  /** Cached dictation strip action (`run` or a vocab word). */
-  dictationReplyAction?: string;
 };
 
 /** Sidebar visibility — message-less threads are hidden. */

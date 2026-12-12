@@ -21,7 +21,7 @@ interface ComposerViewProps {
  * selection. Clarify (⌥C), Shorten (⌥T) and Structure rewrite the whole
  * text in place, as a preview; Enter keeps it, Esc puts it back, hold ⌥ to see
  * the original. ⌥[ and ⌥] roll through saved versions. A dictation opens
- * here; its reply pills sit in the bottom strip as `actions`.
+ * here; its Ask in chat button sits in the bottom strip as `actions`.
  */
 export function ComposerView({ initialText, onTextChange, actions }: ComposerViewProps) {
   const c = useComposer(initialText, onTextChange);

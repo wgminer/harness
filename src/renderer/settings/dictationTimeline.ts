@@ -9,7 +9,7 @@ export interface TimelineRow {
 export interface Timeline {
   /** Stop until the text landed: the Paste step's end, else the ready mark. Null if it never finished. */
   pasteMs: number | null;
-  /** The bars cover stop until paste, so later work (title, suggested reply) can't squash them. */
+  /** The bars cover stop until paste, so later work (the title) can't squash them. */
   spanMs: number;
   rows: TimelineRow[];
   /** Steps that started once the text was already delivered. */
@@ -18,7 +18,7 @@ export interface Timeline {
 
 const MIN_BAR_PCT = 0.75;
 
-/** Step names as Settings shows them; the stored names stay as the desktop app writes them. */
+/** Step names as Settings shows them. "Reply action" is retired but still in saved timings. */
 const STEP_LABELS: Record<string, string> = {
   "Reply action": "Suggested reply",
 };

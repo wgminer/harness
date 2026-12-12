@@ -90,7 +90,7 @@
     {
       "id": "titles",
       "label": "Titles",
-      "description": "Conversation titles and reply suggestions",
+      "description": "Conversation titles",
       "tier": "small"
     },
     {

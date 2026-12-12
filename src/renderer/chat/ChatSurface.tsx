@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
-import type { MutableRefObject, ReactNode, RefObject } from "react";
+import type { MutableRefObject, RefObject } from "react";
 import { ChatInput } from "./ChatInput";
 import type { PastedTextBlock } from "./pastedText";
 import { ChatMessageList } from "./ChatMessageList";
@@ -25,8 +25,6 @@ interface ChatSurfaceProps {
   polishHintAfterDictation: boolean;
   llmActionsEnabled?: boolean;
   onPolish: () => void;
-  /** Reply-strip controls while awaiting a reply (suggested prompts or mode picker). */
-  replyModeControl?: ReactNode;
   liveNoteStream?: LiveNoteStream | null;
   onOpenNoteInEditor?: (noteId: string) => void;
   onOpenConversation?: (conversationId: string) => void;
@@ -57,8 +55,6 @@ interface ChatSurfaceProps {
   chatInputTestId: string;
   inputRef: MutableRefObject<HTMLTextAreaElement | null>;
   placeholder?: string;
-  /** Hide the dock while dictation reply actions (Run / vocab) own the continue path. */
-  hideChatInput?: boolean;
   /** Conversation id so the scroll controller can land on the live edge once. */
   threadKey?: string;
 }
@@ -76,7 +72,6 @@ export function ChatSurface({
   polishHintAfterDictation,
   llmActionsEnabled = true,
   onPolish,
-  replyModeControl,
   liveNoteStream,
   onOpenNoteInEditor,
   onOpenConversation,
@@ -107,15 +102,12 @@ export function ChatSurface({
   chatInputTestId,
   inputRef,
   placeholder,
-  hideChatInput = false,
   threadKey,
 }: ChatSurfaceProps) {
   const chatPaneRef = useRef<HTMLDivElement>(null);
   const transcriptRef = useRef<HTMLDivElement>(null);
   const centerSingleMessage =
     displayMessages.length === 1 && !sending && !streamingContent;
-  const showDictationActions =
-    hideChatInput && (polishHintAfterDictation || !!replyModeControl);
 
   const { onScroll, onKeyDown } = useChatScrollController({
     scrollRef: chatAreaRef,
@@ -129,19 +121,12 @@ export function ChatSurface({
 
   useLayoutEffect(() => {
     if (focusChatInputNonce == null || focusChatInputNonce < 1) return;
-    if (hideChatInput) {
-      chatPaneRef.current
-        ?.querySelector<HTMLButtonElement>(".dictation-suggested-prompts__chip:not(:disabled)")
-        ?.focus();
-      return;
-    }
     chatInputRef.current?.querySelector<HTMLTextAreaElement>(".chat-input-field")?.focus();
-  }, [chatInputRef, focusChatInputNonce, hideChatInput]);
+  }, [chatInputRef, focusChatInputNonce]);
 
   /*
    * `.chat-pane` is `position: relative`. `.chat-scroll` fills it and scrolls; bottom inset
    * padding matches the overlay `.chat-input-dock` via `--chat-input-dock-height`.
-   * Keep an empty dock shell when hidden so ResizeObserver can collapse the inset to 0.
    */
   return (
     <div ref={chatPaneRef} className="chat-pane">
@@ -164,73 +149,48 @@ export function ChatSurface({
             polishHintAfterDictation={polishHintAfterDictation}
             llmActionsEnabled={llmActionsEnabled}
             onPolish={onPolish}
-            replyModeControl={replyModeControl}
             liveNoteStream={liveNoteStream}
             onOpenNoteInEditor={onOpenNoteInEditor}
             onOpenConversation={onOpenConversation}
             onOpenImage={onOpenImage}
-            dockSecondaryActions={hideChatInput}
           />
           <div id="chat-live-edge" className="chat-live-edge" aria-hidden />
         </div>
       </div>
-      {showDictationActions ? (
-        <div
-          className="chat-dictation-actions"
-          data-testid="chat-secondary-actions"
-        >
-          {polishHintAfterDictation ? (
-            <button
-              type="button"
-              className="btn btn-compact chat-pane-btn"
-              onClick={onPolish}
-              disabled={!llmActionsEnabled}
-            >
-              Polish
-            </button>
-          ) : null}
-          {replyModeControl}
-        </div>
-      ) : null}
       <div
         ref={chatInputRef}
-        className={
-          hideChatInput ? "chat-input-dock chat-input-dock--hidden" : "chat-input-dock"
-        }
+        className="chat-input-dock"
         data-testid={chatInputTestId}
         role="group"
         aria-label="Chat input"
-        aria-hidden={hideChatInput || undefined}
       >
-        {hideChatInput ? null : (
-          <ChatInput
-            input={input}
-            onInputChange={onInputChange}
-            onSend={onSend}
-            onStop={onStop}
-            sending={sending}
-            voiceState={voiceState}
-            voiceError={voiceError}
-            recordingMs={recordingMs}
-            onStartRecording={onStartRecording}
-            onStopRecording={onStopRecording}
-            onCancelRecording={onCancelRecording}
-            attachedAudioName={attachedAudioName}
-            attachmentTranscribing={attachmentTranscribing}
-            attachmentError={attachmentError}
-            onAttachAudio={onAttachAudio}
-            onRemoveAttachedAudio={onRemoveAttachedAudio}
-            onAttachmentError={onAttachmentError}
-            onAttachText={onAttachText}
-            pastedBlocks={pastedBlocks}
-            onPasteLarge={onPasteLarge}
-            onRemovePastedBlock={onRemovePastedBlock}
-            onInlinePastedBlock={onInlinePastedBlock}
-            focusChatInputNonce={focusChatInputNonce}
-            inputRef={inputRef}
-            placeholder={placeholder}
-          />
-        )}
+        <ChatInput
+          input={input}
+          onInputChange={onInputChange}
+          onSend={onSend}
+          onStop={onStop}
+          sending={sending}
+          voiceState={voiceState}
+          voiceError={voiceError}
+          recordingMs={recordingMs}
+          onStartRecording={onStartRecording}
+          onStopRecording={onStopRecording}
+          onCancelRecording={onCancelRecording}
+          attachedAudioName={attachedAudioName}
+          attachmentTranscribing={attachmentTranscribing}
+          attachmentError={attachmentError}
+          onAttachAudio={onAttachAudio}
+          onRemoveAttachedAudio={onRemoveAttachedAudio}
+          onAttachmentError={onAttachmentError}
+          onAttachText={onAttachText}
+          pastedBlocks={pastedBlocks}
+          onPasteLarge={onPasteLarge}
+          onRemovePastedBlock={onRemovePastedBlock}
+          onInlinePastedBlock={onInlinePastedBlock}
+          focusChatInputNonce={focusChatInputNonce}
+          inputRef={inputRef}
+          placeholder={placeholder}
+        />
       </div>
     </div>
   );

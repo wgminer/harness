@@ -1373,54 +1373,6 @@ html[data-appearance="light"] .tool-card-search-item__meta {
   padding: var(--space-1) 0 var(--space-2);
 }
 
-/* Dictation reply strip: pinned to the bottom of the chat pane. */
-.chat-dictation-actions {
-  flex-shrink: 0;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  padding: var(--space-2) var(--space-2) var(--space-8);
-  box-sizing: border-box;
-}
-
-.dictation-suggested-prompts {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.dictation-suggested-prompts__chip {
-  text-align: center;
-}
-
-/* The chip is auto-focused so Enter runs it; the accent border shows which one. */
-.dictation-suggested-prompts__chip:focus,
-.dictation-suggested-prompts__chip:focus-visible {
-  outline: none;
-  border-color: var(--border-input-focus);
-}
-
-.dictation-suggested-prompts__chip--loading {
-  color: transparent;
-  pointer-events: none;
-  animation: dictation-chip-pulse var(--motion-duration-skeleton) var(--motion-ease-in-out) infinite;
-}
-
-@keyframes dictation-chip-pulse {
-  0%,
-  100% {
-    opacity: 0.38;
-  }
-  50% {
-    opacity: 0.72;
-  }
-}
-
 /* Chat input dock — transparent shell; glass lives on `.chat-input-inner`. */
 .chat-input-dock {
   position: absolute;
@@ -1437,13 +1389,6 @@ html[data-appearance="light"] .tool-card-search-item__meta {
   z-index: 3;
   pointer-events: auto;
   background: transparent;
-}
-
-/* Dictation reply strip: keep the dock node for height sync, collapse chrome. */
-.chat-input-dock--hidden {
-  padding: 0;
-  pointer-events: none;
-  visibility: hidden;
 }
 
 .chat-input-dock .chat-input-inner {

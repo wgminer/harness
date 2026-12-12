@@ -138,7 +138,6 @@ pub fn run() {
             commands::chat::chat_send,
             commands::chat::chat_polish_last_user,
             commands::chat::chat_generate_reply,
-            commands::chat::chat_ensure_dictation_reply_action,
             commands::chat::chat_get_context_preview,
             commands::chat::chat_stop,
             commands::chat::chat_get_active_turn,

@@ -149,7 +149,6 @@ export function createBrowserAdapter(): HarnessAPI {
           sessionKind: c.sessionKind,
           hasAssistantReply: c.hasAssistantReply,
           hasMessages: c.hasMessages,
-          dictationReplyAction: c.dictationReplyAction,
         })),
       deleteConversation: async (id) => {
         store.deleteConversation(id);
@@ -233,7 +232,6 @@ export function createBrowserAdapter(): HarnessAPI {
       send: (conversationId, content) => chat.send(conversationId, content),
       polishLastUser: (conversationId) => chat.polishLastUser(conversationId),
       generateReply: (conversationId) => chat.generateReply(conversationId),
-      ensureDictationReplyAction: async () => "run",
       stop: () => chat.stop(),
       getActiveTurn: async () => ({
         conversationId: null,
@@ -264,7 +262,6 @@ export function createBrowserAdapter(): HarnessAPI {
         onBrowserEvent<{ conversationId: string }>("chat:titleGenerationEnded", (p) =>
           cb(p.conversationId),
         ),
-      onDictationReplyActionUpdated: () => () => {},
     },
     uiSession: {
       get: async () => store.uiSession(),

@@ -136,8 +136,6 @@ export function createHarnessAdapter(): HarnessAPI {
         invoke(cmd("chat:polishLastUser"), { conversationId }),
       generateReply: (conversationId: string) =>
         invoke(cmd("chat:generateReply"), { conversationId }),
-      ensureDictationReplyAction: (conversationId: string) =>
-        invoke<string>(cmd("chat:ensureDictationReplyAction"), { conversationId }),
       stop: () => invoke(cmd("chat:stop")),
       getActiveTurn: () =>
         invoke<{
@@ -197,11 +195,6 @@ export function createHarnessAdapter(): HarnessAPI {
         subscribe<{ conversationId: string }>(
           "chat:titleGenerationEnded",
           (p) => cb(p.conversationId),
-        ),
-      onDictationReplyActionUpdated: (cb) =>
-        subscribe<{ conversationId: string; action: string }>(
-          "chat:dictationReplyActionUpdated",
-          (p) => cb(p.conversationId, p.action),
         ),
     },
     uiSession: {

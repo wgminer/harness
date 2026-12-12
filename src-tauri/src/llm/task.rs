@@ -13,7 +13,7 @@ pub enum Task {
     Writing,
     /// Dictation cleanup and spell check.
     Cleanup,
-    /// Conversation titles and reply suggestions.
+    /// Conversation titles.
     Titles,
     /// Image generation and edits.
     Images,

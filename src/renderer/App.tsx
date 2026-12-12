@@ -473,9 +473,6 @@ export default function App() {
                   conversationId={conversationId}
                   displayTitle={activeChatDisplayTitle ?? ""}
                   openTitleModalNonce={openTitleModalNonce}
-                  conversationDictationReplyAction={
-                    activeChatConversation?.dictationReplyAction ?? null
-                  }
                   conversationCreatedAt={activeChatConversation?.createdAt ?? null}
                   conversationSessionKind={activeChatConversation?.sessionKind ?? null}
                   conversationHasAssistantReply={

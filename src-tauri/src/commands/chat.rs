@@ -1,10 +1,9 @@
 //! Chat turns and streaming control.
 
 use serde_json::Value;
-use tauri::{command, AppHandle, State};
+use tauri::{command, State};
 
 use crate::chat::ChatController;
-use crate::state::AppState;
 
 use super::map_err;
 
@@ -31,20 +30,6 @@ pub async fn chat_generate_reply(
     conversation_id: String,
 ) -> Result<(), String> {
     chat.generate_reply(&conversation_id).await
-}
-
-#[command(rename_all = "camelCase")]
-pub async fn chat_ensure_dictation_reply_action(
-    app: AppHandle,
-    state: State<'_, AppState>,
-    conversation_id: String,
-) -> Result<String, String> {
-    crate::recording::suggested_prompts::ensure_dictation_reply_action(
-        &app,
-        state.inner(),
-        &conversation_id,
-    )
-    .await
 }
 
 #[command(rename_all = "camelCase")]

@@ -25,8 +25,6 @@ export type DemoRuntime = {
   ) => Promise<void>;
   /** Desktop scenes: click `at` to bring that app's window to the front. */
   activate: (app: DemoApp, at: DemoPoint) => Promise<void>;
-  /** The suggested prompt offered under the next dictation ("run" or a vocabulary word). */
-  suggest: (action: string) => void;
   /** Press Fn and start talking, then leave the field open and moving: for a still of dictation in progress. */
   listen: (options?: { speakMs?: number }) => Promise<void>;
   reply: (reply: DemoReply | string) => void;
@@ -306,7 +304,6 @@ export function createDemoRuntime(
     dictate,
     dictateElsewhere,
     activate,
-    suggest: (action) => backend.setReplyAction(action),
     listen,
     reply: (reply) => backend.queueReply(typeof reply === "string" ? { text: reply } : reply),
     title: (title) => backend.setTitle(title),

@@ -24,7 +24,6 @@ export const LAYOUT_DEBUG_TARGETS: LayoutDebugTarget[] = [
   { id: "live-edge", label: "Live-edge spacer", selector: ".chat-live-edge", color: "#f87171" },
   { id: "chat-input-dock", label: "Chat input dock", selector: ".chat-input-dock", color: "#fb923c" },
   { id: "chat-input", label: "Chat input", selector: ".chat-input-inner", color: "#fbbf24" },
-  { id: "dictation-actions", label: "Dictation actions", selector: ".chat-dictation-actions", color: "#fdba74" },
   { id: "secondary-actions", label: "Secondary actions", selector: ".chat-secondary-actions", color: "#fdba74" },
   { id: "message", label: "Message", selector: ".message-block", color: "#818cf8", all: true },
   { id: "message-body", label: "Message body", selector: ".message-block > .content", color: "#a5b4fc", all: true },

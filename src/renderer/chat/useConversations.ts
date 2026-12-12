@@ -44,13 +44,7 @@ export function useConversations(titles: ConversationTitles) {
     const unsubTitle = window.harness.chat.onConversationTitleUpdated(() => {
       void refreshConversations();
     });
-    const unsubAction = window.harness.chat.onDictationReplyActionUpdated(() => {
-      void refreshConversations();
-    });
-    return () => {
-      unsubTitle();
-      unsubAction();
-    };
+    return unsubTitle;
   }, [refreshConversations]);
 
   /** Chat created a conversation on first send — select it and add an optimistic row. */
