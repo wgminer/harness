@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { getListContinuationPrefixForLine } from "../../shared/writing";
 import { useCopyFeedback } from "../hooks/useCopyFeedback";
+import { Check } from "../ui/icons";
 import { ComposerCaret } from "./ComposerCaret";
 import { markdownMarks, renderMarked } from "./composerMarkdown";
 import { RewriteBar, shownCandidate, VersionStrip } from "./ComposerRewrite";
@@ -216,11 +217,12 @@ export function ComposerView({ initialText, onTextChange, actions }: ComposerVie
               className="btn btn-compact composer-copy"
               data-copied={copied || undefined}
               data-testid="composer-copy"
+              aria-label={copied ? "Copied" : "Copy"}
               onClick={() => void copyText(c.text)}
               disabled={!c.text.trim()}
             >
-              <span aria-hidden={copied}>Copy</span>
-              <span aria-hidden={!copied}>Copied</span>
+              <span>Copy</span>
+              {copied ? <Check size={14} aria-hidden /> : null}
             </button>
             {actions}
           </>

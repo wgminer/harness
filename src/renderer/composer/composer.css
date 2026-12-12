@@ -165,18 +165,17 @@
   background: var(--border-input);
 }
 
-/* Both labels share one cell, so the button keeps its width when it says Copied. */
+/* The check takes the label's place, so the button keeps the width of "Copy". */
 .btn.composer-copy {
   display: inline-grid;
   place-items: center;
 }
 
-.composer-copy > span {
+.composer-copy > * {
   grid-area: 1 / 1;
 }
 
-.composer-copy:not([data-copied]) > span:last-child,
-.composer-copy[data-copied] > span:first-child {
+.composer-copy[data-copied] > span {
   visibility: hidden;
 }
 
