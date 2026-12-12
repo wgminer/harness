@@ -977,57 +977,67 @@ html[data-appearance="light"] .message-user-card__toggle {
   pointer-events: none;
 }
 
+/* Tool activity. Reads as a pair with the Reasoning disclosure (.md-details): same type, chevron, and side line. */
 .tool-card {
-  max-width: 50%;
-  margin-bottom: var(--space-2);
+  margin-bottom: var(--space-4);
   font-family: var(--font-family);
   font-size: var(--font-size-caption);
-  opacity: 0.8;
+  line-height: var(--space-5);
+  color: var(--fg-muted);
 }
 
-.tool-card-row {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: 1rem;
-}
-
-.tool-card-icon {
+.tool-card-summary-toggle {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  color: var(--fg-muted);
-  flex-shrink: 0;
-}
-
-.tool-card-heading {
-  display: flex;
-  align-items: center;
   gap: var(--space-1);
-  min-width: 0;
-  flex: 1 1 auto;
-}
-
-.tool-card-row:not(:last-child) {
-  margin-bottom: var(--space-2);
-}
-
-.tool-card-label {
-  font-size: var(--font-size-caption);
-  line-height: var(--line-height-normal);
-  color: var(--fg-muted);
-}
-
-.tool-card-note-link {
-  display: inline;
   padding: 0;
   border: none;
   background: none;
   font: inherit;
-  font-size: var(--font-size-caption);
-  line-height: var(--line-height-normal);
-  color: var(--fg-muted);
+  color: inherit;
+  text-align: left;
+  cursor: var(--cursor-pointer);
+  transition: color var(--motion-duration-ui) var(--motion-ease-standard);
+}
+
+.tool-card-summary-toggle:hover {
+  color: var(--fg);
+}
+
+.tool-card-chevron {
+  flex-shrink: 0;
+  transition: transform var(--motion-duration-ui) var(--motion-ease-standard);
+}
+
+.tool-card-summary-toggle[aria-expanded="true"] .tool-card-chevron {
+  transform: rotate(90deg);
+}
+
+.tool-card-body {
+  margin-top: var(--space-2);
+  padding-left: var(--space-3);
+  border-left: 1px solid var(--border-edge);
+}
+
+.tool-card-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: 2px 0;
+}
+
+.tool-card-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.tool-card-note-link {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
   text-decoration: underline;
   text-underline-offset: 2px;
   cursor: var(--cursor-pointer);
@@ -1038,40 +1048,21 @@ html[data-appearance="light"] .message-user-card__toggle {
   color: var(--fg);
 }
 
-.tool-card-note-link:focus-visible {
+.tool-card-summary-toggle:focus-visible,
+.tool-card-note-link:focus-visible,
+.tool-card-search-item:focus-visible {
   outline: var(--focus-ring);
   outline-offset: 2px;
   border-radius: var(--radius-xs);
 }
 
-.tool-card--search {
-  max-width: 100%;
-}
-
-.tool-card-row--search {
-  flex-direction: column;
-  align-items: stretch;
-  width: 100%;
-  gap: var(--space-1);
-}
-
-.tool-card-search-empty {
-  color: var(--fg-muted);
-  font-size: var(--font-size-caption);
-}
-
-/* Hits are plain rows on the tool-call grid: icon column lines up with the check above. */
-.message-block .content .tool-card-search-list {
+.message-block.assistant .content .tool-card-search-list {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  width: 100%;
 }
 
-.message-block .content .tool-card-search-list > li {
+.message-block.assistant .content .tool-card-search-list > li {
   margin: 0;
   padding: 0;
 }
@@ -1079,69 +1070,38 @@ html[data-appearance="light"] .message-user-card__toggle {
 .tool-card-search-item {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
-  width: 100%;
+  gap: var(--space-2);
+  max-width: 100%;
   padding: 2px 0;
   border: none;
   background: none;
-  color: var(--fg-muted);
-  font-family: var(--font-family);
-  font-size: var(--font-size-caption);
-  line-height: var(--line-height-normal);
+  font: inherit;
+  color: inherit;
   text-align: left;
   cursor: var(--cursor-pointer);
+  transition: color var(--motion-duration-ui) var(--motion-ease-standard);
 }
 
-.tool-card-search-item:hover .tool-card-search-item__title {
+.tool-card-search-item:hover {
   color: var(--fg);
 }
 
-.tool-card-search-item:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: 2px;
-  border-radius: var(--radius-xs);
-}
-
-.tool-card-search-item--static {
+.tool-card-search-item--static,
+.tool-card-search-item--static:hover {
+  color: inherit;
   cursor: var(--cursor-default);
 }
 
 .tool-card-search-item__icon {
-  flex-shrink: 0;
   display: inline-flex;
-  color: var(--fg-muted);
-}
-
-.tool-card-search-item__body {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
-  min-width: 0;
-  flex: 1;
+  flex-shrink: 0;
 }
 
 .tool-card-search-item__title {
-  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--fg-muted);
-  transition: color var(--motion-duration-ui) var(--motion-ease-standard);
-}
-
-.tool-card-search-item__meta {
-  flex: 1 1 0;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--fg-muted);
-  opacity: 0.6;
-}
-
-html[data-appearance="light"] .tool-card-search-item__meta {
-  opacity: 0.85;
 }
 
 .message-block .content .library-ref {
@@ -1171,28 +1131,6 @@ html[data-appearance="light"] .tool-card-search-item__meta {
 .message-block .content .library-ref--static {
   cursor: var(--cursor-default);
   text-decoration-color: color-mix(in oklab, currentColor 28%, transparent);
-}
-
-.tool-card-summary-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--fg-muted);
-  font-size: var(--font-size-caption);
-  line-height: var(--line-height-normal);
-  cursor: var(--cursor-pointer);
-  text-align: left;
-}
-
-.tool-card-summary-toggle:hover {
-  color: var(--fg);
-}
-
-.tool-card--expandable > .tool-card-row:first-child {
-  margin-bottom: var(--space-2);
 }
 
 /* Message toolbar. Meta and actions fade in on hover as a plain right-aligned row on the

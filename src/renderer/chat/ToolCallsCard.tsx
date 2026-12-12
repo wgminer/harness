@@ -1,9 +1,9 @@
-import type { ReactNode } from "react";
-import { ChevronDown, ChevronUp, Image as ImageIcon, MessageCircle, Mic, StickyNote } from "../ui/icons";
+import { Fragment } from "react";
+import { ChevronRight, Image as ImageIcon, MessageCircle, Mic, StickyNote } from "../ui/icons";
 import {
   type ToolCallDisplay,
   TOOL_CALLS_COMPRESS_THRESHOLD,
-  memorySearchHitsFromToolCall,
+  mergedSearchHits,
   noteIdFromCreateToolCall,
   summarizeToolCalls,
   toolCallLabel,
@@ -18,38 +18,6 @@ interface ToolCallsCardProps {
   onOpenNote?: (noteId: string) => void;
   onOpenConversation?: (conversationId: string) => void;
   onOpenImage?: (imageId: string) => void;
-}
-
-function ToolCardSummaryRow({
-  label,
-  chevron,
-  onClick,
-  ariaExpanded,
-  ariaLabel,
-}: {
-  label: string;
-  chevron: ReactNode;
-  onClick: () => void;
-  ariaExpanded: boolean;
-  ariaLabel: string;
-}) {
-  return (
-    <div className="tool-card-row">
-      <button
-        type="button"
-        className="tool-card-summary-toggle"
-        onClick={onClick}
-        aria-expanded={ariaExpanded}
-        aria-label={ariaLabel}
-      >
-        <span className="tool-card-heading">
-          <span className="tool-card-icon">{toolIcon()}</span>
-          <span className="tool-card-label">{label}</span>
-        </span>
-        {chevron}
-      </button>
-    </div>
-  );
 }
 
 function searchHitKindLabel(kind: MemorySearchHit["kind"]): string {
@@ -89,16 +57,12 @@ function MemorySearchHitsList({
   onOpenNote?: (noteId: string) => void;
   onOpenImage?: (imageId: string) => void;
 }) {
-  if (hits.length === 0) {
-    return <div className="tool-card-search-empty">No matching chats, notes, or images.</div>;
-  }
-
   return (
     <ul className="tool-card-search-list">
       {hits.map((hit) => {
-        const snippet = hit.excerpts?.[0] ?? hit.snippet ?? "";
+        const snippet = (hit.excerpts?.[0] ?? hit.snippet ?? "").trim();
         const kindLabel = searchHitKindLabel(hit.kind);
-        const meta = snippet ? `${kindLabel} · ${snippet}` : kindLabel;
+        const tooltip = snippet ? `${kindLabel}: ${snippet}` : kindLabel;
         const canOpenConversation =
           (hit.kind === "chat" || hit.kind === "dictation") && !!onOpenConversation;
         const canOpenNote = hit.kind === "note" && !!onOpenNote;
@@ -114,21 +78,20 @@ function MemorySearchHitsList({
         const body = (
           <>
             <span className="tool-card-search-item__icon">{searchHitIcon(hit.kind)}</span>
-            <span className="tool-card-search-item__body">
-              <span className="tool-card-search-item__title">{hit.title}</span>
-              <span className="tool-card-search-item__meta">{meta}</span>
-            </span>
+            <span className="tool-card-search-item__title">{hit.title}</span>
           </>
         );
 
         return (
           <li key={`${hit.kind}-${hit.id}`}>
             {clickable ? (
-              <button type="button" className="tool-card-search-item" onClick={open}>
+              <button type="button" className="tool-card-search-item" onClick={open} title={tooltip}>
                 {body}
               </button>
             ) : (
-              <div className="tool-card-search-item tool-card-search-item--static">{body}</div>
+              <div className="tool-card-search-item tool-card-search-item--static" title={tooltip}>
+                {body}
+              </div>
             )}
           </li>
         );
@@ -140,55 +103,28 @@ function MemorySearchHitsList({
 function ToolCallRow({
   call,
   onOpenNote,
-  onOpenConversation,
-  onOpenImage,
 }: {
   call: ToolCallDisplay;
   onOpenNote?: (noteId: string) => void;
-  onOpenConversation?: (conversationId: string) => void;
-  onOpenImage?: (imageId: string) => void;
 }) {
   const noteId = noteIdFromCreateToolCall(call);
-  const canOpenNote = !!noteId && !!onOpenNote;
-  const searchHits =
-    call.toolName === "memory_search_conversations" ? memorySearchHitsFromToolCall(call) : [];
-
-  if (searchHits.length > 0) {
-    return (
-      <div className="tool-card-row tool-card-row--search">
-        <div className="tool-card-heading">
-          <span className="tool-card-icon">{toolIcon()}</span>
-          <span className="tool-card-label">{toolCallLabel(call)}</span>
-        </div>
-        <MemorySearchHitsList
-          hits={searchHits}
-          onOpenConversation={onOpenConversation}
-          onOpenNote={onOpenNote}
-          onOpenImage={onOpenImage}
-        />
-      </div>
-    );
-  }
-
   const label = toolCallLabel(call);
 
   return (
     <div className="tool-card-row">
-      <div className="tool-card-heading">
-        <span className="tool-card-icon">{toolIcon()}</span>
-        {canOpenNote ? (
-          <button
-            type="button"
-            className="tool-card-note-link"
-            onClick={() => onOpenNote!(noteId!)}
-            title="Open note"
-          >
-            {label}
-          </button>
-        ) : (
-          <span className="tool-card-label">{label}</span>
-        )}
-      </div>
+      <span className="tool-card-icon">{toolIcon()}</span>
+      {noteId && onOpenNote ? (
+        <button
+          type="button"
+          className="tool-card-note-link"
+          onClick={() => onOpenNote(noteId)}
+          title="Open note"
+        >
+          {label}
+        </button>
+      ) : (
+        <span className="tool-card-label">{label}</span>
+      )}
     </div>
   );
 }
@@ -201,53 +137,53 @@ export function ToolCallsCard({
   onOpenConversation,
   onOpenImage,
 }: ToolCallsCardProps) {
-  const canCompress = toolCalls.length >= TOOL_CALLS_COMPRESS_THRESHOLD;
-  const compressed = canCompress && !expanded;
-  const hasSearchHits = toolCalls.some(
-    (call) =>
-      call.toolName === "memory_search_conversations" &&
-      memorySearchHitsFromToolCall(call).length > 0,
-  );
+  const searchHits = mergedSearchHits(toolCalls);
+  const collapsible = toolCalls.length >= TOOL_CALLS_COMPRESS_THRESHOLD || searchHits.length > 0;
 
-  if (compressed) {
-    const summary = summarizeToolCalls(toolCalls);
+  if (!collapsible) {
     return (
-      <div className="tool-card tool-card--compressed">
-        <ToolCardSummaryRow
-          label={summary}
-          chevron={<ChevronDown strokeWidth={2} size={16} aria-hidden />}
-          onClick={onToggleExpanded}
-          ariaExpanded={false}
-          ariaLabel={`Show ${toolCalls.length} tool actions: ${summary}`}
-        />
+      <div className="tool-card">
+        {toolCalls.map((call, j) => (
+          <ToolCallRow key={j} call={call} onOpenNote={onOpenNote} />
+        ))}
       </div>
     );
   }
 
+  // Searches share one result list, placed under the last of them. When nothing else ran, the
+  // summary already names them, so their rows are dropped.
+  const isSearch = (call: ToolCallDisplay) => call.toolName === "memory_search_conversations";
+  const onlySearches = searchHits.length > 0 && toolCalls.every(isSearch);
+  const lastSearchIndex = toolCalls.map(isSearch).lastIndexOf(true);
+
   return (
-    <div
-      className={`tool-card${canCompress ? " tool-card--expandable" : ""}${
-        hasSearchHits ? " tool-card--search" : ""
-      }`}
-    >
-      {canCompress && (
-        <ToolCardSummaryRow
-          label="Hide"
-          chevron={<ChevronUp strokeWidth={2} size={16} aria-hidden />}
-          onClick={onToggleExpanded}
-          ariaExpanded
-          ariaLabel="Hide tool actions"
-        />
+    <div className="tool-card">
+      <button
+        type="button"
+        className="tool-card-summary-toggle"
+        onClick={onToggleExpanded}
+        aria-expanded={expanded}
+      >
+        {summarizeToolCalls(toolCalls)}
+        <ChevronRight size={12} className="tool-card-chevron" aria-hidden />
+      </button>
+      {expanded && (
+        <div className="tool-card-body">
+          {toolCalls.map((call, j) => (
+            <Fragment key={j}>
+              {!onlySearches && <ToolCallRow call={call} onOpenNote={onOpenNote} />}
+              {j === lastSearchIndex && searchHits.length > 0 && (
+                <MemorySearchHitsList
+                  hits={searchHits}
+                  onOpenConversation={onOpenConversation}
+                  onOpenNote={onOpenNote}
+                  onOpenImage={onOpenImage}
+                />
+              )}
+            </Fragment>
+          ))}
+        </div>
       )}
-      {toolCalls.map((call, j) => (
-        <ToolCallRow
-          key={j}
-          call={call}
-          onOpenNote={onOpenNote}
-          onOpenConversation={onOpenConversation}
-          onOpenImage={onOpenImage}
-        />
-      ))}
     </div>
   );
 }

@@ -31,6 +31,17 @@ export function memorySearchHitsFromToolCall(call: ToolCallDisplay): MemorySearc
   if (call.toolName !== "memory_search_conversations") return [];
   return memorySearchHitsFromPayload(call.payload);
 }
+
+/** Hits from every search in a turn as one list, first occurrence wins. */
+export function mergedSearchHits(calls: ToolCallDisplay[]): MemorySearchHit[] {
+  const byKey = new Map<string, MemorySearchHit>();
+  for (const hit of calls.flatMap(memorySearchHitsFromToolCall)) {
+    const key = `${hit.kind}-${hit.id}`;
+    if (!byKey.has(key)) byKey.set(key, hit);
+  }
+  return [...byKey.values()];
+}
+
 export interface ToolCallDisplay {
   toolName: string;
   payload?: unknown;

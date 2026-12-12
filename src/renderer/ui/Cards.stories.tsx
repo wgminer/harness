@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { ChevronDown, FileText, Loader2, Plus, Wrench } from "./icons";
+import { FileText, Loader2, Plus } from "./icons";
 import { SettingsEntryRow } from "../settings/SettingsEntryRow";
 import { ToolCallsCard } from "../chat/ToolCallsCard";
 import { MessageContent, Section, SettingsFrame } from "./storyHelpers";
@@ -84,19 +84,13 @@ function CardsGallery() {
       </Section>
 
       <Section title="Tool calls card" stack>
-        <div className="tool-card tool-card--compressed">
-          <div className="tool-card-row">
-            <button type="button" className="tool-card-summary-toggle" aria-expanded={false}>
-              <span className="tool-card-heading">
-                <span className="tool-card-icon">
-                  <Wrench size={14} aria-hidden />
-                </span>
-                <span className="tool-card-label">3 tool actions</span>
-              </span>
-              <ChevronDown strokeWidth={2} size={16} aria-hidden />
-            </button>
-          </div>
-        </div>
+        <MessageContent>
+          <ToolCallsCard
+            toolCalls={[{ toolName: "note_list" }, { toolName: "note_read" }]}
+            expanded={false}
+            onToggleExpanded={() => {}}
+          />
+        </MessageContent>
       </Section>
 
       <Section title="Settings entry rows" stack>
