@@ -990,6 +990,24 @@ hr {
   border-left: 1px solid var(--border-edge);
 }
 
+/* Double-click target over the 1px sidebar edge. Sits mostly to the right of the line
+   on either side, so it stays clear of the scrollbar to its left. */
+.sidebar-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(min(var(--sidebar-width), 50%) - 2px);
+  z-index: 1;
+  width: var(--space-2);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.app[data-sidebar="right"] .sidebar-divider {
+  left: auto;
+  right: calc(min(var(--sidebar-width), 50%) - var(--space-2) + 2px);
+}
+
 .main {
   flex: 1;
   display: flex;

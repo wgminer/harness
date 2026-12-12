@@ -457,6 +457,14 @@ export default function App() {
           onDevViewSelect={handleDevViewSelect}
           arrivedLibraryIds={arrivals.arrivedLibraryIds}
         />
+        {libraryOpen ? (
+          <div
+            className="sidebar-divider"
+            data-testid="sidebar-divider"
+            aria-hidden
+            onDoubleClick={() => setLibraryOpen(false)}
+          />
+        ) : null}
         <main className="main">
           {(view === "chat" || activeChatProcessing) && (
             <div className="main-chat-host" hidden={view !== "chat"}>
