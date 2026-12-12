@@ -1,9 +1,10 @@
 /*
  * Composer. The mirror draws the text; the textarea on top has invisible
- * letters and handles typing, caret and selection. Both must lay out
+ * letters and handles typing and selection. Both must lay out
  * identically, so they share every type and box property below.
  */
 .composer-page {
+  --composer-card-pad: var(--space-5);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -29,8 +30,8 @@
   flex: 1 0 auto;
   display: flex;
   flex-direction: column;
-  /* Text column matches notes and chat: --content-width, plus this padding. */
-  width: min(calc(var(--content-width) + var(--space-5) * 2), 100%);
+  /* Text matches notes and chat: --content-width, plus this padding and the card's. */
+  width: min(calc(var(--content-width) + (var(--space-5) + var(--composer-card-pad)) * 2), 100%);
   margin: 0 auto;
   padding: var(--space-8) var(--space-5);
   box-sizing: border-box;
@@ -52,8 +53,11 @@
   flex: 1 1 0;
 }
 
+/* A card, so a dictation never reads as a note, which is bare text on the page. */
 .composer-surface {
   position: relative;
+  background: var(--bg-secondary);
+  border-radius: var(--radius-lg);
   /* Same type as the note editor. */
   font-family: var(--font-family-mono);
   font-size: var(--font-size);
@@ -63,8 +67,10 @@
 
 .composer-mirror,
 .composer-area {
+  box-sizing: border-box;
   margin: 0;
-  padding: 0;
+  /* The card's padding lives here so a click anywhere on it lands in the text. */
+  padding: var(--composer-card-pad);
   border: 0;
   font: inherit;
   letter-spacing: inherit;
@@ -80,7 +86,7 @@
   position: relative;
   z-index: 1;
   pointer-events: none;
-  min-height: 3lh;
+  min-height: calc(3lh + var(--composer-card-pad) * 2);
 }
 
 .composer-area {
@@ -93,7 +99,25 @@
   overflow: hidden;
   background: transparent;
   color: transparent;
-  caret-color: var(--accent);
+  /* Drawn by .composer-caret instead. */
+  caret-color: transparent;
+}
+
+/* Same width and blink as the note editor's. */
+.composer-caret {
+  position: absolute;
+  z-index: 1;
+  width: 1.2px;
+  margin-left: -0.6px;
+  background: var(--accent);
+  pointer-events: none;
+  animation: composer-caret-blink 1.2s steps(1) infinite;
+}
+
+@keyframes composer-caret-blink {
+  50% {
+    opacity: 0;
+  }
 }
 
 .composer-area::selection {
@@ -183,7 +207,6 @@
 
 /* The text is the preview: no caret, no selection, until it is used or reverted. */
 .composer-surface--previewing .composer-area {
-  caret-color: transparent;
   cursor: default;
 }
 

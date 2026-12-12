@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { getListContinuationPrefixForLine } from "../../shared/writing";
+import { ComposerCaret } from "./ComposerCaret";
 import { markdownMarks, renderMarked } from "./composerMarkdown";
 import { RewriteBar, shownCandidate, VersionStrip } from "./ComposerRewrite";
 import { useComposer } from "./useComposer";
@@ -17,14 +18,15 @@ interface ComposerViewProps {
 
 /**
  * The Composer: one surface for refining a short piece of text. The mirror
- * draws the text; a transparent textarea on top takes typing, caret and
- * selection. Clarify (⌥C), Shorten (⌥T) and Structure rewrite the whole
- * text in place, as a preview; Enter keeps it, Esc puts it back, hold ⌥ to see
- * the original. ⌥[ and ⌥] roll through saved versions. A dictation opens
+ * draws the text and `ComposerCaret` the caret; a transparent textarea on top
+ * takes typing and selection. Clarify (⌥C), Shorten (⌥T) and Structure rewrite
+ * the whole text in place, as a preview; Enter keeps it, Esc puts it back,
+ * hold ⌥ to see the original. ⌥[ and ⌥] roll through saved versions. A dictation opens
  * here; its Ask in chat button sits in the bottom strip as `actions`.
  */
 export function ComposerView({ initialText, onTextChange, actions }: ComposerViewProps) {
   const c = useComposer(initialText, onTextChange);
+  const mirrorRef = useRef<HTMLDivElement>(null);
   /** Holding ⌥ during a preview shows the original. */
   const [peeking, setPeeking] = useState(false);
   const candidate = shownCandidate(c.rewrite);
@@ -149,7 +151,7 @@ export function ComposerView({ initialText, onTextChange, actions }: ComposerVie
                 .filter(Boolean)
                 .join(" ")}
             >
-              <div className="composer-mirror" aria-hidden="true">
+              <div ref={mirrorRef} className="composer-mirror" aria-hidden="true">
                 {mirror}
                 {"\u200b"}
               </div>
@@ -164,6 +166,7 @@ export function ComposerView({ initialText, onTextChange, actions }: ComposerVie
                 onChange={(e) => c.onTextChange(e.target.value)}
                 onKeyDown={onKeyDown}
               />
+              {previewInText ? null : <ComposerCaret areaRef={c.areaRef} mirrorRef={mirrorRef} text={c.text} />}
             </div>
           </div>
 
