@@ -6,7 +6,7 @@
     <title>Harness</title>
     <meta
       name="description"
-      content="I've never been a great typist, so I built my own dictation app for Mac and iPhone. I use it every day to dictate into Slack and Claude, and to take notes. Free and open source."
+      content="I've never been a great typist, so I built my own dictation app for Mac and iPhone. I use it every day to dictate messages and prompts, and to take notes. Free and open source."
     />
     <meta property="og:title" content="Harness" />
     <meta property="og:description" content="I've never been a great typist, so I built my own dictation app for Mac and iPhone." />
@@ -63,13 +63,13 @@
 
       <p>
         I've never been a great typist. When voice dictation got good, I tried
-        Wispr Flow and several open source apps, then built Harness, my own
-        dictation app for Mac and iPhone, to avoid subscriptions and get the
-        ergonomics right.
+        a lot of the apps out there, then built Harness, my own dictation app
+        for Mac and iPhone, to avoid subscriptions and get the ergonomics
+        right.
       </p>
 
       <p>
-        I use it every day to dictate into Slack and Claude, and to take notes.
+        I use it every day to dictate messages and prompts, and to take notes.
         It also has chat, and for a while it had task management, but
         cross-platform dictation is the core of it. It's a work in progress
         built for my own workflow, and I'm sharing it mainly to work in public.
@@ -115,7 +115,7 @@
       <h2 id="phone">On the phone</h2>
       <p>
         Open the iPhone app and it starts recording right away. Transcripts
-        sync back to the Mac through a Cloudflare R2 bucket I own. It isn't on
+        sync back to the Mac through a storage bucket I own. It isn't on
         the App Store, but you can
         <a href="https://github.com/wgminer/harness/tree/main/ios">build it from the same repo</a>
         with Xcode.
@@ -180,7 +180,7 @@
       <footer class="post__footer">
         <p>
           The Mac app needs macOS 14 or later on Apple silicon and microphone
-          access for dictation. Chat runs on an OpenAI or Claude API key, or a local model. It's built
+          access for dictation. Chat needs an API key from a model provider, or a local model. It's built
           with Tauri, Rust, React, and Swift.
         </p>
         <p>
