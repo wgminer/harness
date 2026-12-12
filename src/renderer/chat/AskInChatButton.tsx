@@ -6,8 +6,8 @@ interface AskInChatButtonProps {
 }
 
 /**
- * Sends a dictation to chat for an answer. Sits after the Composer's rewrites,
- * past a divider, since it leaves the Composer instead of changing the text.
+ * Sends a dictation to chat for an answer. Sits last in the Composer's bottom
+ * strip, next to Copy.
  */
 export function AskInChatButton({ onClick, disabled }: AskInChatButtonProps) {
   const ref = useRef<HTMLButtonElement>(null);
@@ -24,18 +24,15 @@ export function AskInChatButton({ onClick, disabled }: AskInChatButtonProps) {
   }, [disabled]);
 
   return (
-    <>
-      <span className="composer-actions__divider" aria-hidden="true" />
-      <button
-        ref={ref}
-        type="button"
-        className="btn btn-compact ask-in-chat"
-        disabled={disabled}
-        data-testid="ask-in-chat"
-        onClick={onClick}
-      >
-        Ask in chat
-      </button>
-    </>
+    <button
+      ref={ref}
+      type="button"
+      className="btn btn-compact ask-in-chat"
+      disabled={disabled}
+      data-testid="ask-in-chat"
+      onClick={onClick}
+    >
+      Ask in chat
+    </button>
   );
 }

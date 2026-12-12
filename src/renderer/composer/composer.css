@@ -165,6 +165,21 @@
   background: var(--border-input);
 }
 
+/* Both labels share one cell, so the button keeps its width when it says Copied. */
+.btn.composer-copy {
+  display: inline-grid;
+  place-items: center;
+}
+
+.composer-copy > span {
+  grid-area: 1 / 1;
+}
+
+.composer-copy:not([data-copied]) > span:last-child,
+.composer-copy[data-copied] > span:first-child {
+  visibility: hidden;
+}
+
 /* Focused on arrival so Enter runs it; the accent border shows that. */
 .ask-in-chat:focus,
 .ask-in-chat:focus-visible {

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { getListContinuationPrefixForLine } from "../../shared/writing";
+import { useCopyFeedback } from "../hooks/useCopyFeedback";
 import { ComposerCaret } from "./ComposerCaret";
 import { markdownMarks, renderMarked } from "./composerMarkdown";
 import { RewriteBar, shownCandidate, VersionStrip } from "./ComposerRewrite";
@@ -12,7 +13,7 @@ interface ComposerViewProps {
   initialText: string;
   /** Every change to the text, typed or applied. */
   onTextChange: (text: string) => void;
-  /** More buttons for the bottom strip, after Clarify, Shorten and Structure. */
+  /** More buttons for the bottom strip, after Copy. */
   actions?: ReactNode;
 }
 
@@ -22,10 +23,11 @@ interface ComposerViewProps {
  * takes typing and selection. Clarify (⌥C), Shorten (⌥T) and Structure rewrite
  * the whole text in place, as a preview; Enter keeps it, Esc puts it back,
  * hold ⌥ to see the original. ⌥[ and ⌥] roll through saved versions. A dictation opens
- * here; its Ask in chat button sits in the bottom strip as `actions`.
+ * here; its Ask in chat button sits in the bottom strip as `actions`, after Copy.
  */
 export function ComposerView({ initialText, onTextChange, actions }: ComposerViewProps) {
   const c = useComposer(initialText, onTextChange);
+  const { copied, copyText } = useCopyFeedback();
   const mirrorRef = useRef<HTMLDivElement>(null);
   /** Holding ⌥ during a preview shows the original. */
   const [peeking, setPeeking] = useState(false);
@@ -207,6 +209,18 @@ export function ComposerView({ initialText, onTextChange, actions }: ComposerVie
               disabled={!c.text.trim()}
             >
               Structure
+            </button>
+            <span className="composer-actions__divider" aria-hidden="true" />
+            <button
+              type="button"
+              className="btn btn-compact composer-copy"
+              data-copied={copied || undefined}
+              data-testid="composer-copy"
+              onClick={() => void copyText(c.text)}
+              disabled={!c.text.trim()}
+            >
+              <span aria-hidden={copied}>Copy</span>
+              <span aria-hidden={!copied}>Copied</span>
             </button>
             {actions}
           </>
