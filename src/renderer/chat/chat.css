@@ -1776,7 +1776,7 @@ button.chat-attach-card__main:disabled {
   border-bottom: 1px solid var(--border-edge);
 }
 
-/* Collapsible disclosure (reasoning summary). Flush with the reply; size and color set it apart. */
+/* Collapsible disclosure (reasoning summary). */
 .message-block .content .md-details {
   margin: 0 0 var(--space-4);
   font-family: var(--font-family);
@@ -1813,7 +1813,9 @@ button.chat-attach-card__main:disabled {
 }
 
 .message-block .content .md-details__body {
-  margin-top: var(--space-1);
+  margin-top: var(--space-2);
+  padding-left: var(--space-3);
+  border-left: 1px solid var(--border-edge);
 }
 
 .message-block.assistant .content .md-details__body :is(p, ul, ol) {
