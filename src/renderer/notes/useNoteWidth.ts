@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
-/** Text column width for a note. "page" is a 640px column; "full" fills the pane. */
+/** Text column width for a note. "page" is the shared --content-width column, as in dictation and chat; "full" fills the pane. */
 export const NOTE_WIDTH_MODES = ["page", "full"] as const;
 export type NoteWidthMode = (typeof NOTE_WIDTH_MODES)[number];
 export const DEFAULT_NOTE_WIDTH_MODE: NoteWidthMode = "page";
@@ -39,7 +39,7 @@ export function writeNoteWidth(noteId: string, mode: NoteWidthMode): void {
   }
 }
 
-/** Width of the open note, remembered per note. New notes start at the 640px page width. */
+/** Width of the open note, remembered per note. New notes start at the page width. */
 export function useNoteWidth(noteId: string | null) {
   const [mode, setMode] = useState<NoteWidthMode>(() => readNoteWidth(noteId));
 

@@ -388,7 +388,7 @@
 }
 
 .notes-surface__editor-wrap--page {
-  --notes-editor-content-width: 640px;
+  --notes-editor-content-width: var(--content-width);
 }
 
 .notes-code-editor {

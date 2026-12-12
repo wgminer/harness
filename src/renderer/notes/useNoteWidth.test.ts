@@ -13,7 +13,7 @@ describe("note width storage", () => {
     Object.defineProperty(globalThis, "localStorage", { configurable: true, value: original });
   });
 
-  it("defaults to the 640px page width", () => {
+  it("defaults to the page width", () => {
     expect(readNoteWidth(null)).toBe("page");
     expect(readNoteWidth("n1")).toBe("page");
   });

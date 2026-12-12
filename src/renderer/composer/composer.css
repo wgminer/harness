@@ -29,7 +29,8 @@
   flex: 1 0 auto;
   display: flex;
   flex-direction: column;
-  width: min(640px, 100%);
+  /* Text column matches notes and chat: --content-width, plus this padding. */
+  width: min(calc(var(--content-width) + var(--space-5) * 2), 100%);
   margin: 0 auto;
   padding: var(--space-8) var(--space-5);
   box-sizing: border-box;
