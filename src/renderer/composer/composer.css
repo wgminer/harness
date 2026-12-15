@@ -4,7 +4,7 @@
  * identically, so they share every type and box property below.
  */
 .composer-page {
-  --composer-card-pad: var(--space-5);
+  --composer-card-pad: var(--space-8);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -30,8 +30,8 @@
   flex: 1 0 auto;
   display: flex;
   flex-direction: column;
-  /* Text matches notes and chat: --content-width, plus this padding and the card's. */
-  width: min(calc(var(--content-width) + (var(--space-5) + var(--composer-card-pad)) * 2), 100%);
+  /* The card is --content-width wide, so its text wraps inside the note width. */
+  width: min(calc(var(--content-width) + var(--space-5) * 2), 100%);
   margin: 0 auto;
   padding: var(--space-8) var(--space-5);
   box-sizing: border-box;
