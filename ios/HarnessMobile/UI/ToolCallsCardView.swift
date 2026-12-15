@@ -181,7 +181,7 @@ struct ToolCallsCardView: View {
         case .dictation: return "mic.fill"
         case .note: return "note.text"
         case .image: return "photo"
-        case .chat: return "bubble.left.and.bubble.right"
+        case .chat: return "message"
         }
     }
 

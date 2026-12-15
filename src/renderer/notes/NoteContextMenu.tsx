@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { Menu, MenuItem, MenuSeparator } from "../ui/Menu";
-import { MessageSquareText } from "../ui/icons";
+import { MessageCircle } from "../ui/icons";
 
 export interface NoteContextMenuProps {
   /** Pointer position (viewport coords) of the right-click, or null when closed. */
@@ -52,7 +52,7 @@ export function NoteContextMenu({
         {onAskInChat ? (
           <>
             <MenuSeparator />
-            <MenuItem disabled={!hasSelection} icon={<MessageSquareText size={14} />} onSelect={onAskInChat}>
+            <MenuItem disabled={!hasSelection} icon={<MessageCircle size={14} />} onSelect={onAskInChat}>
               Ask in chat
             </MenuItem>
           </>

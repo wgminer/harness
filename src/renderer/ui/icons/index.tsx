@@ -24,7 +24,6 @@ import {
   CaretRight,
   CaretUp,
   ChatCircle,
-  ChatText,
   Check as PhCheck,
   CheckCircle,
   CheckSquare,
@@ -139,7 +138,6 @@ export const ListTree = icon(TreeStructure);
 export const Loader2 = icon(CircleNotch);
 export const LoaderCircle = icon(CircleNotch);
 export const MessageCircle = icon(ChatCircle);
-export const MessageSquareText = icon(ChatText);
 export const Mic = icon(Microphone);
 export const Minimize2 = icon(ArrowsIn);
 export const MoreVertical = icon(DotsThreeVertical);
