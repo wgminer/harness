@@ -3,6 +3,7 @@ import { getListContinuationPrefixForLine } from "../../shared/writing";
 import { useCopyFeedback } from "../hooks/useCopyFeedback";
 import { Check, Copy } from "../ui/icons";
 import { ComposerCaret } from "./ComposerCaret";
+import { ComposerTrace } from "./ComposerTrace";
 import { markdownMarks, renderMarked } from "./composerMarkdown";
 import { RewriteBar, shownCandidate, VersionStrip } from "./ComposerRewrite";
 import { useComposer } from "./useComposer";
@@ -169,6 +170,7 @@ export function ComposerView({ initialText, onTextChange, actions }: ComposerVie
                 onChange={(e) => c.onTextChange(e.target.value)}
                 onKeyDown={onKeyDown}
               />
+              {c.rewrite?.loading ? <ComposerTrace /> : null}
               {previewInText ? null : <ComposerCaret areaRef={c.areaRef} mirrorRef={mirrorRef} text={c.text} />}
             </div>
           </div>

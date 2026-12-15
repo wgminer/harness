@@ -29,7 +29,7 @@ export function buildNotePrintHtml(title: string, content: string): string {
   }
   pre {
     margin: 0;
-    font-family: ui-monospace, Menlo, monospace;
+    font-family: Menlo, monospace;
     font-size: 11pt;
     line-height: 1.4;
     white-space: pre-wrap;

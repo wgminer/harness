@@ -188,7 +188,7 @@
   /* --- Typography --- */
   --font-family: system-ui, -apple-system, sans-serif;
   --font-family-serif: ui-serif, Georgia, serif;
-  --font-family-mono: ui-monospace, Menlo, monospace;
+  --font-family-mono: Menlo, monospace;
   /* Assistant prose in the chat thread: one of the three stacks above, picked in Appearance. */
   --font-family-chat: var(--font-family);
   --font-size-chat: 16px;

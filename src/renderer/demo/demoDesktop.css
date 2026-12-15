@@ -362,7 +362,7 @@ body:not([data-demo-front="terminal"]) .demo-terminal__caret {
 .demo-terminal__screen {
   flex: 1;
   padding: 16px 20px;
-  font: 15px/1.6 ui-monospace, "SF Mono", Menlo, monospace;
+  font: 15px/1.6 Menlo, monospace;
 }
 
 .demo-terminal__line {
