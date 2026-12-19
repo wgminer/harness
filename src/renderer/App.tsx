@@ -21,7 +21,6 @@ import { resolveConversationId, useConversations } from "./chat/useConversations
 import { useNotesLibrary } from "./notes/useNotesLibrary";
 import { useImageLibrary } from "./images/useImageLibrary";
 import { useSetupState } from "./setup/useSetupState";
-import { useLibraryArrivals } from "./sidebar/useLibraryArrivals";
 import { useUpdater } from "./hooks/useUpdater";
 import { useLayoutOptions } from "./hooks/useLayoutOptions";
 import { useBackgroundSync } from "./hooks/useBackgroundSync";
@@ -33,7 +32,6 @@ import { conversationDisplayTitle, isConversationTitlePending } from "./chat/cha
 import type { View, DevView } from "./sidebar/sidebarUtils";
 import { isDevView } from "./sidebar/sidebarUtils";
 import { SETTINGS_PAGE_TITLE } from "../shared/settingsPage";
-import { snapshotLibraryFingerprints } from "../shared/libraryArrival";
 import type { SettingsTabId } from "./settings/settingsNavConfig";
 
 export default function App() {
@@ -66,7 +64,6 @@ export default function App() {
   const notesLib = useNotesLibrary({ setView, openNoteInStickyWindow });
   const imagesLib = useImageLibrary({ setView });
   const setup = useSetupState({ uiSessionReady });
-  const arrivals = useLibraryArrivals();
   const hotkey = useGlobalHotkeyOverlay();
   // A failed unfocused take stays up until dismissed; other errors clear on their own.
   const hotkeyErrorActions = hotkey.phase === "failed" || hotkey.recordingPath != null;
@@ -75,7 +72,6 @@ export default function App() {
     conversationId,
     setConversationId,
     setConversations,
-    conversationsRef,
     conversationIdRef,
     activeChatConversation,
     applyConversationList,
@@ -94,10 +90,9 @@ export default function App() {
     loadNotesList,
     noteReturnTo,
   } = notesLib;
-  const { images, setImages, imagesRef, activeImageId, setActiveImageId, openImageInMain, createNewImage } =
+  const { images, setImages, activeImageId, setActiveImageId, openImageInMain, createNewImage } =
     imagesLib;
   const { refreshSetupState } = setup;
-  const { consumeArrival, recordArrivals } = arrivals;
   const { markTitleAwaiting } = titles;
 
   const toggleLibraryOpen = useCallback(() => {
@@ -125,20 +120,17 @@ export default function App() {
   const closeSearch = useCallback(() => setSearchOpen(false), []);
 
   const handleConversationSelect = useCallback((id: string) => {
-    consumeArrival(id);
     setConversationId(id);
     setView("chat");
-  }, [consumeArrival, setConversationId]);
+  }, [setConversationId]);
 
   const handleSelectNoteFromLibrary = useCallback((id: string) => {
-    consumeArrival(id);
     openNoteInMain(id);
-  }, [consumeArrival, openNoteInMain]);
+  }, [openNoteInMain]);
 
   const handleSelectImageFromLibrary = useCallback((id: string) => {
-    consumeArrival(id);
     openImageInMain(id);
-  }, [consumeArrival, openImageInMain]);
+  }, [openImageInMain]);
 
   /** Restore the last view (or open to New prompt) from the persisted UI session. */
   const loadConversations = useCallback(async () => {
@@ -188,11 +180,6 @@ export default function App() {
   }, [uiSessionReady, view, conversationId, activeNoteId, activeImageId, openNoteInStickyWindow]);
 
   const refreshLibraryAfterSync = useCallback(async () => {
-    const before = snapshotLibraryFingerprints({
-      conversations: conversationsRef.current,
-      notes: notesRef.current,
-      images: imagesRef.current,
-    });
     const [list, noteList, imageList] = await Promise.all([
       window.harness.memory.listConversations(),
       window.harness.notes.list(),
@@ -201,18 +188,10 @@ export default function App() {
     applyConversationList(list);
     setNotes(noteList);
     setImages(imageList);
-    recordArrivals(
-      before,
-      snapshotLibraryFingerprints({ conversations: list, notes: noteList, images: imageList }),
-    );
   }, [
     applyConversationList,
-    conversationsRef,
-    notesRef,
     setNotes,
-    imagesRef,
     setImages,
-    recordArrivals,
   ]);
 
   const handleSyncChanged = useCallback(() => {
@@ -455,7 +434,6 @@ export default function App() {
           onUpdateClick={startUpdate}
           showDevSection={!isTauriRuntime()}
           onDevViewSelect={handleDevViewSelect}
-          arrivedLibraryIds={arrivals.arrivedLibraryIds}
         />
         {libraryOpen ? (
           <div

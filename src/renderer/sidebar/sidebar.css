@@ -375,20 +375,6 @@ button.sidebar-item {
   font-style: italic;
 }
 
-.sidebar-item--arrived::after {
-  content: "";
-  flex-shrink: 0;
-  width: 6px;
-  height: 6px;
-  margin-right: var(--space-4);
-  border-radius: 50%;
-  background: var(--accent);
-}
-
-.sidebar-item--arrived.sidebar-item.active::after {
-  opacity: 0.35;
-}
-
 .sidebar-item:hover .sidebar-item-title,
 .sidebar-item:focus-within .sidebar-item-title,
 .sidebar-item.active .sidebar-item-title {

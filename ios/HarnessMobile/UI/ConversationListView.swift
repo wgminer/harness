@@ -24,7 +24,6 @@ struct ConversationListView: View {
     /// Not `@ObservedObject` — observing `AppModel` rebuilds the list on chat route / sync chrome changes.
     let app: AppModel
     @ObservedObject private var store: ConversationStore
-    @ObservedObject private var arrivals: RecentlyPulledTracker
     let onSelect: (String) -> Void
 
     @State private var createError: String?
@@ -38,7 +37,6 @@ struct ConversationListView: View {
     init(app: AppModel, onSelect: @escaping (String) -> Void) {
         self.app = app
         self.store = app.store
-        self.arrivals = app.store.recentlyPulled
         self.onSelect = onSelect
     }
 
@@ -228,7 +226,7 @@ struct ConversationListView: View {
         Button {
             onSelect(item.id)
         } label: {
-            ConversationRow(item: item, recentlyPulled: arrivals.contains(item.id))
+            ConversationRow(item: item)
         }
         .listRowBackground(HarnessPalette.background)
         .listRowSeparatorTint(HarnessPalette.separator)
@@ -259,25 +257,16 @@ struct ConversationListView: View {
 
 private struct ConversationRow: View {
     let item: ConversationListItem
-    var recentlyPulled = false
 
     var body: some View {
-        HStack(spacing: 10) {
-            Text(item.displayTitle)
-                .font(.body)
-                .foregroundStyle(HarnessPalette.text)
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            if recentlyPulled {
-                Circle()
-                    .fill(HarnessPalette.accent)
-                    .frame(width: 6, height: 6)
-                    .accessibilityLabel("Arrived from sync")
-            }
-        }
-        .padding(.vertical, 14)
-        .contentShape(Rectangle())
+        Text(item.displayTitle)
+            .font(.body)
+            .foregroundStyle(HarnessPalette.text)
+            .lineLimit(1)
+            .truncationMode(.tail)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 14)
+            .contentShape(Rectangle())
     }
 }
 
@@ -302,17 +291,5 @@ private struct ConversationRow: View {
 #Preview("Pending edits") {
     PreviewNavigationRoot {
         ConversationListView(app: PreviewSupport.populatedApp(hasLocalEdits: true)) { _ in }
-    }
-}
-
-#Preview("Arrived from sync") {
-    PreviewNavigationRoot {
-        ConversationListView(
-            app: {
-                let app = PreviewSupport.populatedApp()
-                app.store.recentlyPulled.setForPreview([PreviewSupport.sampleConversationId])
-                return app
-            }()
-        ) { _ in }
     }
 }

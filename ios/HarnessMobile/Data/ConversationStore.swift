@@ -4,7 +4,6 @@ import Foundation
 final class ConversationStore: ObservableObject {
     @Published private(set) var conversations: [ConversationListItem] = []
     @Published private(set) var hasLocalEdits = false
-    let recentlyPulled = RecentlyPulledTracker()
 
     /// Fired after local synced content is written (not after sync pulls).
     var onContentChanged: (() -> Void)?
@@ -435,14 +434,6 @@ final class ConversationStore: ObservableObject {
 
     func snapshotConversations() throws -> [String: ConversationSnapshot] {
         try Self.snapshotConversations(localDataDir: localDataDir)
-    }
-
-    /// Parses every messages file — keep it off the main actor.
-    func snapshotConversationsAsync() async throws -> [String: ConversationSnapshot] {
-        let dir = localDataDir
-        return try await Task.detached(priority: .utility) {
-            try Self.snapshotConversations(localDataDir: dir)
-        }.value
     }
 
     private func saveSyncedBaselineInBackground() {

@@ -82,7 +82,7 @@ Patterns already explored. Each row says where it lives at `pre-lean` so nothing
 | Dictation suggested prompt chips | `chat/DictationSuggestedPromptChips.tsx` | Removed on desktop 2026-12-11, with the model call that picked one; a fixed Ask in chat button replaces them. iOS keeps its own. |
 | Header quote on the empty compose screen (becomes New prompt) | `chat/ComposeHome.tsx`, `shared/headerQuote.ts` | |
 | Time-of-day background | `shared/timeOfDayBackground.ts` | |
-| Animated sidebar and library arrivals | `sidebar/sidebar.css`, `sidebar/useLibraryArrivals.ts` | |
+| Animated sidebar | `sidebar/sidebar.css` | |
 | Search palette | `search/SearchPalette.tsx` | |
 | Menus, modals, tooltips, Storybook stories | `ui/` | Keep |
 | Dictation timing timeline | `settings/dictationTimeline.ts`, `DictationTimingBody.tsx` | Keep |

@@ -62,11 +62,7 @@ final class SyncEngine {
         return remote
     }
 
-    /// `beforeLocalChange` runs once, just before a pull or merge rewrites local files.
-    func syncNow(
-        forcePull: Bool = false,
-        beforeLocalChange: (() async -> Void)? = nil
-    ) async throws -> SyncOutcome {
+    func syncNow(forcePull: Bool = false) async throws -> SyncOutcome {
         let remote = try remoteStore()
         let dir = localDataDir
         let passthrough = PassthroughStore(localDataDir: dir)
@@ -114,7 +110,6 @@ final class SyncEngine {
 
         if forcePull {
             guard let remoteDoc else { throw SyncEngineError.bundleMissing }
-            await beforeLocalChange?()
             try await pull(remoteManifest: remoteManifest, doc: remoteDoc, passthrough: passthrough)
             return SyncOutcome(kind: .pulled, mergeWarning: nil, localDataChanged: true)
         }
@@ -146,7 +141,6 @@ final class SyncEngine {
             return SyncOutcome(kind: .noop, mergeWarning: nil, localDataChanged: false)
         case .pull:
             let doc = try await requireDoc(&remoteDoc, remote: remote, manifest: remoteManifest, passthrough: passthrough)
-            await beforeLocalChange?()
             try await pull(remoteManifest: remoteManifest, doc: doc, passthrough: passthrough)
             return SyncOutcome(kind: .pulled, mergeWarning: nil, localDataChanged: true)
         case .push:
@@ -160,7 +154,6 @@ final class SyncEngine {
             return SyncOutcome(kind: .pushed, mergeWarning: nil, localDataChanged: false)
         case .conflict:
             let doc = try await requireDoc(&remoteDoc, remote: remote, manifest: remoteManifest, passthrough: passthrough)
-            await beforeLocalChange?()
             let mergeWarning = try await merge(
                 remote: remote,
                 remoteManifest: remoteManifest,

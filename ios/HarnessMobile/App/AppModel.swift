@@ -280,7 +280,6 @@ final class AppModel: ObservableObject {
     }
 
     func openThread(id: String) {
-        store.recentlyPulled.consume(id)
         chatRouter?.openThread(id: id)
     }
 
@@ -449,23 +448,11 @@ final class AppModel: ObservableObject {
             endSyncBackgroundTaskIfNeeded()
         }
 
-        // Parses every messages file, so it is only taken when a pull or merge is about to land.
-        var beforePull: [String: ConversationSnapshot] = [:]
-
         do {
-            let outcome = try await syncEngine.syncNow(forcePull: forcePull) { [store] in
-                beforePull = (try? await store.snapshotConversationsAsync()) ?? [:]
-            }
+            let outcome = try await syncEngine.syncNow(forcePull: forcePull)
             applyOutcome(outcome)
             if outcome.localDataChanged {
                 try await store.reloadAsync()
-                    if let after = try? await store.snapshotConversationsAsync() {
-                    store.recentlyPulled.mark(
-                        SyncChangeSummary.changedConversationIds(before: beforePull, after: after)
-                    )
-                }
-            }
-            if outcome.localDataChanged {
                 chatService.refreshClient()
             }
         } catch {

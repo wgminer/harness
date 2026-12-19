@@ -60,8 +60,6 @@ interface SidebarProps {
   onUpdateClick: () => void;
   showDevSection?: boolean;
   onDevViewSelect?: (v: DevView) => void;
-  /** Library ids recently pulled from R2. */
-  arrivedLibraryIds?: Record<string, number>;
 }
 
 export function Sidebar({
@@ -88,7 +86,6 @@ export function Sidebar({
   onUpdateClick,
   showDevSection = false,
   onDevViewSelect,
-  arrivedLibraryIds = {},
 }: SidebarProps) {
   const updateLabel = updateButtonLabel(updateStatus);
   const showUpdateButton = shouldShowUpdateButton(updateStatus);
@@ -197,7 +194,6 @@ export function Sidebar({
             className={[
               "sidebar-item",
               isActive ? "active" : "",
-              arrivedLibraryIds[row.id] ? "sidebar-item--arrived" : "",
             ]
               .filter(Boolean)
               .join(" ")}
@@ -240,7 +236,6 @@ export function Sidebar({
             className={[
               "sidebar-item",
               isActive ? "active" : "",
-              arrivedLibraryIds[row.id] ? "sidebar-item--arrived" : "",
             ]
               .filter(Boolean)
               .join(" ")}
@@ -286,7 +281,6 @@ export function Sidebar({
           className={[
             "sidebar-item",
             isActive ? "active" : "",
-            arrivedLibraryIds[c.id] ? "sidebar-item--arrived" : "",
           ]
             .filter(Boolean)
             .join(" ")}
@@ -342,7 +336,6 @@ export function Sidebar({
       onViewChange,
       titleGenInFlight,
       titleAwaitingIds,
-      arrivedLibraryIds,
       view,
     ]
   );
