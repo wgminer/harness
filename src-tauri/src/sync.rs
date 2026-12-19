@@ -1,8 +1,6 @@
 pub mod bundle;
 pub mod merge;
-pub mod remote_index;
 pub mod remote_store;
-pub mod transfer;
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -17,30 +15,26 @@ use tokio::time::{interval, sleep};
 use crate::credentials::{set_credential, CredentialKey};
 use crate::credentials::resolve_r2_secret_access_key;
 use crate::state::AppState;
-use crate::paths::{get_local_data_dir, get_local_data_sync_dir};
-use crate::sync::remote_index::REMOTE_FORMAT;
-use crate::sync::remote_store::{
-    is_r2_config_complete, BackupManifest, R2Config, RemoteBackupStore, RemoteManifest,
-};
+use crate::paths::{get_local_data_dir, get_local_data_sync_dir, sync_rel_to_disk};
+use crate::sync::remote_store::{is_r2_config_complete, BackupManifest, R2Config, RemoteBackupStore};
 use crate::settings::{get_settings, set_settings};
 use crate::storage::{atomic_write_utf8, file_exists};
 use crate::sync::bundle::{
-    apply_local_changes, backup_replaced_files, compute_local_max_mtime, compute_revision,
-    plan_local_changes, DEFAULT_SYNC_SCOPES, USER_CONTENT_SYNC_SCOPES,
+    apply_merged_files, backup_scoped_files, build_bundle, compute_content_revision_from_bundle,
+    compute_local_max_mtime, compute_revision, extract_bundle, hash_bundle_bytes, list_scoped_files,
+    parse_bundle, DEFAULT_SYNC_SCOPES, USER_CONTENT_SYNC_SCOPES,
 };
+use base64::Engine;
 use crate::sync::merge::{
     build_default_merge_choices, build_merged_file_map, build_sync_conflict_review, SyncConflictReview,
-};
-use crate::sync::transfer::{
-    load_local_files, load_remote_files, push_files, read_remote_content_revision, PushRevisions,
-    REMOTE_CHANGED_DURING_SYNC,
+    SyncFileChoice,
 };
 use crate::env_util::is_harness_e2e;
 
 const STATE_FILE: &str = "state.json";
-const INDEX_CACHE_FILE: &str = "remote-index.json.gz";
 const LOCAL_BACKUP_DIR: &str = "backups";
 const LOCAL_BACKUP_KEEP: usize = 20;
+const MANIFEST_VERSION: i32 = 1;
 const SYNC_DEBOUNCE_MS: u64 = 2_500;
 const SYNC_SUPPRESS_MS: u64 = 3_000;
 /// Sync attempts per run when local files keep changing mid-sync.
@@ -230,10 +224,6 @@ fn state_path() -> PathBuf {
     get_local_data_sync_dir().join(STATE_FILE)
 }
 
-fn index_cache_path() -> PathBuf {
-    get_local_data_sync_dir().join(INDEX_CACHE_FILE)
-}
-
 fn local_backups_root() -> PathBuf {
     get_local_data_sync_dir().join(LOCAL_BACKUP_DIR)
 }
@@ -415,6 +405,48 @@ fn build_status(state: &PersistedState, config: &SyncConfigStatus) -> SyncStatus
     }
 }
 
+async fn read_remote_content_revision(
+    store: &RemoteBackupStore,
+    manifest: &BackupManifest,
+) -> Result<String, String> {
+    if let Some(content_revision) = &manifest.content_revision {
+        return Ok(content_revision.clone());
+    }
+    let bytes = store.read_bundle(&manifest.bundle_hash).await?;
+    let doc = parse_bundle(&bytes)?;
+    Ok(compute_content_revision_from_bundle(&doc))
+}
+
+async fn load_local_scoped_file_map() -> Result<HashMap<String, Vec<u8>>, std::io::Error> {
+    let local_data_dir = get_local_data_dir();
+    let files = list_scoped_files(&local_data_dir, DEFAULT_SYNC_SCOPES).await?;
+    let mut out = HashMap::new();
+    for rel in files {
+        out.insert(rel.clone(), tokio::fs::read(sync_rel_to_disk(&local_data_dir, &rel)).await?);
+    }
+    Ok(out)
+}
+
+async fn load_remote_scoped_file_map(
+    store: &RemoteBackupStore,
+    manifest: &BackupManifest,
+) -> Result<HashMap<String, Vec<u8>>, String> {
+    let bytes = store.read_bundle(&manifest.bundle_hash).await?;
+    let actual_hash = hash_bundle_bytes(&bytes);
+    if actual_hash != manifest.bundle_hash {
+        return Err("Remote bundle hash does not match its manifest.".into());
+    }
+    let doc = parse_bundle(&bytes)?;
+    let mut out = HashMap::new();
+    for entry in doc.entries {
+        let data = base64::engine::general_purpose::STANDARD
+            .decode(&entry.contents)
+            .map_err(|e| e.to_string())?;
+        out.insert(entry.path, data);
+    }
+    Ok(out)
+}
+
 fn merge_warning_from_review(review: &SyncConflictReview) -> Option<String> {
     let skipped: Vec<_> = review
         .files
@@ -455,49 +487,60 @@ async fn suppress_sync_schedule(runtime: &SyncRuntime, ms: u64) {
     *runtime.suppress_until.lock().await = until;
 }
 
-/// Make local files match `files`, keeping a copy of whatever that replaces.
-async fn replace_local_files(
+async fn merge_conflict_resolution(
     runtime: &SyncRuntime,
-    local_files: &HashMap<String, Vec<u8>>,
-    files: &HashMap<String, Vec<u8>>,
-    expected_local_revision: &str,
+    store: &RemoteBackupStore,
+    remote_manifest: &BackupManifest,
+    choices: &HashMap<String, SyncFileChoice>,
     now: i64,
 ) -> Result<(), String> {
+    suppress_sync_schedule(runtime, SYNC_SUPPRESS_MS).await;
     let local_data = get_local_data_dir();
-    let changes = plan_local_changes(local_files, files, DEFAULT_SYNC_SCOPES);
-    backup_replaced_files(local_files, &changes, &local_backups_root().join(now.to_string()))
+    // Read before the files themselves, so a save between the two is caught below.
+    let snapshot_revision = compute_revision(&local_data, DEFAULT_SYNC_SCOPES)
+        .await
+        .map_err(|e| e.to_string())?;
+    let local_files = load_local_scoped_file_map()
+        .await
+        .map_err(|e| e.to_string())?;
+    let remote_files = load_remote_scoped_file_map(store, remote_manifest).await?;
+    let merged_files = build_merged_file_map(&local_files, &remote_files, choices);
+    let backup_snapshot_dir = local_backups_root().join(now.to_string());
+    backup_scoped_files(&local_data, &backup_snapshot_dir, DEFAULT_SYNC_SCOPES)
         .await
         .map_err(|e| e.to_string())?;
     let _ = prune_local_backups(&local_backups_root(), LOCAL_BACKUP_KEEP);
-    ensure_local_unchanged(&local_data, expected_local_revision).await?;
-    suppress_sync_schedule(runtime, SYNC_SUPPRESS_MS).await;
-    apply_local_changes(&local_data, files, &changes)
+    ensure_local_unchanged(&local_data, &snapshot_revision).await?;
+    apply_merged_files(&local_data, &merged_files, DEFAULT_SYNC_SCOPES)
         .await
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?;
+    Ok(())
 }
 
 async fn push_local_to_remote(
     store: &RemoteBackupStore,
     local_revision: &str,
     now: i64,
-    replacing: Option<&RemoteManifest>,
-) -> Result<(), String> {
+    previous_bundle_hash: Option<&str>,
+) -> Result<String, String> {
     let local_data = get_local_data_dir();
+    let built = build_bundle(&local_data, DEFAULT_SYNC_SCOPES)
+        .await
+        .map_err(|e| e.to_string())?;
     let content_revision = compute_revision(&local_data, USER_CONTENT_SYNC_SCOPES)
         .await
         .map_err(|e| e.to_string())?;
-    push_files(
-        store,
-        &local_data,
-        &index_cache_path(),
-        PushRevisions {
-            revision: local_revision.to_string(),
-            content_revision,
-        },
-        now,
-        replacing,
-    )
-    .await
+    let manifest = BackupManifest {
+        version: MANIFEST_VERSION,
+        revision: local_revision.to_string(),
+        content_revision: Some(content_revision),
+        updated_at: now,
+        bundle_hash: built.bundle_hash.clone(),
+    };
+    store
+        .write_bundle_and_manifest(&built.bytes, &manifest, previous_bundle_hash)
+        .await?;
+    Ok(built.bundle_hash)
 }
 
 async fn pull_remote_into_local(
@@ -506,40 +549,54 @@ async fn pull_remote_into_local(
     manifest: &BackupManifest,
     expected_local_revision: &str,
     now: i64,
-) -> Result<(), String> {
-    let local_files = load_local_files(&get_local_data_dir())
+) -> Result<usize, String> {
+    suppress_sync_schedule(runtime, SYNC_SUPPRESS_MS).await;
+    let bytes = store.read_bundle(&manifest.bundle_hash).await?;
+    let actual_hash = hash_bundle_bytes(&bytes);
+    if actual_hash != manifest.bundle_hash {
+        return Err("Remote bundle hash does not match its manifest.".into());
+    }
+    let doc = parse_bundle(&bytes)?;
+    let backup_snapshot_dir = local_backups_root().join(now.to_string());
+    let local_data = get_local_data_dir();
+    backup_scoped_files(&local_data, &backup_snapshot_dir, DEFAULT_SYNC_SCOPES)
         .await
         .map_err(|e| e.to_string())?;
-    let remote_files = load_remote_files(store, manifest, &index_cache_path(), &local_files).await?;
-    replace_local_files(runtime, &local_files, &remote_files, expected_local_revision, now).await
+    let _ = prune_local_backups(&local_backups_root(), LOCAL_BACKUP_KEEP);
+    ensure_local_unchanged(&local_data, expected_local_revision).await?;
+    extract_bundle(&local_data, &doc, DEFAULT_SYNC_SCOPES)
+        .await
+        .map_err(|e| e.to_string())
 }
 
 async fn auto_merge_and_push(
     runtime: &SyncRuntime,
     store: &RemoteBackupStore,
-    remote: &RemoteManifest,
+    remote_manifest: &BackupManifest,
     now: i64,
 ) -> Result<MergePushOutcome, String> {
-    let local_data = get_local_data_dir();
-    // Read before the files themselves, so a save between the two is caught before writing.
-    let snapshot_revision = compute_revision(&local_data, DEFAULT_SYNC_SCOPES)
+    let local_files = load_local_scoped_file_map()
         .await
         .map_err(|e| e.to_string())?;
-    let local_files = load_local_files(&local_data).await.map_err(|e| e.to_string())?;
-    let remote_files =
-        load_remote_files(store, &remote.manifest, &index_cache_path(), &local_files).await?;
+    let remote_files = load_remote_scoped_file_map(store, remote_manifest).await?;
     let review = build_sync_conflict_review(&local_files, &remote_files);
     let choices = build_default_merge_choices(&review, &local_files, &remote_files);
-    let merged_files = build_merged_file_map(&local_files, &remote_files, &choices);
-    replace_local_files(runtime, &local_files, &merged_files, &snapshot_revision, now).await?;
+    merge_conflict_resolution(runtime, store, remote_manifest, &choices, now).await?;
     let merge_warning = merge_warning_from_review(&review);
+    let local_data = get_local_data_dir();
     let local_revision = compute_revision(&local_data, DEFAULT_SYNC_SCOPES)
         .await
         .map_err(|e| e.to_string())?;
     let local_content_revision = compute_revision(&local_data, USER_CONTENT_SYNC_SCOPES)
         .await
         .map_err(|e| e.to_string())?;
-    push_local_to_remote(store, &local_revision, now, Some(remote)).await?;
+    push_local_to_remote(
+        store,
+        &local_revision,
+        now,
+        Some(remote_manifest.bundle_hash.as_str()),
+    )
+    .await?;
     Ok(MergePushOutcome {
         merge_warning,
         revision: local_revision,
@@ -594,7 +651,7 @@ async fn run_sync_now_inner(runtime: &SyncRuntime) -> SyncResult {
         if let Some(result) = run_sync_attempt(runtime).await {
             return result;
         }
-        // Something changed mid-sync: let it settle, then go again.
+        // Local files changed mid-sync: let the edits settle, then sync them too.
         *runtime.suppress_until.lock().await = 0;
         sleep(Duration::from_millis(SYNC_DEBOUNCE_MS)).await;
     }
@@ -606,8 +663,8 @@ async fn run_sync_now_inner(runtime: &SyncRuntime) -> SyncResult {
     }
 }
 
-/// One sync pass. `None` when local files or the remote changed after sync read them;
-/// nothing was overwritten and no error is recorded.
+/// One sync pass. `None` when a merge or pull was skipped because local files
+/// changed after sync read them; nothing was written and no error is recorded.
 async fn run_sync_attempt(runtime: &SyncRuntime) -> Option<SyncResult> {
     let now = chrono::Utc::now().timestamp_millis();
     let config = get_sync_config_status(&runtime.app_state).await;
@@ -637,7 +694,7 @@ async fn run_sync_attempt(runtime: &SyncRuntime) -> Option<SyncResult> {
     };
 
     let result: Result<SyncResult, String> = async {
-        let remote = store.read_manifest().await?;
+        let remote_manifest = store.read_manifest().await?;
         let local_data = get_local_data_dir();
         let local_revision = compute_revision(&local_data, DEFAULT_SYNC_SCOPES)
             .await
@@ -646,7 +703,7 @@ async fn run_sync_attempt(runtime: &SyncRuntime) -> Option<SyncResult> {
             .await
             .map_err(|e| e.to_string())?;
 
-        if remote.is_none() {
+        if remote_manifest.is_none() {
             push_local_to_remote(&store, &local_revision, now, None).await?;
             state.last_success_at = Some(now);
             state.last_action = Some(SyncDirection::Push);
@@ -662,8 +719,8 @@ async fn run_sync_attempt(runtime: &SyncRuntime) -> Option<SyncResult> {
             });
         }
 
-        let remote = remote.unwrap();
-        let remote_manifest = remote.manifest.clone();
+        let remote_manifest = remote_manifest.unwrap();
+        let previous_bundle_hash = remote_manifest.bundle_hash.clone();
         state.remote_revision = Some(remote_manifest.revision.clone());
 
         let local_max_mtime_ms = compute_local_max_mtime(&local_data, USER_CONTENT_SYNC_SCOPES)
@@ -671,7 +728,7 @@ async fn run_sync_attempt(runtime: &SyncRuntime) -> Option<SyncResult> {
             .map_err(|e| e.to_string())?;
         let remote_content_revision =
             read_remote_content_revision(&store, &remote_manifest).await?;
-        let mut decision = resolve_sync_decision(
+        let decision = resolve_sync_decision(
             &local_revision,
             &local_content_revision,
             &remote_manifest,
@@ -682,18 +739,12 @@ async fn run_sync_attempt(runtime: &SyncRuntime) -> Option<SyncResult> {
         )
         .await?;
 
-        // Nothing changed, but the remote is still one big bundle: upgrade it now rather
-        // than during a later handoff.
-        if decision == SyncDecision::Noop && remote_manifest.version < REMOTE_FORMAT.manifest_version {
-            decision = SyncDecision::Push;
-        }
-
         if matches!(decision, SyncDecision::Conflict | SyncDecision::Merge) {
             let MergePushOutcome {
                 merge_warning,
                 revision: merged_revision,
                 content_revision: merged_content_revision,
-            } = auto_merge_and_push(runtime, &store, &remote, now).await?;
+            } = auto_merge_and_push(runtime, &store, &remote_manifest, now).await?;
             state.last_success_at = Some(now);
             state.last_action = Some(SyncDirection::Merge);
             state.last_synced_revision = Some(merged_revision.clone());
@@ -728,7 +779,13 @@ async fn run_sync_attempt(runtime: &SyncRuntime) -> Option<SyncResult> {
                 state.last_error = None;
             }
             SyncDecision::Push => {
-                push_local_to_remote(&store, &local_revision, now, Some(&remote)).await?;
+                push_local_to_remote(
+                    &store,
+                    &local_revision,
+                    now,
+                    Some(previous_bundle_hash.as_str()),
+                )
+                .await?;
                 state.last_success_at = Some(now);
                 state.last_action = Some(SyncDirection::Push);
                 state.last_synced_revision = Some(local_revision.clone());
@@ -750,7 +807,7 @@ async fn run_sync_attempt(runtime: &SyncRuntime) -> Option<SyncResult> {
 
     match result {
         Ok(r) => Some(r),
-        Err(err) if err == LOCAL_CHANGED_DURING_SYNC || err == REMOTE_CHANGED_DURING_SYNC => None,
+        Err(err) if err == LOCAL_CHANGED_DURING_SYNC => None,
         Err(err) => {
             state.last_error = Some(err);
             let _ = save_state(&runtime.app_state, &state).await;

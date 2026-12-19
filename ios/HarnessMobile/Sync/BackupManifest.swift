@@ -1,18 +1,10 @@
 import Foundation
 
-/// The manifest plus the ETag that lets a later write fail if another device wrote first.
-struct RemoteManifest: Equatable, Sendable {
-    let manifest: BackupManifest
-    let etag: String
-}
-
-struct BackupManifest: Codable, Equatable, Sendable {
+struct BackupManifest: Codable, Equatable {
     var version: Int
     var revision: String
     var contentRevision: String?
     var updatedAt: Int64
-    /// Format 2: hash of the index object. Format 1: hash of the bundle. The field keeps its
-    /// name so format 1 clients stop with an error instead of seeing an empty remote.
     var bundleHash: String
 
     static func load(from url: URL) throws -> BackupManifest? {

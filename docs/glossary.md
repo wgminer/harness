@@ -65,10 +65,9 @@ A **surface** is a specific part of the app — typically a UI screen or focused
 | Term | Meaning |
 |---|---|
 | **App data / profile root** | On-disk home (`~/Library/Application Support/Harness` or `…/Harness Dev`). |
-| **Profile layout** | `Conversations/` (one JSON per conversation) and `Notes/` (one Markdown file per note) at the profile root; everything else (`app-state` indexes, settings, sync state) in hidden `.harness/`. Synced files keep the older `app-state/messages_*` / `app-state/notes/*` paths. |
+| **Profile layout** | `Conversations/` (one JSON per conversation) and `Notes/` (one Markdown file per note) at the profile root; everything else (`app-state` indexes, settings, sync state) in hidden `.harness/`. Sync bundles keep the older `app-state/messages_*` / `app-state/notes/*` paths. |
 | **Sync (R2)** | Optional Cloudflare R2 backup/sync of app-state + settings across devices. |
-| **Sync index** | Remote list of every synced file by content hash (`manifest.json` points at it). Each file is its own object, so a sync moves only what changed. The older format was one bundle; both apps still read it and upgrade it. |
-| **Handoff** | Harness is used on one device at a time: sync sends when you leave a device and fetches when you arrive at one. No polling. |
+| **Handoff** | Harness is used on one device at a time: sync sends when you leave a device and fetches when you arrive at one. No constant polling. |
 | **Sync pairing / QR** | Desktop→iOS setup for shared R2 credentials. |
 | **Conflict review** | UI when sync pulls diverge from local. |
 | **Credentials** | Secrets in OS credential store (not plain settings JSON). |

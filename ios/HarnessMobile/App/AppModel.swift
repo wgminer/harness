@@ -135,8 +135,8 @@ final class AppModel: ObservableObject {
     private static let autoSyncDelayNs: UInt64 = 2_500_000_000
     /// iOS gives little time after leaving, so a reply or transcript that lands then goes right out.
     private static let backgroundSyncDelayNs: UInt64 = 200_000_000
-    /// Second look after arriving, in case the Mac was still sending.
-    private static let arrivalRecheckDelayNs: UInt64 = 4_000_000_000
+    /// Waits between further looks after arriving, in case the Mac was still sending.
+    private static let arrivalRecheckDelaysNs: [UInt64] = [5_000_000_000, 10_000_000_000, 15_000_000_000]
     private static let draftPersistDelayNs: UInt64 = 300_000_000
     /// Skip Control Center flickers; still require a real background.
 
@@ -425,9 +425,11 @@ final class AppModel: ObservableObject {
         await performSync(arriving: true)
         guard !didEnterBackground else { return }
         arrivalRecheckTask = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: Self.arrivalRecheckDelayNs)
-            guard !Task.isCancelled else { return }
-            await self?.performSync(arriving: true)
+            for delay in Self.arrivalRecheckDelaysNs {
+                try? await Task.sleep(nanoseconds: delay)
+                guard !Task.isCancelled else { return }
+                await self?.performSync(arriving: true)
+            }
         }
     }
 

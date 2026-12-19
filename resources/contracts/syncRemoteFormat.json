@@ -1,8 +1,0 @@
-{
-  "manifestVersion": 2,
-  "filePrefix": "files/",
-  "fileSuffix": ".gz",
-  "indexPrefix": "index-",
-  "indexSuffix": ".json.gz",
-  "retiredKeepMs": 86400000
-}

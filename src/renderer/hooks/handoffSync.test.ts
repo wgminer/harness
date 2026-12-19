@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  ARRIVE_RECHECK_MS,
+  ARRIVE_RECHECKS_MS,
   createHandoffSync,
   IDLE_BEFORE_ARRIVAL_MS,
   LEAVE_DELAY_MS,
@@ -10,14 +10,12 @@ describe("createHandoffSync", () => {
   beforeEach(() => void vi.useFakeTimers());
   afterEach(() => void vi.useRealTimers());
 
-  it("syncs on arrival and once more shortly after", () => {
+  it("syncs on arrival, then a few more times, then stops", () => {
     const run = vi.fn();
     createHandoffSync(run).arrive();
     expect(run).toHaveBeenCalledTimes(1);
-    vi.advanceTimersByTime(ARRIVE_RECHECK_MS);
-    expect(run).toHaveBeenCalledTimes(2);
     vi.advanceTimersByTime(10 * 60_000);
-    expect(run).toHaveBeenCalledTimes(2);
+    expect(run).toHaveBeenCalledTimes(1 + ARRIVE_RECHECKS_MS.length);
   });
 
   it("syncs once after leaving, when autosave has landed", () => {

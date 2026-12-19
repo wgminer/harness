@@ -8,7 +8,7 @@ final class RemoteBackupStoreTests: XCTestCase {
             "harness/manifest.json"
         )
         XCTAssertEqual(
-            RemoteBackupStore.objectKey(prefix: "/custom/", name: SyncScopes.legacyBundleFileName),
+            RemoteBackupStore.objectKey(prefix: "/custom/", name: SyncScopes.bundleFileName),
             "custom/bundle.json.gz"
         )
         XCTAssertEqual(
