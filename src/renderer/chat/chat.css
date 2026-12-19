@@ -1244,7 +1244,6 @@ html[data-appearance="light"] .message-user-card__toggle {
   display: inline-block;
   vertical-align: -0.15em;
   margin-right: 0.35em;
-  opacity: 0.4;
 }
 
 .message-block-meta-time {
