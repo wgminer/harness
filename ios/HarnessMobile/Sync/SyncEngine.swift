@@ -1,13 +1,12 @@
 import Foundation
-import NIOCore
-import SotoCore
-import SotoS3
 
 enum SyncEngineError: LocalizedError {
     case notConfigured
     case bundleHashMismatch
     case manifestMissing
     case bundleMissing
+    /// Local files or the remote changed after sync read them; nothing was overwritten.
+    case changedDuringSync
 
     var errorDescription: String? {
         switch self {
@@ -19,6 +18,8 @@ enum SyncEngineError: LocalizedError {
             return "No manifest in remote backup. Sync from desktop Harness first."
         case .bundleMissing:
             return "No backup bundle in remote storage. Sync from desktop Harness first."
+        case .changedDuringSync:
+            return "Something kept changing during sync. It will try again on the next change."
         }
     }
 }
@@ -41,20 +42,27 @@ final class SyncEngine {
     static let lastSyncedRevisionKey = HarnessStorageKeys.lastSyncedRevision
     static let lastSyncedContentRevisionKey = HarnessStorageKeys.lastSyncedContentRevision
 
+    private static let maxAttempts = 3
+
     let localDataDir: URL
     weak var store: ConversationStore?
     /// One client for the life of the configuration, instead of a new connection pool per sync.
     private var cachedRemote: RemoteBackupStore?
+    private let remoteOverride: (any SyncRemote)?
+    private let defaults: UserDefaults
 
-    init(localDataDir: URL) {
+    init(localDataDir: URL, remote: (any SyncRemote)? = nil, defaults: UserDefaults = .standard) {
         self.localDataDir = localDataDir
+        remoteOverride = remote
+        self.defaults = defaults
     }
 
     var lastSyncedRevision: String? {
-        UserDefaults.standard.string(forKey: Self.lastSyncedRevisionKey)
+        defaults.string(forKey: Self.lastSyncedRevisionKey)
     }
 
-    private func remoteStore() throws -> RemoteBackupStore {
+    private func syncRemote() throws -> any SyncRemote {
+        if let remoteOverride { return remoteOverride }
         let config = try RemoteBackupStore.currentConfig()
         if let cachedRemote, cachedRemote.config == config { return cachedRemote }
         let remote = RemoteBackupStore(config: config)
@@ -63,25 +71,39 @@ final class SyncEngine {
     }
 
     func syncNow(forcePull: Bool = false) async throws -> SyncOutcome {
-        let remote = try remoteStore()
+        for _ in 1 ..< Self.maxAttempts {
+            do {
+                return try await attemptSync(forcePull: forcePull)
+            } catch SyncEngineError.changedDuringSync {
+                try await Task.sleep(nanoseconds: 500_000_000)
+            }
+        }
+        return try await attemptSync(forcePull: forcePull)
+    }
+
+    private func attemptSync(forcePull: Bool) async throws -> SyncOutcome {
+        let remote = try syncRemote()
         let dir = localDataDir
         let passthrough = PassthroughStore(localDataDir: dir)
-        let remoteManifest = try await remote.readManifest()
+        let transfer = SyncTransfer(remote: remote, localDataDir: dir, passthrough: passthrough)
+        let current = try await remote.readManifest()
 
-        // The bundle is only downloaded when it is not the one the passthrough store mirrors.
-        var remoteDoc: BundleDocument?
-        if let remoteManifest {
+        // Read before anything else, so a save made at any point during the sync is caught
+        // before a pull or merge writes.
+        let snapshot = try await Task.detached(priority: .userInitiated) {
+            try BundleCodec.computeRevision(localDataDir: dir)
+        }.value
+
+        // Files are only fetched when the passthrough store mirrors a different remote.
+        var fetched: [String: Data]?
+        if let current {
             let known = await Task.detached(priority: .userInitiated) { passthrough.bundleHash() }.value
-            if forcePull || known != remoteManifest.bundleHash {
-                remoteDoc = try await fetchRemoteDoc(
-                    remote: remote,
-                    manifest: remoteManifest,
-                    refreshing: passthrough
-                )
+            if forcePull || known != current.manifest.bundleHash {
+                fetched = try await Self.fetchFiles(transfer, current.manifest)
             }
         }
 
-        let state = try await Task.detached(priority: .userInitiated) {
+        let (localRevision, localContentRevision, localMaxMtime) = try await Task.detached(priority: .userInitiated) {
             try Self.pruneNonMaterializedFiles(localDataDir: dir, passthrough: passthrough)
             let revisions = try BundleCodec.computeSyncRevisions(
                 localDataDir: dir,
@@ -93,44 +115,35 @@ final class SyncEngine {
             )
             return (revisions.revision, revisions.contentRevision, localMaxMtime)
         }.value
-        let localRevision = state.0
-        let localContentRevision = state.1
-        let localMaxMtime = state.2
 
-        guard let remoteManifest else {
-            try await push(
-                remote: remote,
-                passthrough: passthrough,
-                localRevision: localRevision,
-                localContentRevision: localContentRevision,
-                previousBundleHash: nil
-            )
+        guard let current else {
+            try await push(transfer, revision: localRevision, contentRevision: localContentRevision, replacing: nil)
             return SyncOutcome(kind: .pushed, mergeWarning: nil, localDataChanged: false)
         }
+        let manifest = current.manifest
 
-        if forcePull {
-            guard let remoteDoc else { throw SyncEngineError.bundleMissing }
-            try await pull(remoteManifest: remoteManifest, doc: remoteDoc, passthrough: passthrough)
+        if forcePull, let fetched {
+            try await pull(manifest: manifest, files: fetched, passthrough: passthrough, snapshot: snapshot)
             return SyncOutcome(kind: .pulled, mergeWarning: nil, localDataChanged: true)
         }
 
         let remoteContentRevision: String
-        if let contentRevision = remoteManifest.contentRevision, !contentRevision.isEmpty {
+        if let contentRevision = manifest.contentRevision, !contentRevision.isEmpty {
             remoteContentRevision = contentRevision
         } else {
-            let doc = try await requireDoc(&remoteDoc, remote: remote, manifest: remoteManifest, passthrough: passthrough)
+            let files = try await filesOrFetch(&fetched, transfer, manifest)
             remoteContentRevision = await Task.detached(priority: .userInitiated) {
-                BundleCodec.computeContentRevisionFromBundle(doc)
+                BundleCodec.computeContentRevision(of: files)
             }.value
         }
         let decision = SyncDecisionEngine.resolve(params: (
             localRevision: localRevision,
             localContentRevision: localContentRevision,
-            remoteRevision: remoteManifest.revision,
+            remoteRevision: manifest.revision,
             remoteContentRevision: remoteContentRevision,
             lastSyncedRevision: lastSyncedRevision,
             lastSyncedContentRevision: lastSyncedContentRevision,
-            remoteUpdatedAt: remoteManifest.updatedAt,
+            remoteUpdatedAt: manifest.updatedAt,
             localMaxMtimeMs: localMaxMtime
         ))
 
@@ -140,111 +153,92 @@ final class SyncEngine {
             store?.markSynced(revision: localRevision, contentChanged: false)
             return SyncOutcome(kind: .noop, mergeWarning: nil, localDataChanged: false)
         case .pull:
-            let doc = try await requireDoc(&remoteDoc, remote: remote, manifest: remoteManifest, passthrough: passthrough)
-            try await pull(remoteManifest: remoteManifest, doc: doc, passthrough: passthrough)
+            let files = try await filesOrFetch(&fetched, transfer, manifest)
+            try await pull(manifest: manifest, files: files, passthrough: passthrough, snapshot: snapshot)
             return SyncOutcome(kind: .pulled, mergeWarning: nil, localDataChanged: true)
         case .push:
             try await push(
-                remote: remote,
-                passthrough: passthrough,
-                localRevision: localRevision,
-                localContentRevision: localContentRevision,
-                previousBundleHash: remoteManifest.bundleHash
+                transfer,
+                revision: localRevision,
+                contentRevision: localContentRevision,
+                replacing: current
             )
             return SyncOutcome(kind: .pushed, mergeWarning: nil, localDataChanged: false)
         case .conflict:
-            let doc = try await requireDoc(&remoteDoc, remote: remote, manifest: remoteManifest, passthrough: passthrough)
-            let mergeWarning = try await merge(
-                remote: remote,
-                remoteManifest: remoteManifest,
-                doc: doc,
-                passthrough: passthrough
-            )
+            let files = try await filesOrFetch(&fetched, transfer, manifest)
+            let mergeWarning = try await merge(transfer, current: current, files: files, snapshot: snapshot)
             return SyncOutcome(kind: .pushed, mergeWarning: mergeWarning, localDataChanged: true)
         }
     }
 
     private var lastSyncedContentRevision: String? {
-        UserDefaults.standard.string(forKey: Self.lastSyncedContentRevisionKey)
+        defaults.string(forKey: Self.lastSyncedContentRevisionKey)
     }
 
     private func recordSyncedRevisions(revision: String, contentRevision: String) {
-        UserDefaults.standard.set(revision, forKey: Self.lastSyncedRevisionKey)
-        UserDefaults.standard.set(contentRevision, forKey: Self.lastSyncedContentRevisionKey)
+        defaults.set(revision, forKey: Self.lastSyncedRevisionKey)
+        defaults.set(contentRevision, forKey: Self.lastSyncedContentRevisionKey)
     }
 
-    private func requireDoc(
-        _ doc: inout BundleDocument?,
-        remote: RemoteBackupStore,
-        manifest: BackupManifest,
-        passthrough: PassthroughStore
-    ) async throws -> BundleDocument {
-        if let doc { return doc }
-        let fetched = try await fetchRemoteDoc(remote: remote, manifest: manifest, refreshing: passthrough)
-        doc = fetched
-        return fetched
+    private func filesOrFetch(
+        _ fetched: inout [String: Data]?,
+        _ transfer: SyncTransfer,
+        _ manifest: BackupManifest
+    ) async throws -> [String: Data] {
+        if let fetched { return fetched }
+        let files = try await Self.fetchFiles(transfer, manifest)
+        fetched = files
+        return files
     }
 
-    /// Downloads the remote bundle, then verifies, parses, and mirrors its relayed files into
-    /// the passthrough store, all off the main actor.
-    private func fetchRemoteDoc(
-        remote: RemoteBackupStore,
-        manifest: BackupManifest,
-        refreshing passthrough: PassthroughStore
-    ) async throws -> BundleDocument {
-        let bytes: Data
-        do {
-            bytes = try await remote.readBundle(bundleHash: manifest.bundleHash)
-        } catch {
-            if isNotFound(error) { throw SyncEngineError.bundleMissing }
-            throw error
-        }
-        guard !bytes.isEmpty else { throw SyncEngineError.bundleMissing }
-        let bundleHash = manifest.bundleHash
-        return try await Task.detached(priority: .userInitiated) {
-            guard BundleCodec.hashBundleBytes(bytes) == bundleHash else {
-                throw SyncEngineError.bundleHashMismatch
-            }
-            let doc = try BundleCodec.parseBundle(bytes)
-            try passthrough.replace(with: doc, bundleHash: bundleHash)
-            return doc
+    /// The remote's files, with the relayed ones mirrored into the passthrough store.
+    private nonisolated static func fetchFiles(
+        _ transfer: SyncTransfer,
+        _ manifest: BackupManifest
+    ) async throws -> [String: Data] {
+        try await Task.detached(priority: .userInitiated) {
+            let files = try await transfer.remoteFiles(manifest)
+            guard !files.isEmpty else { throw SyncEngineError.bundleMissing }
+            try transfer.passthrough.replace(with: files, bundleHash: manifest.bundleHash)
+            return files
         }.value
     }
 
     private func pull(
-        remoteManifest: BackupManifest,
-        doc: BundleDocument,
-        passthrough: PassthroughStore
+        manifest: BackupManifest,
+        files: [String: Data],
+        passthrough: PassthroughStore,
+        snapshot: String
     ) async throws {
         let dir = localDataDir
-        let remoteRevision = remoteManifest.revision
-        let manifestContentRevision = remoteManifest.contentRevision ?? ""
         let revisions = try await Task.detached(priority: .userInitiated) {
             try LocalDataLayout.ensureDirectories(at: dir)
-            try BundleCodec.extractBundle(localDataDir: dir, doc: doc)
-            let revision = remoteRevision.isEmpty
+            try Self.replaceLocalFiles(with: files, localDataDir: dir, snapshot: snapshot)
+            let revision = manifest.revision.isEmpty
                 ? try BundleCodec.computeRevision(localDataDir: dir, fallbackDir: passthrough.filesDir)
-                : remoteRevision
-            let contentRevision = manifestContentRevision.isEmpty
-                ? BundleCodec.computeContentRevisionFromBundle(doc)
-                : manifestContentRevision
-            return (revision, contentRevision)
+                : manifest.revision
+            let contentRevision = manifest.contentRevision ?? ""
+            return (
+                revision,
+                contentRevision.isEmpty ? BundleCodec.computeContentRevision(of: files) : contentRevision
+            )
         }.value
         recordSyncedRevisions(revision: revisions.0, contentRevision: revisions.1)
         store?.clearLocalEditsFlag()
     }
 
     private func merge(
-        remote: RemoteBackupStore,
-        remoteManifest: BackupManifest,
-        doc: BundleDocument,
-        passthrough: PassthroughStore
+        _ transfer: SyncTransfer,
+        current: RemoteManifest,
+        files: [String: Data],
+        snapshot: String
     ) async throws -> String? {
         let dir = localDataDir
+        let passthrough = transfer.passthrough
         let result = try await Task.detached(priority: .userInitiated) {
             // Relayed blobs are identical on both sides by construction, so they stay out of
-            // the merge and out of memory; the passthrough store already holds the remote's.
-            let remoteFiles = Self.mergeableEntryMap(from: doc)
+            // the merge; the passthrough store already holds the remote's.
+            let remoteFiles = files.filter { !SyncScopes.isPassthroughBlob($0.key) }
             guard !remoteFiles.isEmpty else { throw SyncEngineError.bundleMissing }
             let localFiles = try Self.loadLocalScopedFileMap(localDataDir: dir)
             let review = SyncMerge.buildConflictReview(localFiles: localFiles, remoteFiles: remoteFiles)
@@ -258,7 +252,7 @@ final class SyncEngine {
                 remoteFiles: remoteFiles,
                 choices: choices
             )
-            try Self.applyMergedFiles(mergedFiles, localDataDir: dir)
+            try Self.replaceLocalFiles(with: mergedFiles, localDataDir: dir, snapshot: snapshot)
             try passthrough.applyMergedText(mergedFiles)
             let revisions = try BundleCodec.computeSyncRevisions(
                 localDataDir: dir,
@@ -267,59 +261,27 @@ final class SyncEngine {
             return (SyncMerge.mergeWarning(from: review), revisions.revision, revisions.contentRevision)
         }.value
 
-        try await push(
-            remote: remote,
-            passthrough: passthrough,
-            localRevision: result.1,
-            localContentRevision: result.2,
-            previousBundleHash: remoteManifest.bundleHash
-        )
+        try await push(transfer, revision: result.1, contentRevision: result.2, replacing: current)
         return result.0
     }
 
     private func push(
-        remote: RemoteBackupStore,
-        passthrough: PassthroughStore,
-        localRevision: String,
-        localContentRevision: String,
-        previousBundleHash: String?
+        _ transfer: SyncTransfer,
+        revision: String,
+        contentRevision: String,
+        replacing: RemoteManifest?
     ) async throws {
-        let dir = localDataDir
-        let built = try await Task.detached(priority: .userInitiated) {
-            try BundleCodec.buildBundle(
-                localDataDir: dir,
-                scopes: SyncScopes.mobilePushScopes,
-                fallbackDir: passthrough.filesDir
+        try await Task.detached(priority: .userInitiated) {
+            let indexHash = try await transfer.push(
+                revision: revision,
+                contentRevision: contentRevision,
+                replacing: replacing
             )
+            // The remote is now exactly local files plus the store.
+            try? transfer.passthrough.setBundleHash(indexHash)
         }.value
-        let manifest = BackupManifest(
-            version: SyncScopes.manifestVersion,
-            revision: localRevision,
-            contentRevision: localContentRevision,
-            updatedAt: Int64(Date().timeIntervalSince1970 * 1000),
-            bundleHash: built.bundleHash
-        )
-        try await remote.writeBundleAndManifest(
-            bundleBytes: built.bytes,
-            manifest: manifest,
-            previousBundleHash: previousBundleHash
-        )
-        recordSyncedRevisions(revision: localRevision, contentRevision: localContentRevision)
-        // The remote bundle is now exactly local files plus the store.
-        let bundleHash = built.bundleHash
-        await Task.detached(priority: .utility) {
-            try? passthrough.setBundleHash(bundleHash)
-        }.value
-        store?.markSynced(revision: localRevision, contentChanged: true)
-    }
-
-    private nonisolated static func mergeableEntryMap(from doc: BundleDocument) -> [String: Data] {
-        var map: [String: Data] = [:]
-        for entry in doc.entries where !SyncScopes.isPassthroughBlob(entry.path) {
-            guard let data = Data(base64Encoded: entry.contents), data.count == entry.size else { continue }
-            map[entry.path] = data
-        }
-        return map
+        recordSyncedRevisions(revision: revision, contentRevision: contentRevision)
+        store?.markSynced(revision: revision, contentChanged: true)
     }
 
     private nonisolated static func loadLocalScopedFileMap(localDataDir: URL) throws -> [String: Data] {
@@ -338,39 +300,33 @@ final class SyncEngine {
         return map
     }
 
-    private nonisolated static func applyMergedFiles(_ merged: [String: Data], localDataDir: URL) throws {
+    /// Make local files match `files`, touching only what differs. Throws `changedDuringSync`
+    /// without writing when something was saved since `snapshot`.
+    private nonisolated static func replaceLocalFiles(
+        with files: [String: Data],
+        localDataDir: URL,
+        snapshot: String
+    ) throws {
         let fm = FileManager.default
         let scopes = SyncScopes.defaultScopes
         let existing = try BundleCodec.listScopedFiles(localDataDir: localDataDir, scopes: scopes)
-
-        for (rel, data) in merged {
-            guard SyncScopes.isInScope(rel, scopes: scopes), SyncScopes.materializesLocally(rel) else { continue }
-            let abs = LocalDataLayout.fileURL(in: localDataDir, relativePath: rel)
-            try fm.createDirectory(at: abs.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try data.write(to: abs, options: .atomic)
+            .filter(SyncScopes.materializesLocally)
+        let writes = files.filter { rel, data in
+            guard SyncScopes.isInScope(rel, scopes: scopes), SyncScopes.materializesLocally(rel) else { return false }
+            let url = LocalDataLayout.fileURL(in: localDataDir, relativePath: rel)
+            return (try? LocalDataLayout.readRegularFileData(at: url)) != data
         }
-
-        for rel in existing {
-            guard SyncScopes.materializesLocally(rel) else { continue }
-            if merged[rel] == nil {
-                let abs = LocalDataLayout.fileURL(in: localDataDir, relativePath: rel)
-                if fm.fileExists(atPath: abs.path) {
-                    try fm.removeItem(at: abs)
-                }
-            }
+        guard try BundleCodec.computeRevision(localDataDir: localDataDir) == snapshot else {
+            throw SyncEngineError.changedDuringSync
         }
-    }
-
-    private func isNotFound(_ error: Error) -> Bool {
-        if let awsError = error as? AWSResponseError {
-            if awsError.errorCode.lowercased().contains("nosuchkey") { return true }
-            if awsError.context?.responseCode == .notFound { return true }
+        for (rel, data) in writes {
+            let url = LocalDataLayout.fileURL(in: localDataDir, relativePath: rel)
+            try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try data.write(to: url, options: .atomic)
         }
-        if let rawError = error as? AWSRawError, rawError.context.responseCode == .notFound {
-            return true
+        for rel in existing where files[rel] == nil {
+            try? fm.removeItem(at: LocalDataLayout.fileURL(in: localDataDir, relativePath: rel))
         }
-        let message = error.localizedDescription.lowercased()
-        return message.contains("404") || message.contains("not found") || message.contains("nosuchkey")
     }
 
     /// Anything in `local-data` that the phone only relays is dropped once the passthrough

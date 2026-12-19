@@ -88,8 +88,8 @@ final class AppModel: ObservableObject {
             if activeDictation == nil { runDeferredSyncIfIdle() }
         }
     }
-    /// Sync competes with the microphone, transcription, and a streaming reply for CPU and
-    /// memory, and a merge landing mid-stream reloads the thread under it, so it waits.
+    /// Edits made during a capture or a streaming reply wait to sync until it is over: a merge
+    /// landing mid-stream reloads the thread under it. Arriving on the capture home does not wait.
     private var syncDeferredByForegroundWork = false
 
     let localDataDir: URL
@@ -133,10 +133,15 @@ final class AppModel: ObservableObject {
     }
 
     private static let autoSyncDelayNs: UInt64 = 2_500_000_000
+    /// iOS gives little time after leaving, so a reply or transcript that lands then goes right out.
+    private static let backgroundSyncDelayNs: UInt64 = 200_000_000
+    /// Second look after arriving, in case the Mac was still sending.
+    private static let arrivalRecheckDelayNs: UInt64 = 4_000_000_000
     private static let draftPersistDelayNs: UInt64 = 300_000_000
     /// Skip Control Center flickers; still require a real background.
 
     private var scheduledSyncTask: Task<Void, Never>?
+    private var arrivalRecheckTask: Task<Void, Never>?
     private var threadDraftPersistTask: Task<Void, Never>?
     private var newPromptDraftPersistTask: Task<Void, Never>?
     private var syncBackgroundTask: UIBackgroundTaskIdentifier = .invalid
@@ -157,9 +162,10 @@ final class AppModel: ObservableObject {
         guard R2SettingsStore.isConfigured else { return }
         scheduledSyncTask?.cancel()
         hasScheduledSync = true
+        let delay = didEnterBackground ? Self.backgroundSyncDelayNs : Self.autoSyncDelayNs
         scheduledSyncTask = Task { [weak self] in
             do {
-                try await Task.sleep(nanoseconds: Self.autoSyncDelayNs)
+                try await Task.sleep(nanoseconds: delay)
             } catch {
                 await self?.clearScheduledSync()
                 return
@@ -374,9 +380,7 @@ final class AppModel: ObservableObject {
             await self?.store.refreshPendingSyncState()
         }
 
-        if R2SettingsStore.isConfigured {
-            await performSync()
-        }
+        await syncOnArrival()
     }
 
     func refreshSetupFlags() {
@@ -400,14 +404,31 @@ final class AppModel: ObservableObject {
     func markEnteredBackground() {
         didEnterBackground = true
         flushChatInputDrafts()
+        arrivalRecheckTask?.cancel()
         beginSyncBackgroundTaskIfNeeded()
+        // Send now, so the Mac has it by the time you get there.
+        if store.hasLocalEdits || hasScheduledSync {
+            Task { await performSync() }
+        }
     }
 
     /// Sync after a real background, not Control Center `.inactive` flickers.
     func syncOnForeground() async {
-        guard R2SettingsStore.isConfigured, didEnterBackground else { return }
+        guard didEnterBackground else { return }
         didEnterBackground = false
-        await performSync()
+        await syncOnArrival()
+    }
+
+    private func syncOnArrival() async {
+        guard R2SettingsStore.isConfigured else { return }
+        arrivalRecheckTask?.cancel()
+        await performSync(arriving: true)
+        guard !didEnterBackground else { return }
+        arrivalRecheckTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: Self.arrivalRecheckDelayNs)
+            guard !Task.isCancelled else { return }
+            await self?.performSync(arriving: true)
+        }
     }
 
     func markInitialLoadCompleteForPreviews() {
@@ -418,12 +439,14 @@ final class AppModel: ObservableObject {
 
     /// Serializes overlapping triggers (pull-to-refresh, foreground, debounced edits)
     /// so two syncs never merge into the same local files at once.
-    func performSync(forcePull: Bool = false) async {
+    /// `arriving` syncs run under a new capture, which writes nothing until it finishes.
+    func performSync(forcePull: Bool = false, arriving: Bool = false) async {
         guard R2SettingsStore.isConfigured else {
             syncNotConfigured = true
             return
         }
-        if isBusyWithForegroundWork {
+        let capturingOnArrival = arriving && activeDictation == .createSession && !chatService.isStreaming
+        if isBusyWithForegroundWork, !capturingOnArrival {
             syncDeferredByForegroundWork = true
             return
         }

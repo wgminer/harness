@@ -28,6 +28,7 @@ import { NewPromptCornerMeta, NewPromptHeaderQuote, NewPromptWordsDictated } fro
 import { useInputRim } from "./inputRim/InputRimJig";
 import { useConversationTitleModal } from "./useConversationTitleModal";
 import { useDictationText } from "./useDictationText";
+import { historyMessages, useSyncedMessages } from "./useSyncedMessages";
 import { ComposerView } from "../composer/ComposerView";
 
 interface ChatViewProps {
@@ -220,6 +221,8 @@ export function ChatView({
     );
   }, []);
 
+  useSyncedMessages(effectiveConversationId, () => sendingRef.current || isStreamingRef.current, setMessages);
+
   const beginNewTurn = useCallback(() => {
     const priorAbort = streamAbortRef.current;
     const supersedingInFlight = sendingRef.current || isStreamingRef.current;
@@ -394,15 +397,7 @@ export function ChatView({
       ]);
       if (cancelled) return;
 
-      const history: Message[] = list.map((m, i) => ({
-        id: `history-${(m as Message).timestamp ?? Date.now()}-${i}`,
-        role: m.role,
-        content: m.content,
-        toolCalls: (m as Message).toolCalls,
-        timestamp: (m as Message).timestamp,
-        model: (m as Message).model,
-        reasoning: (m as Message).reasoning,
-      }));
+      const history = historyMessages(list);
 
       const pendingForThis =
         activeTurn &&

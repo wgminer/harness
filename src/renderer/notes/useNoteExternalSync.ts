@@ -13,7 +13,7 @@ interface UseNoteExternalSyncOptions {
 
 /**
  * Keeps an open note editor in step with writes from chat tools, note streams,
- * and other windows. Clean editors reload silently; dirty editors get a
+ * other windows, and synced devices. Clean editors reload silently; dirty editors get a
  * conflict to resolve instead of clobbering (or being clobbered by) the other
  * write.
  */
@@ -76,6 +76,14 @@ export function useNoteExternalSync({
       void reconcile();
     });
   }, [noteId, reconcile, baseUpdatedAt]);
+
+  useEffect(() => {
+    if (!noteId) return;
+    return window.harness.sync.onChanged(() => {
+      if (savingRef.current) missedChangeRef.current = true;
+      else void reconcile();
+    });
+  }, [noteId, reconcile]);
 
   /** Record the version the editor just loaded. */
   const markLoaded = setBase;

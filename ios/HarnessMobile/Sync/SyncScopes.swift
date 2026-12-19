@@ -2,10 +2,8 @@ import Foundation
 
 enum SyncScopes {
     static let bundleFormatVersion = 1
-    static let manifestVersion = 1
-    /// Legacy fixed key; new writes also use `bundle-<hash>.json.gz`.
+    /// Format 1 fixed key. Read only.
     static let legacyBundleFileName = "bundle.json.gz"
-    static let bundleFileName = legacyBundleFileName
     static let manifestFileName = "manifest.json"
 
     struct Scope: Sendable {
@@ -28,9 +26,6 @@ enum SyncScopes {
     static let userContentScopes: [Scope] = [
         Scope(relPath: "app-state", kind: .directory),
     ]
-
-    /// Chat MVP push scope: app-state + settings (desktop-compatible bundle).
-    static let mobilePushScopes: [Scope] = defaultScopes
 
     /// Desktop files that ride in the bundle but are never kept in `local-data` on the phone:
     /// note bodies, the image library, and chat attachments this phone did not create.

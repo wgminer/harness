@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { createHandoffSync } from "./handoffSync";
 
 async function runBackgroundSync() {
   const status = await window.harness.sync.getStatus();
@@ -6,15 +7,22 @@ async function runBackgroundSync() {
   await window.harness.sync.runNow();
 }
 
-/** Sync on launch and window focus; call `onChanged` whenever a sync lands new data. */
+const ACTIVITY_EVENTS = ["pointermove", "pointerdown", "keydown", "wheel"] as const;
+
+/** Sync when you arrive at or leave the app; call `onChanged` whenever a sync lands new data. */
 export function useBackgroundSync(onChanged: () => void) {
   useEffect(() => {
-    void runBackgroundSync();
-    const onFocus = () => {
-      void runBackgroundSync();
+    const sync = createHandoffSync(() => void runBackgroundSync());
+    sync.arrive();
+    window.addEventListener("focus", sync.arrive);
+    window.addEventListener("blur", sync.leave);
+    for (const name of ACTIVITY_EVENTS) window.addEventListener(name, sync.activity, { passive: true });
+    return () => {
+      sync.dispose();
+      window.removeEventListener("focus", sync.arrive);
+      window.removeEventListener("blur", sync.leave);
+      for (const name of ACTIVITY_EVENTS) window.removeEventListener(name, sync.activity);
     };
-    window.addEventListener("focus", onFocus);
-    return () => window.removeEventListener("focus", onFocus);
   }, []);
 
   useEffect(() => window.harness.sync.onChanged(onChanged), [onChanged]);

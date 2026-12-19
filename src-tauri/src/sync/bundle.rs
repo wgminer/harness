@@ -3,11 +3,9 @@ use std::path::Path;
 
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine};
 use flate2::read::GzDecoder;
-use flate2::write::GzEncoder;
-use flate2::Compression;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use std::io::{Read, Write};
+use std::io::Read;
 
 use crate::paths::{sync_app_state_extra_dirs, sync_rel_to_disk};
 use crate::settings::strip_settings_secrets;
@@ -186,50 +184,13 @@ pub fn compute_content_revision_from_bundle(doc: &BundleDocument) -> String {
     format!("{:x}", hasher.finalize())
 }
 
-fn redact_settings_json_bytes(bytes: &[u8]) -> Vec<u8> {
+/// Settings as they leave this device.
+pub fn redact_settings_json_bytes(bytes: &[u8]) -> Vec<u8> {
     let Ok(mut parsed) = serde_json::from_slice::<serde_json::Value>(bytes) else {
         return bytes.to_vec();
     };
     strip_settings_secrets(&mut parsed);
     serde_json::to_vec_pretty(&parsed).unwrap_or_else(|_| bytes.to_vec())
-}
-
-pub struct BuiltBundle {
-    pub bytes: Vec<u8>,
-    pub bundle_hash: String,
-    pub entries: Vec<BundleEntry>,
-}
-
-pub async fn build_bundle(local_data_dir: &Path, scopes: &[SyncScope]) -> std::io::Result<BuiltBundle> {
-    let files = list_scoped_files(local_data_dir, scopes).await?;
-    let mut entries = Vec::new();
-    for rel in files {
-        let abs = sync_rel_to_disk(local_data_dir, &rel);
-        let mut data = tokio::fs::read(&abs).await?;
-        if rel == "settings/settings.json" {
-            data = redact_settings_json_bytes(&data);
-        }
-        entries.push(BundleEntry {
-            path: rel,
-            contents: BASE64.encode(&data),
-            size: data.len(),
-        });
-    }
-    let doc = BundleDocument {
-        version: BUNDLE_FORMAT_VERSION,
-        entries,
-    };
-    let json = serde_json::to_vec(&doc)?;
-    let mut encoder = GzEncoder::new(Vec::new(), Compression::best());
-    encoder.write_all(&json)?;
-    let bytes = encoder.finish()?;
-    let bundle_hash = hash_bundle_bytes(&bytes);
-    let entries = doc.entries;
-    Ok(BuiltBundle {
-        bytes,
-        bundle_hash,
-        entries,
-    })
 }
 
 pub fn parse_bundle(bytes: &[u8]) -> Result<BundleDocument, String> {
@@ -254,75 +215,6 @@ pub fn hash_bundle_bytes(bytes: &[u8]) -> String {
     format!("{:x}", hasher.finalize())
 }
 
-pub async fn backup_scoped_files(
-    local_data_dir: &Path,
-    backup_dir: &Path,
-    scopes: &[SyncScope],
-) -> std::io::Result<usize> {
-    tokio::fs::create_dir_all(backup_dir).await?;
-    let files = list_scoped_files(local_data_dir, scopes).await?;
-    let mut count = 0usize;
-    for rel in files {
-        let src = sync_rel_to_disk(local_data_dir, &rel);
-        let dst = backup_dir.join(&rel);
-        if let Some(parent) = dst.parent() {
-            tokio::fs::create_dir_all(parent).await?;
-        }
-        tokio::fs::copy(&src, &dst).await?;
-        count += 1;
-    }
-    Ok(count)
-}
-
-pub async fn extract_bundle(
-    local_data_dir: &Path,
-    doc: &BundleDocument,
-    scopes: &[SyncScope],
-) -> std::io::Result<usize> {
-    for scope in scopes {
-        let abs = local_data_dir.join(scope.rel_path);
-        if !abs.exists() {
-            continue;
-        }
-        match scope.kind {
-            SyncScopeKind::File => {
-                let _ = tokio::fs::remove_file(&abs).await;
-            }
-            SyncScopeKind::Dir => {
-                let _ = tokio::fs::remove_dir_all(&abs).await;
-            }
-        }
-    }
-    for scope in scopes {
-        for (dir, _) in scope_extra_dirs(local_data_dir, scope) {
-            let _ = tokio::fs::remove_dir_all(&dir).await;
-        }
-    }
-
-    let mut count = 0usize;
-    for entry in &doc.entries {
-        if !is_in_scope(&entry.path, scopes) {
-            continue;
-        }
-        let abs = sync_rel_to_disk(local_data_dir, &entry.path);
-        if let Some(parent) = abs.parent() {
-            tokio::fs::create_dir_all(parent).await?;
-        }
-        let data = BASE64
-            .decode(&entry.contents)
-            .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
-        if data.len() != entry.size {
-            return Err(std::io::Error::new(
-                std::io::ErrorKind::InvalidData,
-                format!("Bundle entry size mismatch for {}", entry.path),
-            ));
-        }
-        tokio::fs::write(&abs, &data).await?;
-        count += 1;
-    }
-    Ok(count)
-}
-
 fn is_in_scope(rel_path: &str, scopes: &[SyncScope]) -> bool {
     for scope in scopes {
         match scope.kind {
@@ -342,33 +234,67 @@ fn is_in_scope(rel_path: &str, scopes: &[SyncScope]) -> bool {
     false
 }
 
-pub async fn apply_merged_files(
-    local_data_dir: &Path,
-    merged_files: &HashMap<String, Vec<u8>>,
+/// What has to change on disk for the scoped files to equal `files`.
+pub struct LocalChanges {
+    pub write: Vec<String>,
+    pub remove: Vec<String>,
+}
+
+pub fn plan_local_changes(
+    local_files: &HashMap<String, Vec<u8>>,
+    files: &HashMap<String, Vec<u8>>,
     scopes: &[SyncScope],
-) -> std::io::Result<(usize, usize)> {
-    let existing = list_scoped_files(local_data_dir, scopes).await?;
-    let mut files_written = 0usize;
-    for (rel, data) in merged_files {
-        if !is_in_scope(rel, scopes) {
+) -> LocalChanges {
+    let mut write: Vec<String> = files
+        .iter()
+        .filter(|(rel, data)| is_in_scope(rel, scopes) && local_files.get(*rel) != Some(data))
+        .map(|(rel, _)| rel.clone())
+        .collect();
+    let mut remove: Vec<String> = local_files
+        .keys()
+        .filter(|rel| !files.contains_key(*rel))
+        .cloned()
+        .collect();
+    write.sort();
+    remove.sort();
+    LocalChanges { write, remove }
+}
+
+/// Copy the files `changes` is about to replace or delete into `backup_dir`.
+pub async fn backup_replaced_files(
+    local_files: &HashMap<String, Vec<u8>>,
+    changes: &LocalChanges,
+    backup_dir: &Path,
+) -> std::io::Result<()> {
+    for rel in changes.write.iter().chain(&changes.remove) {
+        let Some(data) = local_files.get(rel) else {
             continue;
+        };
+        let dst = backup_dir.join(rel);
+        if let Some(parent) = dst.parent() {
+            tokio::fs::create_dir_all(parent).await?;
         }
+        tokio::fs::write(&dst, data).await?;
+    }
+    Ok(())
+}
+
+pub async fn apply_local_changes(
+    local_data_dir: &Path,
+    files: &HashMap<String, Vec<u8>>,
+    changes: &LocalChanges,
+) -> std::io::Result<()> {
+    for rel in &changes.write {
         let abs = sync_rel_to_disk(local_data_dir, rel);
         if let Some(parent) = abs.parent() {
             tokio::fs::create_dir_all(parent).await?;
         }
-        tokio::fs::write(&abs, data).await?;
-        files_written += 1;
+        tokio::fs::write(&abs, &files[rel]).await?;
     }
-    let mut files_removed = 0usize;
-    for rel in existing {
-        if merged_files.contains_key(&rel) {
-            continue;
-        }
-        let _ = tokio::fs::remove_file(sync_rel_to_disk(local_data_dir, &rel)).await;
-        files_removed += 1;
+    for rel in &changes.remove {
+        let _ = tokio::fs::remove_file(sync_rel_to_disk(local_data_dir, rel)).await;
     }
-    Ok((files_written, files_removed))
+    Ok(())
 }
 
 pub async fn atomic_write_file(path: &Path, data: &[u8]) -> std::io::Result<()> {
@@ -445,32 +371,6 @@ mod tests {
         assert_ne!(before, after);
     }
 
-    #[tokio::test]
-    async fn bundle_round_trip() {
-        let (_src_dir, src) = make_local_data(HashMap::from([
-            ("app-state/conversations.json", r#"{"keep":"me"}"#),
-            ("settings/settings.json", r#"{"version":1}"#),
-        ]))
-        .await;
-        let built = build_bundle(&src, DEFAULT_SYNC_SCOPES).await.unwrap();
-        assert_eq!(hash_bundle_bytes(&built.bytes), built.bundle_hash);
-
-        let (_dst_dir, dst) = make_local_data(HashMap::from([(
-            "app-state/conversations.json",
-            r#"{"original":true}"#,
-        )]))
-        .await;
-        let doc = parse_bundle(&built.bytes).unwrap();
-        let written = extract_bundle(&dst, &doc, DEFAULT_SYNC_SCOPES)
-            .await
-            .unwrap();
-        assert_eq!(written, 2);
-        let conv = tokio::fs::read_to_string(dst.join("app-state/conversations.json"))
-            .await
-            .unwrap();
-        assert_eq!(conv, r#"{"keep":"me"}"#);
-    }
-
     /// `<root>/.harness` with conversations and notes at the profile root.
     async fn make_v2_profile(seed: HashMap<&str, &str>) -> (TempDir, PathBuf) {
         let temp = TempDir::new().unwrap();
@@ -520,40 +420,5 @@ mod tests {
             compute_revision(&flat, DEFAULT_SYNC_SCOPES).await.unwrap(),
             compute_revision(&v2, DEFAULT_SYNC_SCOPES).await.unwrap()
         );
-    }
-
-    #[tokio::test]
-    async fn v1_bundle_extracts_into_v2_layout() {
-        let (_src_dir, src) = make_local_data(HashMap::from([
-            ("app-state/conversations.json", r#"{"keep":"me"}"#),
-            ("app-state/messages_conv_2_cd.json", r#"[{"role":"user"}]"#),
-            ("app-state/notes/n2.md", "# Two"),
-        ]))
-        .await;
-        let built = build_bundle(&src, DEFAULT_SYNC_SCOPES).await.unwrap();
-        let (dst_dir, dst) = make_v2_profile(HashMap::from([
-            ("Conversations/conv_old.json", "[]"),
-            ("Notes/old.md", "# Old"),
-        ]))
-        .await;
-        let doc = parse_bundle(&built.bytes).unwrap();
-        extract_bundle(&dst, &doc, DEFAULT_SYNC_SCOPES)
-            .await
-            .unwrap();
-
-        let root = dst_dir.path();
-        assert_eq!(
-            tokio::fs::read_to_string(root.join("Conversations/conv_2_cd.json"))
-                .await
-                .unwrap(),
-            r#"[{"role":"user"}]"#
-        );
-        assert_eq!(
-            tokio::fs::read_to_string(root.join("Notes/n2.md")).await.unwrap(),
-            "# Two"
-        );
-        assert!(!root.join("Conversations/conv_old.json").exists());
-        assert!(!root.join("Notes/old.md").exists());
-        assert!(!dst.join("app-state/messages_conv_2_cd.json").exists());
     }
 }

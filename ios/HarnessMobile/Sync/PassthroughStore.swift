@@ -31,10 +31,9 @@ enum LocalAttachmentIndex {
 }
 
 /// On-disk copy of the remote bundle's files that the phone does not materialize
-/// (`SyncScopes.materializesLocally == false`). The bundle is one object, so a push has to
-/// re-send them; holding them here means a sync only downloads the bundle when the remote
-/// changed, and nothing reads them into memory except one file at a time while pushing.
-struct PassthroughStore {
+/// (`SyncScopes.materializesLocally == false`). Revisions cover every synced file, so the phone
+/// needs their contents to tell whether it matches the remote.
+struct PassthroughStore: Sendable {
     private struct State: Codable {
         var bundleHash: String
         var paths: [String]
@@ -50,8 +49,8 @@ struct PassthroughStore {
     var filesDir: URL { root.appendingPathComponent("files", isDirectory: true) }
     private var stateURL: URL { root.appendingPathComponent("state.json") }
 
-    /// Hash of the remote bundle these files came from; nil when the store is missing,
-    /// incomplete, or mid-update, which forces the next sync to download the bundle.
+    /// The manifest's `bundleHash` these files came from; nil when the store is missing,
+    /// incomplete, or mid-update, which makes the next sync fetch what is missing.
     func bundleHash() -> String? {
         guard let data = try? Data(contentsOf: stateURL),
               let state = try? JSONDecoder().decode(State.self, from: data)
@@ -70,19 +69,7 @@ struct PassthroughStore {
         )
     }
 
-    /// Make the store hold exactly the non-materialized files in `doc`.
-    func replace(with doc: BundleDocument, bundleHash: String?) throws {
-        var entries: [String: BundleEntry] = [:]
-        for entry in doc.entries { entries[entry.path] = entry }
-        try replace(paths: Array(entries.keys), bundleHash: bundleHash) { path in
-            guard let entry = entries[path],
-                  let data = Data(base64Encoded: entry.contents),
-                  data.count == entry.size
-            else { throw BundleCodecError.malformed }
-            return data
-        }
-    }
-
+    /// Make the store hold exactly the non-materialized files in `files`.
     func replace(with files: [String: Data], bundleHash: String?) throws {
         try replace(paths: Array(files.keys), bundleHash: bundleHash) { files[$0] ?? Data() }
     }
