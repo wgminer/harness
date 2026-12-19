@@ -86,7 +86,7 @@ async fn rewrite(provider: &Provider, system: &str, user: &str, size: &str) -> R
             max_tokens: None,
             reasoning_effort: "low",
             json: false,
-            timeout: crate::recording::cleanup_timeout(size) * 2,
+            timeout: crate::recording::rewrite_timeout(size),
         },
     )
     .await

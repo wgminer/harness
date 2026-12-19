@@ -105,11 +105,34 @@ fn error_body(err: &genai::Error) -> Option<&str> {
     }
 }
 
+/// A readable message for a call that never got a response; reqwest's own text
+/// is "error sending request" whether it timed out or couldn't connect.
+fn no_response_message(err: &genai::Error) -> Option<String> {
+    let genai::Error::WebModelCall {
+        model_iden,
+        webc_error: genai::webc::Error::Reqwest(cause),
+    } = unwrap_stream_error(err)
+    else {
+        return None;
+    };
+    let model = &model_iden.model_name;
+    if cause.is_connect() {
+        Some(format!("Couldn't connect to {model}. Check your connection and try again."))
+    } else if cause.is_timeout() {
+        Some(format!("{model} took too long to reply. Try again."))
+    } else {
+        None
+    }
+}
+
 /// Errors read the same as before genai: the raw OpenAI error body, or the
 /// message from a failed or errored stream.
 fn map_genai_error(err: genai::Error) -> OpenAIError {
     if let Some(body) = error_body(&err) {
         return OpenAIError::Api(body.to_string());
+    }
+    if let Some(message) = no_response_message(&err) {
+        return OpenAIError::Api(message);
     }
     match err {
         // genai reports `response.failed` this way, with the API's message.

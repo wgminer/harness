@@ -113,6 +113,14 @@ pub(crate) fn cleanup_timeout(transcript: &str) -> std::time::Duration {
     )
 }
 
+const REWRITE_THINKING_SECS: u64 = 60;
+
+/// Request timeout for a rewrite the user asked for (Clarify, Shorten, Structure).
+/// These can run on a reasoning model, which thinks before it writes anything.
+pub(crate) fn rewrite_timeout(text: &str) -> std::time::Duration {
+    cleanup_timeout(text) + std::time::Duration::from_secs(REWRITE_THINKING_SECS)
+}
+
 fn looks_like_chatbot_reply(original: &str, cleaned: &str) -> bool {
     let lower = cleaned.to_lowercase();
     if CHATBOT_REPLY_OPENERS
@@ -271,6 +279,11 @@ mod cleanup_framing_tests {
         assert!(!looks_like_chatbot_reply(original, short_clean));
         let long_reply = "a".repeat(200);
         assert!(looks_like_chatbot_reply(original, &long_reply));
+    }
+
+    #[test]
+    fn rewrite_timeout_leaves_room_for_thinking() {
+        assert_eq!(rewrite_timeout("Email Sarah.").as_secs(), 68);
     }
 
     #[test]

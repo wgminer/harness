@@ -243,6 +243,25 @@ mod tests {
         }
     }
 
+    #[tokio::test]
+    async fn calls_without_a_response_say_why() {
+        // Accepts connections but never answers.
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base_url = format!("http://{}/v1/", listener.local_addr().unwrap());
+        let provider = Provider::for_test(ProviderKind::Google, &base_url, "");
+        let request = || Completion {
+            timeout: Duration::from_millis(200),
+            ..json_request(ModelTier::Chat, "low")
+        };
+
+        let err = complete(&provider, request()).await.unwrap_err().to_string();
+        assert_eq!(err, "gemini-pro-latest took too long to reply. Try again.");
+
+        drop(listener);
+        let err = complete(&provider, request()).await.unwrap_err().to_string();
+        assert_eq!(err, "Couldn't connect to gemini-pro-latest. Check your connection and try again.");
+    }
+
     #[test]
     fn title_reply_ignores_unchanged_and_empty() {
         assert_eq!(title_from_reply("UNCHANGED".into()), None);

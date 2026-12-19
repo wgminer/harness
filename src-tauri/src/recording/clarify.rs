@@ -9,7 +9,7 @@ use crate::dictation_timing::StepTimer;
 use crate::llm::{Completion, ModelTier, Provider};
 use crate::recording::transcript_cleanup::{clarify_prompt, preferred_spellings_block, resolve_glossary};
 use crate::recording::{
-    cleanup_timeout, resolve_cleanup_output, CLEANUP_SYSTEM_BASE, TRANSCRIPT_END_MARKER,
+    resolve_cleanup_output, rewrite_timeout, CLEANUP_SYSTEM_BASE, TRANSCRIPT_END_MARKER,
     TRANSCRIPT_START_MARKER,
 };
 
@@ -71,7 +71,7 @@ pub async fn clarify_text(settings: &Value, text: &str) -> Result<String, String
             max_tokens: None,
             reasoning_effort: crate::openai::CHAT_REASONING_EFFORT,
             json: false,
-            timeout: cleanup_timeout(text),
+            timeout: rewrite_timeout(text),
         },
     )
     .await
