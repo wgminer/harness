@@ -225,7 +225,18 @@ export function StatusTab({ globalFnHotkey, isMac, onOpenTab }: StatusTabProps) 
         </SettingsPane>
       ) : null}
 
-      <SettingsPane title="Overview" bare>
+      <SettingsPane title="Usage" bare>
+        <dl className="settings-stats">
+          {stats.map((stat) => (
+            <div key={stat.label} className="settings-stat">
+              <dt className="settings-stat__label">{stat.label}</dt>
+              <dd className="settings-stat__value">{stat.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </SettingsPane>
+
+      <SettingsPane title="Status" bare>
         <div className="settings-tiles">
           {tiles.map((tile) => (
             <button
@@ -239,17 +250,6 @@ export function StatusTab({ globalFnHotkey, isMac, onOpenTab }: StatusTabProps) 
             </button>
           ))}
         </div>
-      </SettingsPane>
-
-      <SettingsPane title="Usage" bare>
-        <dl className="settings-stats">
-          {stats.map((stat) => (
-            <div key={stat.label} className="settings-stat">
-              <dt className="settings-stat__label">{stat.label}</dt>
-              <dd className="settings-stat__value">{stat.value}</dd>
-            </div>
-          ))}
-        </dl>
       </SettingsPane>
     </SettingsTabPanel>
   );
