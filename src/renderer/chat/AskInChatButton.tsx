@@ -28,7 +28,7 @@ export function AskInChatButton({ onClick, disabled }: AskInChatButtonProps) {
     <button
       ref={ref}
       type="button"
-      className="btn btn-compact btn-icon ask-in-chat"
+      className="btn btn-ghost btn-compact btn-icon ask-in-chat"
       disabled={disabled}
       data-testid="ask-in-chat"
       title="Ask in chat"

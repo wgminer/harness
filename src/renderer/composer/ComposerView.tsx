@@ -191,7 +191,7 @@ export function ComposerView({ initialText, onTextChange, actions }: ComposerVie
           <>
             <button
               type="button"
-              className="btn btn-compact"
+              className="btn btn-ghost btn-compact"
               onClick={() => startRewrite("clarify")}
               disabled={!c.text.trim()}
             >
@@ -199,7 +199,7 @@ export function ComposerView({ initialText, onTextChange, actions }: ComposerVie
             </button>
             <button
               type="button"
-              className="btn btn-compact"
+              className="btn btn-ghost btn-compact"
               onClick={() => startRewrite("tighten")}
               disabled={!c.text.trim()}
             >
@@ -207,7 +207,7 @@ export function ComposerView({ initialText, onTextChange, actions }: ComposerVie
             </button>
             <button
               type="button"
-              className="btn btn-compact"
+              className="btn btn-ghost btn-compact"
               onClick={() => startRewrite("structure")}
               disabled={!c.text.trim()}
             >
@@ -216,7 +216,7 @@ export function ComposerView({ initialText, onTextChange, actions }: ComposerVie
             <span className="composer-actions__divider" aria-hidden="true" />
             <button
               type="button"
-              className="btn btn-compact btn-icon"
+              className="btn btn-ghost btn-compact btn-icon"
               data-testid="composer-copy"
               title={copied ? "Copied" : "Copy"}
               aria-label={copied ? "Copied" : "Copy"}
