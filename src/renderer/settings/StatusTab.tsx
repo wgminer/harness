@@ -7,6 +7,7 @@ import { SettingsTabPanel } from "./SettingsTabPanel";
 import type { SettingsTabId } from "./settingsNavConfig";
 import { CONNECTIONS_SECTION, VOICE_SECTION } from "./settingsSections";
 import { SETTINGS_SYNC_SECTION_ID } from "./SyncPane";
+import { UsageChart } from "./UsageChart";
 import type { OpenSettingsTab } from "./useSettingsNavigation";
 import { useSystemStatus, type SystemStatus } from "./useSystemStatus";
 
@@ -196,8 +197,7 @@ export function StatusTab({ globalFnHotkey, isMac, onOpenTab }: StatusTabProps) 
   const tiles = statusTiles(status, context);
   const usage = status.usage;
   const stats: Array<{ label: string; value: string }> = [
-    { label: "Conversations", value: count(usage.conversations) },
-    { label: "Started this week", value: count(usage.conversationsThisWeek) },
+    { label: "All conversations", value: count(usage.conversations) },
     { label: "Words dictated", value: count(usage.wordsDictated) },
     { label: "Audio recorded", value: usage.audioMs == null ? LOADING : formatAudioDuration(usage.audioMs) },
     { label: "Recordings", value: count(usage.recordings) },
@@ -225,7 +225,8 @@ export function StatusTab({ globalFnHotkey, isMac, onOpenTab }: StatusTabProps) 
         </SettingsPane>
       ) : null}
 
-      <SettingsPane title="Usage" bare>
+      <SettingsPane title="Usage">
+        <UsageChart days={usage.conversationsByDay} />
         <dl className="settings-stats">
           {stats.map((stat) => (
             <div key={stat.label} className="settings-stat">

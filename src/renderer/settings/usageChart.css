@@ -1,0 +1,115 @@
+/* Status tab: 30-day bar chart of conversations started per day. */
+.usage-chart {
+  padding: var(--space-4);
+}
+
+.usage-chart__head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.usage-chart__total {
+  font: var(--settings-type-metric);
+  letter-spacing: -0.02em;
+  color: var(--fg);
+}
+
+.usage-chart__caption {
+  font: var(--settings-type-small);
+  color: var(--fg-muted);
+}
+
+.usage-chart__plot {
+  display: flex;
+  height: 120px;
+  /* Room above the tallest bar for its label. */
+  margin: var(--space-6) 0 0;
+  padding: 0;
+  border-bottom: 1px solid var(--border-input);
+  list-style: none;
+}
+
+/* The whole column is the hover target, not just the bar. */
+.usage-chart__day {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  min-width: 0;
+  padding: 0 1.5px;
+}
+
+.usage-chart__bar {
+  position: relative;
+  flex: 1;
+  min-height: 2px;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  background: var(--accent);
+  transition: opacity var(--motion-duration-fast);
+}
+
+.usage-chart__plot:hover .usage-chart__day:not(:hover) .usage-chart__bar {
+  opacity: 0.45;
+}
+
+.usage-chart__peak {
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 50%;
+  transform: translateX(-50%);
+  font: var(--settings-type-small);
+  color: var(--fg-muted);
+}
+
+.usage-chart__plot:hover .usage-chart__peak {
+  visibility: hidden;
+}
+
+/* Hidden with opacity so screen readers still get every day's count. */
+.usage-chart__tip {
+  position: absolute;
+  bottom: calc(100% + var(--space-1));
+  left: 50%;
+  z-index: 1;
+  transform: translateX(-50%);
+  padding: 2px var(--space-2);
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  font: var(--settings-type-small);
+  color: var(--fg-muted);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.usage-chart__tip strong {
+  margin-right: 2px;
+  font: var(--settings-type-small-strong);
+  color: var(--fg);
+}
+
+.usage-chart__day:hover .usage-chart__tip {
+  opacity: 1;
+}
+
+/* The panel clips, so the end days' tips grow inward. */
+.usage-chart__day:nth-child(-n + 2) .usage-chart__tip {
+  left: 0;
+  transform: none;
+}
+
+.usage-chart__day:nth-last-child(-n + 2) .usage-chart__tip {
+  right: 0;
+  left: auto;
+  transform: none;
+}
+
+.usage-chart__axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--space-1);
+  font: var(--settings-type-small);
+  color: var(--fg-muted);
+}

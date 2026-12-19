@@ -3,14 +3,13 @@ import type { ChatProviderId } from "../../shared/chatProviders";
 import type { SyncStatus } from "../../shared/sync";
 import type { SpeechModelStatus } from "../../shared/speechModel";
 import { useAccessibilityTrust } from "./useAccessibilityTrust";
-
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+import { countByDay, type UsageDay } from "./usageDays";
 
 type MicPermission = "granted" | "denied" | "undetermined" | "unsupported";
 
 export interface UsageStats {
   conversations: number | null;
-  conversationsThisWeek: number | null;
+  conversationsByDay: UsageDay[] | null;
   wordsDictated: number | null;
   recordings: number | null;
   audioMs: number | null;
@@ -29,7 +28,7 @@ export interface SystemStatus {
 
 const EMPTY_USAGE: UsageStats = {
   conversations: null,
-  conversationsThisWeek: null,
+  conversationsByDay: null,
   wordsDictated: null,
   recordings: null,
   audioMs: null,
@@ -92,8 +91,7 @@ export function useSystemStatus({ isMac }: { isMac: boolean }) {
       patchUsage({ conversations: data.conversationsCount });
     });
     settle(api.memory.listConversations(), (list) => {
-      const since = Date.now() - WEEK_MS;
-      patchUsage({ conversationsThisWeek: list.filter((c) => c.createdAt >= since).length });
+      patchUsage({ conversationsByDay: countByDay(list.map((c) => c.createdAt)) });
     });
     settle(api.recording.wordsDictated(), (wordsDictated) => patchUsage({ wordsDictated }));
     settle(api.recording.archiveStats(), (s) => patchUsage({ recordings: s.fileCount, audioMs: s.durationMs }));
