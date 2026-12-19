@@ -1,5 +1,5 @@
 //! Streaming chat turn with tool rounds via genai: the OpenAI Responses API,
-//! Claude's Messages API, or a local model's Chat Completions.
+//! Claude's Messages API, Gemini's API, or a local model's Chat Completions.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
@@ -552,6 +552,36 @@ mod tests {
         let provider = Provider::for_test(ProviderKind::Claude, &base_url, "");
         let out = run_with(provider, json!([]), &CancellationToken::new()).await;
         assert_eq!(out.result.unwrap(), CLAUDE_REFUSAL_TEXT);
+    }
+
+    #[tokio::test]
+    async fn gemini_tool_round_runs_the_tool_and_replays_its_signature() {
+        let chunk = |parts: Value| {
+            json!({ "candidates": [{ "content": { "role": "model", "parts": parts }, "finishReason": "STOP" }] })
+        };
+        let first = Reply::sse_data(&[chunk(json!([{
+            "functionCall": { "name": "get_datetime", "args": { "timezone": "UTC" } },
+            "thoughtSignature": "sig_1"
+        }]))]);
+        let second = Reply::sse_data(&[chunk(json!([{ "text": "Noon." }]))]);
+        let (base_url, bodies) = serve(vec![first, second]).await;
+        let provider = Provider::for_test(ProviderKind::Google, &base_url, "");
+        let out = run_with(provider, crate::openai::tool_definitions(), &CancellationToken::new()).await;
+
+        assert_eq!(out.result.unwrap(), "Noon.");
+        assert_eq!(out.tool_calls, vec![("get_datetime".to_string(), json!({ "timezone": "UTC" }))]);
+
+        let bodies = bodies.lock().unwrap().clone();
+        let tools = bodies[0]["tools"][0]["functionDeclarations"].as_array().unwrap();
+        assert_eq!(tools.len(), crate::openai::tool_definitions().as_array().unwrap().len());
+        assert!(tools.iter().any(|t| t["name"] == "web_search"));
+
+        let contents = bodies[1]["contents"].as_array().unwrap();
+        let call = &contents[contents.len() - 2]["parts"][0];
+        assert_eq!(call["functionCall"]["name"], "get_datetime");
+        assert_eq!(call["thoughtSignature"], "sig_1");
+        let response = &contents[contents.len() - 1]["parts"][0]["functionResponse"];
+        assert_eq!(response["name"], "get_datetime");
     }
 
     #[tokio::test]

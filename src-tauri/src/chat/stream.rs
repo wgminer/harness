@@ -21,6 +21,9 @@ use super::tool::{
 };
 use super::ChatController;
 
+/// Saved when a turn finishes with no text and no tool results, so it never looks stuck.
+const EMPTY_REPLY_TEXT: &str = "The model returned an empty reply. Try sending that again.";
+
 const HARNESS_E2E_ASSISTANT_REPLY: &str = "Harness E2E assistant reply.";
 
 #[derive(Debug, Clone)]
@@ -318,32 +321,33 @@ impl ChatController {
         let mut did_append_assistant = false;
         match stream_result {
             Ok(content) => {
-                let message_content = message_content_for_turn(
+                let mut message_content = message_content_for_turn(
                     stream_state.as_ref(),
                     &tool_calls_this_turn,
                     &content,
                 );
-                if !message_content.is_empty() || !tool_calls_this_turn.is_empty() {
-                    append_message(
-                        &self.state,
-                        conversation_id,
-                        "assistant",
-                        &message_content,
-                        Some(AppendMessageMeta {
-                            reasoning: reasoning.clone(),
-                            timestamp: Some(chrono::Utc::now().timestamp_millis()),
-                            model: Some(model_label.to_string()),
-                            tool_calls: if tool_calls_this_turn.is_empty() {
-                                None
-                            } else {
-                                Some(tool_calls_this_turn)
-                            },
-                        }),
-                    )
-                    .await
-                    .map_err(|e| e.to_string())?;
-                    did_append_assistant = true;
+                if message_content.trim().is_empty() && tool_calls_this_turn.is_empty() {
+                    message_content = EMPTY_REPLY_TEXT.to_string();
                 }
+                append_message(
+                    &self.state,
+                    conversation_id,
+                    "assistant",
+                    &message_content,
+                    Some(AppendMessageMeta {
+                        reasoning: reasoning.clone(),
+                        timestamp: Some(chrono::Utc::now().timestamp_millis()),
+                        model: Some(model_label.to_string()),
+                        tool_calls: if tool_calls_this_turn.is_empty() {
+                            None
+                        } else {
+                            Some(tool_calls_this_turn)
+                        },
+                    }),
+                )
+                .await
+                .map_err(|e| e.to_string())?;
+                did_append_assistant = true;
             }
             Err(err) => {
                 let is_abort = map_http_cancel(&err);

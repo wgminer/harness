@@ -32,11 +32,14 @@ const ANTHROPIC_BASE_URL: &str = "https://api.anthropic.com/v1/";
 
 /// A genai client that sends every model to the provider's endpoint on one API:
 /// OpenAI chat on the Responses API, its small calls on Chat Completions, Claude on
-/// Messages, and local models on their OpenAI-compatible Chat Completions.
+/// Messages, Gemini chat on its own API, and Gemini's small calls and local models on
+/// their OpenAI-compatible Chat Completions.
 fn genai_client(provider: &Provider, streaming_chat: bool, timeout: Duration) -> Result<Client, OpenAIError> {
     let adapter = match provider.kind {
         ProviderKind::OpenAi if streaming_chat => AdapterKind::OpenAIResp,
-        // Gemini serves OpenAI-compatible Chat Completions.
+        // Gemini's OpenAI-compatible stream can leave `index` off tool calls, which genai
+        // then drops, and loses the thought signatures a tool round has to send back.
+        ProviderKind::Google if streaming_chat => AdapterKind::Gemini,
         ProviderKind::OpenAi | ProviderKind::Google | ProviderKind::Local => {
             AdapterKind::OpenAI
         }
@@ -48,7 +51,10 @@ fn genai_client(provider: &Provider, streaming_chat: bool, timeout: Duration) ->
     } else {
         provider.api_key.clone()
     };
-    let base_url = provider.base_url.clone();
+    let base_url = match adapter {
+        AdapterKind::Gemini => gemini_native_base_url(&provider.base_url),
+        _ => provider.base_url.clone(),
+    };
     let target = ServiceTargetResolver::from_resolver_fn(
         move |target: ServiceTarget| -> Result<ServiceTarget, genai::resolver::Error> {
             Ok(ServiceTarget {
@@ -63,6 +69,11 @@ fn genai_client(provider: &Provider, streaming_chat: bool, timeout: Duration) ->
         .with_service_target_resolver(target)
         .build()
         .map_err(map_genai_error)
+}
+
+/// Gemini's own API sits one level above its OpenAI-compatible one.
+fn gemini_native_base_url(base_url: &str) -> String {
+    base_url.strip_suffix("openai/").unwrap_or(base_url).to_string()
 }
 
 /// A streamed call that got a non-2xx response reports it wrapped in `WebStream`.
