@@ -126,6 +126,8 @@ export interface HarnessAPI {
       chatProvider: ChatProviderId;
       /** The picked provider can run: its key is saved, or it is local. */
       chatModelReady: boolean;
+      /** The model chat replies run on; empty while the provider cannot run. */
+      chatModel: string;
     }>;
     getSecretsForSettings: () => Promise<{
       /** Saved keys only; one from the environment shows in getStatus, not here. */

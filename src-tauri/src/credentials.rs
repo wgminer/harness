@@ -65,6 +65,8 @@ pub struct CredentialStatus {
     pub chat_provider: String,
     /// The chosen provider has what it needs to run (its key, or none for local).
     pub chat_model_ready: bool,
+    /// The model chat replies run on; empty while the provider cannot run.
+    pub chat_model: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -261,6 +263,7 @@ pub async fn get_credential_status() -> CredentialStatus {
         encryption_available: encryption_available(),
         chat_provider: chat.provider,
         chat_model_ready: chat.ready,
+        chat_model: chat.model,
     }
 }
 

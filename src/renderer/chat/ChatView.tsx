@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { OPENAI_CHAT_MODEL } from "../../shared/openaiModels";
 import { DICTATION_POLISH_INSTRUCTION } from "../../shared/dictationPolish";
 import { chatPlaceholder } from "../../shared/chatModes";
 import { ChatTitleModal } from "./ChatTitleModal";
@@ -28,6 +27,7 @@ import { NewPromptCornerMeta, NewPromptHeaderQuote, NewPromptWordsDictated } fro
 import { useInputRim } from "./inputRim/InputRimJig";
 import { useConversationTitleModal } from "./useConversationTitleModal";
 import { useDictationText } from "./useDictationText";
+import { useChatModelLabel } from "./useChatModelLabel";
 import { historyMessages, useSyncedMessages } from "./useSyncedMessages";
 import { ComposerView } from "../composer/ComposerView";
 
@@ -104,8 +104,7 @@ export function ChatView({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   // Message / code-block key -> note it was saved as, so the button can reopen it.
   const [savedNoteIds, setSavedNoteIds] = useState<Record<string, string>>({});
-  const [activeChatModel, setActiveChatModel] = useState(OPENAI_CHAT_MODEL);
-  const activeChatModelRef = useRef(OPENAI_CHAT_MODEL);
+  const streamingModelLabel = useChatModelLabel(setMessages);
   const conversationIdRef = useRef<string | null>(conversationId);
   const sendingRef = useRef(false);
   const isStreamingRef = useRef(false);
@@ -159,10 +158,6 @@ export function ChatView({
   useEffect(() => {
     isStreamingRef.current = isStreaming;
   }, [isStreaming]);
-
-  useEffect(() => {
-    activeChatModelRef.current = activeChatModel;
-  }, [activeChatModel]);
 
   const makeMessageId = useCallback((prefix: "user" | "assistant" | "history") => {
     const id = `${prefix}-${Date.now()}-${nextMessageIdRef.current}`;
@@ -278,6 +273,7 @@ export function ChatView({
   }, []);
 
   const appendAssistantPlaceholder = useCallback((assistantMessageId: string) => {
+    const model = streamingModelLabel(assistantMessageId);
     setMessages((prev) => [
       ...prev,
       {
@@ -285,11 +281,11 @@ export function ChatView({
         role: "assistant",
         content: "",
         toolCalls: [],
-        model: activeChatModelRef.current,
+        model,
         timestamp: Date.now(),
       },
     ]);
-  }, []);
+  }, [streamingModelLabel]);
 
   const runAssistantTurn = useCallback(
     async (args: {
@@ -316,10 +312,6 @@ export function ChatView({
     },
     [applyAssistantChunk, completeTurn, isTurnCurrent, onConversationCreated]
   );
-
-  useEffect(() => {
-    setActiveChatModel(OPENAI_CHAT_MODEL);
-  }, [effectiveConversationId]);
 
   /** Sidebar spinner: model reply only (not chat input voice record/transcribe). */
   const chatActivityBusy = sending;
@@ -424,7 +416,7 @@ export function ChatView({
             role: "assistant",
             content: activeTurn.content || "",
             reasoning: activeTurn.reasoning || undefined,
-            model: activeChatModelRef.current,
+            model: streamingModelLabel(assistantId),
             timestamp: Date.now(),
           },
         ]);
@@ -450,7 +442,7 @@ export function ChatView({
     return () => {
       cancelled = true;
     };
-  }, [effectiveConversationId, focusChatInput, makeMessageId, closeTitleModal]);
+  }, [effectiveConversationId, focusChatInput, makeMessageId, closeTitleModal, streamingModelLabel]);
 
   useEffect(() => {
     const unsub = window.harness.chat.onToolPanelUpdate((cid, toolName, payload) => {

@@ -266,6 +266,8 @@ fn with_trailing_slash(url: &str) -> String {
 pub struct ChatProviderStatus {
     pub provider: String,
     pub ready: bool,
+    /// Empty while the provider cannot run.
+    pub model: String,
 }
 
 /// The provider chat runs on (its task setting, else the default) and whether it can run.
@@ -274,9 +276,11 @@ pub async fn chat_provider_status() -> ChatProviderStatus {
     let kind = task_choice(&settings, Task::Chat).provider.unwrap_or_else(|| {
         ProviderKind::parse(settings.pointer("/model/provider").and_then(|v| v.as_str()))
     });
+    let provider = Provider::for_task_with(&settings, Task::Chat).await.ok();
     ChatProviderStatus {
         provider: kind.as_str().to_string(),
-        ready: Provider::for_task_with(&settings, Task::Chat).await.is_ok(),
+        ready: provider.is_some(),
+        model: provider.map(|p| p.model(ModelTier::Chat)).unwrap_or_default(),
     }
 }
 

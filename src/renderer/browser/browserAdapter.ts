@@ -9,7 +9,7 @@ import type { SyncResult, SyncStatus } from "../../shared/sync";
 import type { NoteSummary } from "../../shared/writing";
 import pkg from "../../../package.json";
 import { playWebChime } from "../recording/recordingUtils";
-import { createBrowserChat } from "./browserChat";
+import { browserChatModel, createBrowserChat } from "./browserChat";
 import { emitBrowserEvent, onBrowserEvent } from "./browserEvents";
 import { browserContextPreview, browserSystemPromptPreview } from "./browserPrompt";
 import { createBrowserStore, type BrowserSecrets } from "./browserStore";
@@ -117,6 +117,7 @@ export function createBrowserAdapter(): HarnessAPI {
         // The browser shell only streams from OpenAI (or dummy replies).
         chatProvider: "openai",
         chatModelReady: store.secrets().openaiApiKey.trim().length > 0,
+        chatModel: browserChatModel(),
       }),
       getSecretsForSettings: async () => ({
         providerApiKeys: browserProviderKeys(store),
