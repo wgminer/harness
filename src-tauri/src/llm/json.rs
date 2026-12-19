@@ -52,9 +52,12 @@ fn options_for(kind: ProviderKind, req: &Completion<'_>) -> ChatOptions {
             }
         }
         ProviderKind::Local => {}
-        // Reasoning and token fields vary by model behind these; leave their defaults,
-        // so a thinking model's reasoning doesn't eat a small cap.
-        ProviderKind::Google => {}
+        // Left alone, Gemini thinks at its own, slower default. Pro can't turn thinking
+        // off, so "none" asks for low. No token cap: thinking would eat a small one.
+        ProviderKind::Google => {
+            let effort = if reasoning_off { "low" } else { req.reasoning_effort };
+            options = options.with_extra_body(json!({ "reasoning_effort": effort }));
+        }
         ProviderKind::Claude => {
             // The current Opus can't turn thinking off, so only small calls do.
             let thinking_off = reasoning_off && !matches!(req.tier, ModelTier::Chat);
@@ -203,6 +206,21 @@ mod tests {
         assert_eq!(body["model"], "qwen3:4b");
         assert_eq!(body["reasoning_effort"], "none");
         assert_eq!(body["response_format"], json!({ "type": "json_object" }));
+    }
+
+    #[tokio::test]
+    async fn google_calls_ask_for_low_effort_without_a_token_cap() {
+        let reply = || Reply::json(200, chat_completion("{}"));
+        let (base_url, bodies) = serve(vec![reply(), reply()]).await;
+        let provider = Provider::for_test(ProviderKind::Google, &base_url, "");
+        complete(&provider, json_request(ModelTier::Small, "none")).await.unwrap();
+        complete(&provider, json_request(ModelTier::Small, "low")).await.unwrap();
+        for body in bodies.lock().unwrap().iter() {
+            assert_eq!(body["model"], "gemini-flash-latest");
+            assert_eq!(body["reasoning_effort"], "low");
+            assert!(body.get("max_tokens").is_none());
+            assert!(body.get("max_completion_tokens").is_none());
+        }
     }
 
     #[tokio::test]

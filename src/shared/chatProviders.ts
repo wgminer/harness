@@ -42,8 +42,8 @@ export interface ModelTaskDefinition {
   id: ModelTaskId;
   label: string;
   description: string;
-  /** Which of a provider's defaults the task uses; absent when its calls mix tiers. */
-  tier?: "chat" | "small" | "image";
+  /** Which of a provider's defaults the task uses. */
+  tier: "chat" | "small" | "image";
 }
 
 export interface ModelTaskChoice {
@@ -80,9 +80,7 @@ export function providersForTask(task: ModelTaskDefinition): ChatProviderDefinit
 /** The model a task gets from a provider when none is named. */
 export function defaultTaskModel(provider: ChatProviderDefinition, task: ModelTaskDefinition): string | null {
   if (task.tier === "image") return provider.imageModel ?? null;
-  if (task.tier === "small") return provider.smallModel;
-  if (task.tier === "chat") return provider.chatModel;
-  return null;
+  return task.tier === "small" ? provider.smallModel : provider.chatModel;
 }
 
 const LOCAL = CHAT_PROVIDERS.find((p) => p.id === "local");

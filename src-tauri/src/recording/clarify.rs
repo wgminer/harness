@@ -1,7 +1,8 @@
 //! Clarify: the on-request rewrite that says a dictation more clearly, ready to send.
 //!
 //! Tidy (`polish_transcript`) runs on every dictation and only removes filler.
-//! Clarify runs when asked (Shift+Fn), may reword and reorder, and uses the chat model.
+//! Clarify runs when asked (Shift+Fn), may reword and reorder, and uses the small model
+//! unless Settings > Model names one for Writing.
 
 use serde_json::Value;
 
@@ -12,6 +13,7 @@ use crate::recording::{
     resolve_cleanup_output, rewrite_timeout, CLEANUP_SYSTEM_BASE, TRANSCRIPT_END_MARKER,
     TRANSCRIPT_START_MARKER,
 };
+use crate::rewrite_timing::RewriteTimer;
 
 fn build_clarify_system_prompt(glossary: &[String], style: Option<&str>) -> String {
     let mut out = format!("{CLEANUP_SYSTEM_BASE}\n\nEditing instructions:\n{}", clarify_prompt());
@@ -61,22 +63,25 @@ pub async fn clarify_text(settings: &Value, text: &str) -> Result<String, String
     let style = crate::recording::writing_style::load_writing_style(settings).await;
     let system = build_clarify_system_prompt(&glossary, style.as_deref());
     let user = build_clarify_user_message(text);
-    let timer = StepTimer::start("Clarify", provider.model(ModelTier::Chat));
+    let model = provider.model(ModelTier::Small);
+    let step_timer = StepTimer::start("Clarify", model.as_str());
+    let rewrite_timer = RewriteTimer::start("Clarify", model, text);
     let result = crate::llm::complete(
         &provider,
         Completion {
-            tier: ModelTier::Chat,
+            tier: ModelTier::Small,
             system: &system,
             user: &user,
             max_tokens: None,
-            reasoning_effort: crate::openai::CHAT_REASONING_EFFORT,
+            reasoning_effort: "low",
             json: false,
             timeout: rewrite_timeout(text),
         },
     )
     .await
     .map_err(|e| e.to_string())?;
-    timer.ok();
+    step_timer.ok();
+    rewrite_timer.ok();
     Ok(resolve_cleanup_output(text, &result))
 }
 

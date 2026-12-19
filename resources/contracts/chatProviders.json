@@ -79,7 +79,8 @@
     {
       "id": "writing",
       "label": "Writing",
-      "description": "Clarify, Shorten and Structure"
+      "description": "Clarify, Shorten and Structure",
+      "tier": "small"
     },
     {
       "id": "cleanup",

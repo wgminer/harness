@@ -13,6 +13,7 @@ pub mod notes;
 pub mod openai;
 pub mod paths;
 pub mod recording;
+pub mod rewrite_timing;
 pub mod settings;
 pub mod state;
 pub mod storage;

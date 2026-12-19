@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::llm::{complete, Completion, ModelTier, Provider, ProviderKind, Task};
+use crate::rewrite_timing::RewriteTimer;
 
 /// How much text on each side of the span goes to the model as context.
 const CONTEXT_CHARS: usize = 600;
@@ -76,7 +77,14 @@ fn selected(input: &RefineInput) -> Result<&str, String> {
     Ok(text)
 }
 
-async fn rewrite(provider: &Provider, system: &str, user: &str, size: &str) -> Result<String, String> {
+async fn rewrite(
+    name: &str,
+    provider: &Provider,
+    system: &str,
+    user: &str,
+    passage: &str,
+) -> Result<String, String> {
+    let timer = RewriteTimer::start(name, provider.model(ModelTier::Small), passage);
     let text = complete(
         provider,
         Completion {
@@ -86,7 +94,7 @@ async fn rewrite(provider: &Provider, system: &str, user: &str, size: &str) -> R
             max_tokens: None,
             reasoning_effort: "low",
             json: false,
-            timeout: crate::recording::rewrite_timeout(size),
+            timeout: crate::recording::rewrite_timeout(passage),
         },
     )
     .await
@@ -94,6 +102,7 @@ async fn rewrite(provider: &Provider, system: &str, user: &str, size: &str) -> R
     if text.trim().is_empty() {
         return Err("The model returned nothing. Try again.".into());
     }
+    timer.ok();
     Ok(text)
 }
 
@@ -104,7 +113,7 @@ pub async fn tighten_with(provider: &Provider, input: &RefineInput) -> Result<St
         "Passage:\n{passage}\n\nText around it, for context only:\n{}",
         span_in_context(input)
     );
-    rewrite(provider, TIGHTEN_SYSTEM, &user, passage).await
+    rewrite("Shorten", provider, TIGHTEN_SYSTEM, &user, passage).await
 }
 
 pub async fn tighten(input: &RefineInput) -> Result<Vec<RefineOption>, String> {
@@ -124,7 +133,7 @@ pub async fn structure(input: &RefineInput) -> Result<Vec<RefineOption>, String>
         "Passage:\n{passage}\n\nText around it, for context only:\n{}",
         span_in_context(input)
     );
-    let text = rewrite(&provider, STRUCTURE_SYSTEM, &user, passage).await?;
+    let text = rewrite("Structure", &provider, STRUCTURE_SYSTEM, &user, passage).await?;
     Ok(vec![RefineOption { text, label: None }])
 }
 
