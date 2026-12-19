@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { MessageCircle } from "../ui/icons";
+import { ArrowUp } from "../ui/icons";
 
 interface AskInChatButtonProps {
   onClick: () => void;
@@ -35,7 +35,7 @@ export function AskInChatButton({ onClick, disabled }: AskInChatButtonProps) {
       aria-label="Ask in chat"
       onClick={onClick}
     >
-      <MessageCircle size={14} aria-hidden />
+      <ArrowUp size={14} aria-hidden />
     </button>
   );
 }
