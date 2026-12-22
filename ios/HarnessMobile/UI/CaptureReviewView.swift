@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The pause after a take: the saved transcript, and a choice of what happens next.
-/// Record again, hand the transcript to the model, or close back to the circle.
+/// Record again, hand the transcript to the model, organize it into bullets, or close back to the circle.
 /// The capture is already saved; nothing here can lose it.
 struct CaptureReviewView: View {
     let transcript: String
@@ -9,6 +9,12 @@ struct CaptureReviewView: View {
     var onRecordAgain: () -> Void
     var onAsk: () -> Void
     var onOpen: () -> Void
+
+    /// Organize output stays on this screen for review and copying; it is not saved anywhere.
+    @State private var organized: String?
+    @State private var showingOrganized = false
+    @State private var organizing = false
+    @State private var organizeError: String?
 
     var body: some View {
         GeometryReader { proxy in
@@ -19,9 +25,7 @@ struct CaptureReviewView: View {
     private func layout(insets: EdgeInsets) -> some View {
         VStack(spacing: 0) {
             ScrollView {
-                Text(transcript.isEmpty ? "No words were picked up." : transcript)
-                    .font(.body)
-                    .foregroundStyle(transcript.isEmpty ? HarnessPalette.textMuted : HarnessPalette.textStrong)
+                shownText
                     .frame(maxWidth: 600, alignment: .leading)
                     .frame(maxWidth: .infinity)
                     .padding(.horizontal, 24)
@@ -34,9 +38,106 @@ struct CaptureReviewView: View {
             }
             .scrollBounceBehavior(.basedOnSize)
 
+            if !transcript.isEmpty {
+                organizeStrip
+                    .padding(.bottom, 20)
+            }
+
             controls
                 .frame(height: CaptureShutter.diameter)
                 .padding(.bottom, CaptureShutter.bottomInset)
+        }
+    }
+
+    @ViewBuilder
+    private var shownText: some View {
+        if showingOrganized, let organized {
+            HarnessMarkdownView(content: organized)
+        } else {
+            Text(transcript.isEmpty ? "No words were picked up." : transcript)
+                .font(.body)
+                .foregroundStyle(transcript.isEmpty ? HarnessPalette.textMuted : HarnessPalette.textStrong)
+        }
+    }
+
+    /// One enclosed pill: Organize, then an Original / Organized switch with Copy once there is a result.
+    private var organizeStrip: some View {
+        VStack(spacing: 8) {
+            HStack(spacing: 0) {
+                if organized == nil {
+                    stripButton(organizing ? "Organizing" : "Organize", selected: false, action: runOrganize)
+                        .disabled(organizing)
+                } else {
+                    stripButton("Original", selected: !showingOrganized) { showingOrganized = false }
+                    stripDivider
+                    stripButton("Organized", selected: showingOrganized) { showingOrganized = true }
+                    stripDivider
+                    Button {
+                        HapticFeedback.light()
+                        UIPasteboard.general.string = showingOrganized ? organized : transcript
+                    } label: {
+                        Image(systemName: "doc.on.doc")
+                            .font(.subheadline)
+                            .foregroundStyle(HarnessPalette.text)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 10)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Copy")
+                }
+            }
+            .background(Capsule(style: .continuous).strokeBorder(HarnessPalette.hairline, lineWidth: 1))
+            .clipShape(Capsule(style: .continuous))
+
+            if let organizeError {
+                Text(organizeError)
+                    .font(.footnote)
+                    .foregroundStyle(HarnessPalette.textMuted)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 32)
+            }
+        }
+        .accessibilityIdentifier("capture-organize")
+    }
+
+    private func stripButton(_ label: String, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button {
+            HapticFeedback.light()
+            action()
+        } label: {
+            HStack(spacing: 6) {
+                if organizing, organized == nil {
+                    ProgressView().controlSize(.mini)
+                }
+                Text(label)
+            }
+            .font(.subheadline.weight(.medium))
+            .foregroundStyle(selected ? HarnessPalette.textStrong : HarnessPalette.text)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .background(selected ? HarnessPalette.control : Color.clear)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var stripDivider: some View {
+        Rectangle()
+            .fill(HarnessPalette.hairline)
+            .frame(width: 1, height: 20)
+    }
+
+    private func runOrganize() {
+        organizing = true
+        organizeError = nil
+        Task {
+            do {
+                let result = try await TranscriptOrganizer.organize(transcript: transcript)
+                organized = result
+                showingOrganized = true
+            } catch {
+                organizeError = error.localizedDescription
+            }
+            organizing = false
         }
     }
 
