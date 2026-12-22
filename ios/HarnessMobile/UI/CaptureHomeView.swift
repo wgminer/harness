@@ -11,6 +11,8 @@ struct CaptureHomeView: View {
 
     /// The take that just saved, held on screen until the user picks what comes next.
     @State private var review: CaptureReview?
+    @State private var organizing = false
+    @State private var organizeError: String?
 
     var body: some View {
         GeometryReader { proxy in
@@ -40,7 +42,10 @@ struct CaptureHomeView: View {
                     onClose: closeReview,
                     onRecordAgain: startCapture,
                     onAsk: { ask(conversationId: review.conversationId) },
-                    onOpen: { open(conversationId: review.conversationId) }
+                    onOpen: { open(conversationId: review.conversationId) },
+                    organizing: organizing,
+                    organizeError: organizeError,
+                    onOrganize: { organize(review) }
                 )
                 .transition(.opacity)
             } else {
@@ -119,12 +124,39 @@ struct CaptureHomeView: View {
             let transcript = messages.first(where: { $0.messageRole == .user })?.content ?? ""
             // A new take may have started while the transcript loaded.
             guard app.activeDictation == nil else { return }
+            organizeError = nil
             review = CaptureReview(conversationId: conversationId, transcript: transcript)
         }
     }
 
     private func closeReview() {
         review = nil
+    }
+
+    /// Ask, but the reply is the organized transcript: one plain completion, saved as the
+    /// assistant message so it stays with the capture.
+    private func organize(_ take: CaptureReview) {
+        organizing = true
+        organizeError = nil
+        Task {
+            defer { organizing = false }
+            do {
+                let organized = try await TranscriptOrganizer.organize(transcript: take.transcript)
+                // A new take or a close while organizing means the user moved on.
+                guard review == take else { return }
+                try app.store.appendMessage(
+                    conversationId: take.conversationId,
+                    role: .assistant,
+                    content: organized,
+                    model: OpenAIModel.transcriptCleanup
+                )
+                review = nil
+                app.openThread(id: take.conversationId)
+            } catch {
+                guard review == take else { return }
+                organizeError = error.localizedDescription
+            }
+        }
     }
 
     /// Opens the thread and has the model answer the transcript.
