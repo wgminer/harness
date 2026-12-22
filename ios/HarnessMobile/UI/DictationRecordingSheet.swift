@@ -18,7 +18,55 @@ private enum DictationRecordingPhase: Equatable {
     case starting
     case recording
     case processing
-    case failed(String)
+    case failed(DictationFailure)
+}
+
+/// What the failed screen says. The raw error text read as a generic "Something went wrong"
+/// with the real cause buried below it; this names the cause in the headline instead.
+struct DictationFailure: Equatable {
+    var title: String
+    var detail: String?
+    /// The fix is a permission, so Settings is the main action and retrying is secondary.
+    var needsSettings = false
+
+    static func from(_ error: Error) -> DictationFailure {
+        switch error {
+        case OnDeviceTranscriberError.permissionDenied:
+            return DictationFailure(
+                title: "Speech recognition is off",
+                detail: "Turn it on in Settings to transcribe on this phone.",
+                needsSettings: true
+            )
+        case AudioRecorderError.permissionDenied:
+            return DictationFailure(
+                title: "Microphone access is off",
+                detail: "Turn it on in Settings to record.",
+                needsSettings: true
+            )
+        case OnDeviceTranscriberError.recognizerUnavailable:
+            return DictationFailure(
+                title: "Can't transcribe this language here",
+                detail: "On-device recognition isn't available for it."
+            )
+        case OnDeviceTranscriberError.emptyTranscript:
+            return DictationFailure(title: "No speech heard", detail: nil)
+        case AudioRecorderError.interrupted:
+            return DictationFailure(title: "Recording stopped", detail: "The microphone was interrupted.")
+        default:
+            return DictationFailure(title: "Couldn't transcribe", detail: error.localizedDescription)
+        }
+    }
+
+    static func validation(_ failure: RecordingCaptureValidation.Failure) -> DictationFailure {
+        switch failure {
+        case .noSpeechDetected:
+            return DictationFailure(title: "No speech heard", detail: "Try again closer to the mic.")
+        case .tooShort:
+            return DictationFailure(title: "Too short", detail: "Hold a bit longer, then stop.")
+        case .missingFile:
+            return DictationFailure(title: "Recording wasn't saved", detail: nil)
+        }
+    }
 }
 
 struct DictationRecordingSheet: View {
@@ -113,8 +161,8 @@ struct DictationRecordingSheet: View {
                     Spacer()
                 case .processing:
                     centeredStatus { processingContent }
-                case .failed(let message):
-                    failedContent(message: message)
+                case .failed(let failure):
+                    failedContent(failure)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
@@ -157,8 +205,8 @@ struct DictationRecordingSheet: View {
                     }
             case .processing:
                 immersiveStatus("Transcribing…")
-            case .failed(let message):
-                failedContent(message: message)
+            case .failed(let failure):
+                failedContent(failure)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
@@ -234,10 +282,7 @@ struct DictationRecordingSheet: View {
         if savedAudioURL == nil {
             savedAudioURL = recorder.consumePreservedRecordingURL()
         }
-        phase = .failed(
-            AudioRecorderError.interrupted.errorDescription
-                ?? "Recording was interrupted."
-        )
+        phase = .failed(.from(AudioRecorderError.interrupted))
         Task { await recordingSession.endRecordingSession() }
     }
 
@@ -343,55 +388,78 @@ struct DictationRecordingSheet: View {
         savedAudioURL != nil && app.dictationService.hasWhisperAPIKey
     }
 
-    private func failedContent(message: String) -> some View {
-        ContentUnavailableView {
-            Label("Something went wrong", systemImage: "waveform.badge.exclamationmark")
-        } description: {
+    private func failedContent(_ failure: DictationFailure) -> some View {
+        let hasRecording = savedAudioURL != nil
+        return VStack(spacing: 28) {
             VStack(spacing: 8) {
-                Text(message)
-                if savedAudioURL != nil {
-                    Text(
-                        canUseWhisper
-                            ? "Your recording is still saved. Retry on-device, or use Whisper."
-                            : "Your recording is still saved. Open it to keep a copy, or retry transcription."
-                    )
-                    .foregroundStyle(.secondary)
+                Text(failure.title)
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(HarnessPalette.textStrong)
+                if let detail = failure.detail {
+                    Text(detail)
+                        .font(.body)
+                        .foregroundStyle(HarnessPalette.textMuted)
+                }
+                if hasRecording {
+                    Text("Your recording is saved.")
+                        .font(.subheadline)
+                        .foregroundStyle(HarnessPalette.textFaint)
                 }
             }
-        } actions: {
-            if savedAudioURL != nil {
-                Button("Retry Transcription") {
-                    Task { await retryTranscription() }
-                }
-                .buttonStyle(.borderedProminent)
+            .multilineTextAlignment(.center)
 
-                if canUseWhisper {
-                    Button("Use Whisper") {
-                        Task { await transcribeWithWhisper() }
+            VStack(spacing: 10) {
+                if failure.needsSettings {
+                    FailedActionButton("Open Settings", role: .primary) {
+                        if let url = URL(string: UIApplication.openSettingsURLString) {
+                            UIApplication.shared.open(url)
+                        }
                     }
-                    .buttonStyle(.bordered)
+                    if hasRecording {
+                        FailedActionButton("Try again") {
+                            Task { await retryTranscription() }
+                        }
+                    }
+                } else if hasRecording {
+                    FailedActionButton("Try again", role: .primary) {
+                        Task { await retryTranscription() }
+                    }
+                    if canUseWhisper {
+                        FailedActionButton("Use Whisper") {
+                            Task { await transcribeWithWhisper() }
+                        }
+                    }
                 }
-
-                Button {
-                    showFailedRecordingShareSheet = true
-                } label: {
-                    Label("Open Recording", systemImage: "square.and.arrow.up")
-                }
-                .buttonStyle(.bordered)
             }
+            .frame(maxWidth: 260)
 
-            Button("Record Again") {
-                if let savedAudioURL {
-                    try? FileManager.default.removeItem(at: savedAudioURL)
+            HStack(spacing: 28) {
+                if hasRecording {
+                    Button("Share recording") {
+                        showFailedRecordingShareSheet = true
+                    }
                 }
-                savedAudioURL = nil
-                showFailedRecordingShareSheet = false
-                isMicLive = false
-                phase = recordingSession.hasRecordPermission ? .recording : .starting
-                didAutoStart = false
-                Task { await startRecording() }
+                Button("Record again") {
+                    recordAgainAfterFailure()
+                }
             }
+            .font(.subheadline)
+            .foregroundStyle(HarnessPalette.textMuted)
+            .buttonStyle(.plain)
         }
+        .padding(.horizontal, 32)
+    }
+
+    private func recordAgainAfterFailure() {
+        if let savedAudioURL {
+            try? FileManager.default.removeItem(at: savedAudioURL)
+        }
+        savedAudioURL = nil
+        showFailedRecordingShareSheet = false
+        isMicLive = false
+        phase = recordingSession.hasRecordPermission ? .recording : .starting
+        didAutoStart = false
+        Task { await startRecording() }
     }
 
     private func startRecording() async {
@@ -428,7 +496,7 @@ struct DictationRecordingSheet: View {
             }
         } catch {
             isMicLive = false
-            phase = .failed(error.localizedDescription)
+            phase = .failed(.from(error))
         }
     }
 
@@ -459,7 +527,7 @@ struct DictationRecordingSheet: View {
                 duration: elapsedSeconds > 0 ? elapsedSeconds : nil
             )
             if let failure {
-                phase = .failed(RecordingCaptureValidation.userMessage(for: failure))
+                phase = .failed(.validation(failure))
                 return
             }
 
@@ -471,7 +539,7 @@ struct DictationRecordingSheet: View {
             if case AudioRecorderError.notRecording = error {
                 return
             }
-            phase = .failed(error.localizedDescription)
+            phase = .failed(.from(error))
         }
     }
 
@@ -495,7 +563,7 @@ struct DictationRecordingSheet: View {
         engine: TranscriptionEngine = .onDevice
     ) async {
         guard let audioURL = url ?? savedAudioURL else {
-            phase = .failed("No saved recording found.")
+            phase = .failed(DictationFailure(title: "Recording wasn't saved", detail: nil))
             return
         }
         let generation = operationGeneration
@@ -531,10 +599,10 @@ struct DictationRecordingSheet: View {
             }
         } catch is CancellationError {
             guard generation == operationGeneration else { return }
-            phase = .failed("Transcription was cancelled.")
+            phase = .failed(DictationFailure(title: "Transcription cancelled", detail: nil))
         } catch {
             guard generation == operationGeneration else { return }
-            phase = .failed(error.localizedDescription)
+            phase = .failed(.from(error))
         }
     }
 
@@ -620,4 +688,33 @@ private struct DictationElapsedLabel: View {
         isPresented: .constant(true),
         onConversationCreated: { _ in }
     )
+}
+
+/// Full-width capsule in the app's own fills: accent-tinted for the main action, neutral otherwise.
+private struct FailedActionButton: View {
+    enum Role { case primary, secondary }
+
+    let title: String
+    let role: Role
+    let action: () -> Void
+
+    init(_ title: String, role: Role = .secondary, action: @escaping () -> Void) {
+        self.title = title
+        self.role = role
+        self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.body.weight(.medium))
+                .foregroundStyle(HarnessPalette.textStrong)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .background(
+                    Capsule().fill(role == .primary ? HarnessPalette.primaryFill : HarnessPalette.control)
+                )
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+    }
 }
