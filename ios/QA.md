@@ -9,8 +9,8 @@ Short manual checklist after iOS stability changes. Run on a physical device whe
 - [ ] While recording, discard (X) and stop sit on one row at the bottom
 - [ ] List → conversation opens without a multi-second hitch
 - [ ] Back (edge swipe) returns to the list smoothly
-- [ ] **New Chat** (toolbar pencil) presents a sheet (not a stack push); keyboard appears promptly
-- [ ] Sending from New Chat dismisses the sheet and opens the thread once
+- [ ] **New chat** (toolbar pencil) presents a sheet (not a stack push); keyboard appears promptly
+- [ ] Sending from New chat dismisses the sheet and opens the thread once
 
 ## Dictation
 

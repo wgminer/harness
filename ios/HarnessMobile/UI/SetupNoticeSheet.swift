@@ -6,27 +6,36 @@ struct SetupNoticeSheet: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    Text(
-                        "Chat needs an OpenAI key from your Mac. Scan the sync QR to pull credentials and back up this phone."
-                    )
+            // The one action sits in the body, in thumb reach, not in the nav bar's cancel corner.
+            VStack(alignment: .leading, spacing: 24) {
+                Text("Chat needs the OpenAI key from Harness on your Mac. Scanning its sync QR code brings the key over and backs up this phone.")
                     .font(.body)
                     .foregroundStyle(HarnessPalette.textMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Spacer(minLength: 0)
+
+                Button {
+                    onConfigure()
+                } label: {
+                    Text("Scan QR code")
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(HarnessPalette.textStrong)
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                        .background(Capsule().fill(HarnessPalette.primaryFill))
+                        .contentShape(Capsule())
                 }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 8)
+                .buttonStyle(.plain)
             }
+            .padding(.horizontal, 20)
+            .padding(.top, 8)
+            .padding(.bottom, 16)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(HarnessPalette.background.ignoresSafeArea())
-            .navigationTitle("Welcome to Harness")
+            .navigationTitle("Connect to your Mac")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button("Scan QR code") {
-                        onConfigure()
-                    }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .cancellationAction) {
                     Button("Not now") {
                         app.dismissSetupNotice()
                     }

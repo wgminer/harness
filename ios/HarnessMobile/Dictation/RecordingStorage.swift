@@ -48,21 +48,27 @@ enum RecordingStorage {
             options: [.skipsHiddenFiles]
         )
 
-        let recordings = urls.compactMap { url -> VoiceRecording? in
+        let dated = urls.compactMap { url -> (url: URL, recordedAt: Date)? in
             guard audioExtensions.contains(url.pathExtension.lowercased()) else { return nil }
             let values = try? url.resourceValues(forKeys: [.contentModificationDateKey, .creationDateKey])
             let fallbackDate = values?.contentModificationDate ?? values?.creationDate ?? Date.distantPast
             let recordedAt = parseTimestamp(from: url.lastPathComponent) ?? fallbackDate
-            return VoiceRecording(url: url, recordedAt: recordedAt, duration: duration(for: url))
+            return (url, recordedAt)
         }
         .sorted { $0.recordedAt > $1.recordedAt }
 
-        guard let limit else { return recordings }
-        return Array(recordings.prefix(limit))
+        // Reading a duration opens the file, so only read it for the recordings returned.
+        let kept = limit.map { Array(dated.prefix($0)) } ?? dated
+        return kept.map { VoiceRecording(url: $0.url, recordedAt: $0.recordedAt, duration: duration(for: $0.url)) }
     }
 
     static func recordingCount() throws -> Int {
-        try listRecordings().count
+        let urls = try FileManager.default.contentsOfDirectory(
+            at: try recordingsDirectory(),
+            includingPropertiesForKeys: nil,
+            options: [.skipsHiddenFiles]
+        )
+        return urls.filter { audioExtensions.contains($0.pathExtension.lowercased()) }.count
     }
 
     static func parseTimestamp(from filename: String) -> Date? {

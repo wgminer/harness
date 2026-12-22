@@ -20,7 +20,7 @@ Settings
 SYNC
 ────────────────────────────────────
   Scan QR code                        ›
-  Sync Now                            ○   ← attention dot when needed
+  Sync now                            ○   ← attention dot when needed
   Synced 2 hours ago                      ← status line only (not a footer)
 
 
@@ -54,12 +54,12 @@ Tap a recording row → open / share the audio file (system sheet). No in-settin
 | --- | --- |
 | Section header | `Sync` |
 | Primary action | `Scan QR code` |
-| Secondary action | `Sync Now` / `Syncing…` |
+| Secondary action | `Sync now` / `Syncing…` |
 | Status line | Keep existing dynamic summaries (`Synced …`, `Syncing…`, errors, pending). No extra explanation under the section. |
 
 **Paired vs unpaired**
 
-- Unpaired: `Scan QR code` is the first action; `Sync Now` disabled until configured.
+- Unpaired: `Scan QR code` is the first action; `Sync now` disabled until configured.
 - Paired: same label (re-opens the sheet). Paste fallback lives in the sheet.
 
 **Sheet: Scan QR code** (existing `SyncPairingSheet` — tighten intro)
@@ -118,9 +118,9 @@ QR-first. No “go enter an API key in Settings.”
 
 | Element | Draft |
 | --- | --- |
-| Title | `Welcome to Harness` |
-| Body | `Chat needs an OpenAI key from your Mac. Scan the sync QR to pull credentials and back up this phone.` |
-| Primary | `Scan QR code` → opens Settings (or pairing sheet directly) |
+| Title | `Connect to your Mac` |
+| Body | `Chat needs the OpenAI key from Harness on your Mac. Scanning its sync QR code brings the key over and backs up this phone.` |
+| Primary | `Scan QR code`, full-width button in the body → opens the pairing sheet |
 | Secondary | `Not now` |
 
 If already paired but missing key somehow: same path — re-pair / sync, don’t offer a key field.

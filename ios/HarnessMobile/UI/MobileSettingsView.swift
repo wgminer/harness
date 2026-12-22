@@ -31,7 +31,9 @@ struct MobileSettingsView: View {
         }
         .onAppear {
             reloadDictationToggles()
-            reloadRecordings()
+        }
+        .task {
+            await reloadRecordings()
         }
         .sheet(isPresented: $showSyncPairing) {
             SyncPairingSheet(app: app, isPresented: $showSyncPairing) {
@@ -75,7 +77,7 @@ struct MobileSettingsView: View {
                 }
             } label: {
                 HStack {
-                    Text(app.isSyncing ? "Syncing…" : "Sync Now")
+                    Text(app.isSyncing ? "Syncing…" : "Sync now")
                     Spacer()
                     if app.isSyncing {
                         ProgressView()
@@ -157,9 +159,11 @@ struct MobileSettingsView: View {
                                     .font(.body)
                                     .foregroundStyle(.primary)
                                     .lineLimit(1)
-                                Text(recordingDetail(for: recording))
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                if let detail = recordingDetail(for: recording) {
+                                    Text(detail)
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
                             }
                             Spacer(minLength: 8)
                             Image(systemName: "chevron.right")
@@ -185,7 +189,7 @@ struct MobileSettingsView: View {
         }
         if app.syncStatus.isVisible {
             if let detail = app.syncStatus.detail, !detail.isEmpty {
-                return "\(app.syncStatus.title) — \(detail)"
+                return "\(app.syncStatus.title): \(detail)"
             }
             return app.syncStatus.title
         }
@@ -225,20 +229,16 @@ struct MobileSettingsView: View {
         }
     }
 
-    private func reloadRecordings() {
-        do {
-            recordings = try RecordingStorage.listRecordings(limit: Self.recordingsListLimit)
-        } catch {
-            recordings = []
-        }
+    /// Off the main thread: each row's duration opens its audio file.
+    private func reloadRecordings() async {
+        let limit = Self.recordingsListLimit
+        recordings = (try? await Task.detached(priority: .userInitiated) {
+            try RecordingStorage.listRecordings(limit: limit)
+        }.value) ?? []
     }
 
-    private func recordingDetail(for recording: VoiceRecording) -> String {
-        let fileName = recording.url.lastPathComponent
-        if let duration = recording.duration {
-            return "\(RecordingStorage.formattedDuration(duration)) · \(fileName)"
-        }
-        return fileName
+    private func recordingDetail(for recording: VoiceRecording) -> String? {
+        recording.duration.map(RecordingStorage.formattedDuration)
     }
 }
 

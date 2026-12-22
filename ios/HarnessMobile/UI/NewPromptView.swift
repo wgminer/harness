@@ -22,7 +22,7 @@ struct NewPromptView: View {
             HarnessPalette.background
                 .ignoresSafeArea()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .navigationTitle("New Chat")
+            .navigationTitle("New chat")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

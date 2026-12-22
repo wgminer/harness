@@ -14,7 +14,7 @@ enum SyncEngineError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .notConfigured:
-            return "Configure Cloudflare R2 in Settings to sync with desktop Harness."
+            return "Scan the sync QR code from Harness on your Mac to sync."
         case .bundleHashMismatch:
             return "Backup bundle failed integrity check."
         case .manifestMissing:

@@ -102,6 +102,7 @@ struct ChatThreadView: View {
                     Image(systemName: "ellipsis")
                         .foregroundStyle(HarnessPalette.textMuted)
                 }
+                .accessibilityLabel("More")
             }
         }
         .alert("Rename conversation", isPresented: $showRenameAlert) {
@@ -120,7 +121,7 @@ struct ChatThreadView: View {
                 deleteConversation()
             }
         } message: {
-            Text("This chat and its messages will be removed from this device and synced to your Mac.")
+            Text("Removes it from this phone now, and from your Mac on the next sync.")
         }
         .task(id: conversationId) {
             scrollController.reset()
@@ -153,10 +154,8 @@ struct ChatThreadView: View {
         .onDisappear {
             app.flushChatInputDrafts()
         }
-        .alert("Error", isPresented: .constant(loadError != nil)) {
+        .alert(loadError ?? "", isPresented: .constant(loadError != nil)) {
             Button("OK") { loadError = nil }
-        } message: {
-            Text(loadError ?? "")
         }
         .onReceive(NotificationCenter.default.publisher(for: .harnessDictationDelivered)) { note in
             guard (note.object as? String) == conversationId else { return }

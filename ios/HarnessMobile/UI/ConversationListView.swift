@@ -45,17 +45,9 @@ struct ConversationListView: View {
     }
 
     private var filteredConversations: [ConversationListItem] {
-        let query = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let query = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else { return store.conversations }
-        return store.conversations.filter { $0.displayTitle.lowercased().contains(query) }
-    }
-
-    private var visibleConversations: [ConversationListItem] {
-        ConversationListWindow.visibleItems(
-            filteredConversations,
-            limit: visibleLimit,
-            searching: isSearching
-        )
+        return store.conversations.filter { $0.displayTitle.localizedCaseInsensitiveContains(query) }
     }
 
     var body: some View {
@@ -74,7 +66,7 @@ struct ConversationListView: View {
                     Image(systemName: "square.and.pencil")
                         .foregroundStyle(HarnessPalette.textMuted)
                 }
-                .accessibilityLabel("New Chat")
+                .accessibilityLabel("New chat")
             }
             ToolbarItem(placement: .topBarTrailing) {
                 NavigationLink {
@@ -83,6 +75,7 @@ struct ConversationListView: View {
                     Image(systemName: "gearshape")
                         .foregroundStyle(HarnessPalette.textMuted)
                 }
+                .accessibilityLabel("Settings")
             }
         }
         .alert("Could not start chat", isPresented: .constant(createError != nil)) {
@@ -140,10 +133,10 @@ struct ConversationListView: View {
 
             if store.conversations.isEmpty {
                 VStack(spacing: 10) {
-                    Text("Nothing here yet")
+                    Text("No captures yet")
                         .font(.title3)
                         .foregroundStyle(HarnessPalette.textMuted)
-                    Text("Swipe down and tap to record. Captures sync to your Mac.")
+                    Text("Swipe down and tap the circle to record.")
                         .font(.footnote)
                         .foregroundStyle(HarnessPalette.textFaint)
                         .multilineTextAlignment(.center)
@@ -153,42 +146,51 @@ struct ConversationListView: View {
                 .padding(.horizontal, 32)
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
-            } else if filteredConversations.isEmpty {
-                ContentUnavailableView.search(text: searchQuery)
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
             } else {
-                ForEach(visibleConversations) { item in
-                    conversationRow(item)
-                }
-                if ConversationListWindow.showsMoreControl(
-                    totalCount: filteredConversations.count,
-                    visibleCount: visibleConversations.count,
-                    searching: isSearching
-                ) {
-                    Button {
-                        visibleLimit = ConversationListWindow.nextLimit(
-                            current: visibleLimit,
-                            totalCount: filteredConversations.count
-                        )
-                    } label: {
-                        Text("More")
-                            .font(.subheadline)
-                            .foregroundStyle(HarnessPalette.textMuted)
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.plain)
-                    .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
-                    .accessibilityLabel(
-                        "Show \(ConversationListWindow.pageSize) more conversations"
-                    )
-                }
+                conversationRows(filtered: filteredConversations)
             }
         }
         .listStyle(.plain)
         .harnessListBackground()
+    }
+
+    /// Takes the filtered list once per render instead of re-filtering for each use.
+    @ViewBuilder
+    private func conversationRows(filtered: [ConversationListItem]) -> some View {
+        let visible = ConversationListWindow.visibleItems(filtered, limit: visibleLimit, searching: isSearching)
+        if filtered.isEmpty {
+            ContentUnavailableView.search(text: searchQuery)
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+        } else {
+            ForEach(visible) { item in
+                conversationRow(item)
+            }
+            if ConversationListWindow.showsMoreControl(
+                totalCount: filtered.count,
+                visibleCount: visible.count,
+                searching: isSearching
+            ) {
+                Button {
+                    visibleLimit = ConversationListWindow.nextLimit(
+                        current: visibleLimit,
+                        totalCount: filtered.count
+                    )
+                } label: {
+                    Text("More")
+                        .font(.subheadline)
+                        .foregroundStyle(HarnessPalette.textMuted)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.plain)
+                .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+                .accessibilityLabel(
+                    "Show \(ConversationListWindow.pageSize) more conversations"
+                )
+            }
+        }
     }
 
     private func deleteConversation(id: String) {
@@ -231,7 +233,7 @@ struct ConversationListView: View {
         .listRowBackground(HarnessPalette.background)
         .listRowSeparatorTint(HarnessPalette.separator)
         .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
-        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             Button(role: .destructive) {
                 deleteConversation(id: item.id)
             } label: {

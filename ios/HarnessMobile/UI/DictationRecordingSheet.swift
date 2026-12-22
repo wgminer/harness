@@ -172,11 +172,14 @@ struct DictationRecordingSheet: View {
             .navigationTitle(navigationTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
-                        Task { await cancelAndDismiss() }
+                // While recording, the x beside the stop button is the cancel; a second one up here was a duplicate.
+                if phase != .recording {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") {
+                            Task { await cancelAndDismiss() }
+                        }
+                        .foregroundStyle(HarnessPalette.textMuted)
                     }
-                    .foregroundStyle(HarnessPalette.textMuted)
                 }
             }
         }

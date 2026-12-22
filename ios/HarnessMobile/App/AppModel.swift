@@ -576,7 +576,7 @@ final class AppModel: ObservableObject {
             return "Synced \(ago)"
         }
         if R2SettingsStore.isConfigured {
-            return "No sync completed yet on this phone."
+            return "Not synced yet."
         }
         return "Scan the sync QR code from Harness on your Mac to sync chats."
     }
