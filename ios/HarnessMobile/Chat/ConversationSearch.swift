@@ -337,6 +337,7 @@ enum ConversationSearch {
             in: localDataDir,
             relativePath: LocalDataLayout.conversationsFile
         )
+        ConversationStore.waitForPendingWrites()
         guard FileManager.default.fileExists(atPath: conversationsPath.path) else { return [] }
         let data = try LocalDataLayout.readRegularFileData(at: conversationsPath)
         guard !data.isEmpty else { return [] }

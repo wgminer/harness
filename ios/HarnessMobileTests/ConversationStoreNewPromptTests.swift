@@ -171,6 +171,8 @@ final class ConversationStoreNewPromptTests: XCTestCase {
         let newId = try store.createConversation()
         try store.appendMessage(conversationId: newId, role: .user, content: "Hello")
         try store.patchConversationMeta(conversationId: "conv_grill", title: "Renamed", titleSource: "auto")
+        // Writes land on the store's disk queue; this test reads the raw file.
+        ConversationStore.waitForPendingWrites()
 
         let saved = try XCTUnwrap(
             JSONSerialization.jsonObject(with: Data(contentsOf: path)) as? [String: [String: Any]]

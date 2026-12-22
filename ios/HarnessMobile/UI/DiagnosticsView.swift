@@ -99,6 +99,7 @@ struct DiagnosticsView: View {
         case .hang: return "Freeze"
         case .uncleanExit: return "Ended while open"
         case .systemReport: return "System report"
+        case .saveFailed: return "Save failed"
         }
     }
 }

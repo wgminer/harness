@@ -474,6 +474,8 @@ final class AppModel: ObservableObject {
         }
 
         do {
+            // The bundle is built from the files, so queued store writes must land first.
+            await ConversationStore.flushPendingWrites()
             let outcome = try await syncEngine.syncNow(forcePull: forcePull)
             applyOutcome(outcome)
             if outcome.localDataChanged {

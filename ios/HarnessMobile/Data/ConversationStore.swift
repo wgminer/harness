@@ -20,6 +20,35 @@ final class ConversationStore: ObservableObject {
         let size: Int
     }
 
+    /// Map writes queued on `diskQueue` that have not landed. While any are pending, the
+    /// in-memory map is newer than the file, so reads trust it instead of the file.
+    private var pendingMapWrites = 0
+
+    /// Every conversations.json and messages file write runs here, in order, so the main
+    /// thread never encodes or writes the library. Disk readers wait on it first (see
+    /// `waitForPendingWrites`) so they never see a file older than memory.
+    nonisolated static let diskQueue: DispatchQueue = {
+        let queue = DispatchQueue(label: "harness.conversation-store.disk", qos: .userInitiated)
+        queue.setSpecific(key: diskQueueKey, value: true)
+        return queue
+    }()
+
+    private nonisolated static let diskQueueKey = DispatchSpecificKey<Bool>()
+
+    /// Blocks until queued writes land. Call it before reading store files from disk; it
+    /// returns at once when already on the queue, so queued work can read without deadlocking.
+    nonisolated static func waitForPendingWrites() {
+        guard DispatchQueue.getSpecific(key: diskQueueKey) == nil else { return }
+        diskQueue.sync {}
+    }
+
+    /// Async form for sync and other main-actor callers that must not block.
+    nonisolated static func flushPendingWrites() async {
+        await withCheckedContinuation { continuation in
+            diskQueue.async { continuation.resume() }
+        }
+    }
+
     init(localDataDir: URL) {
         self.localDataDir = localDataDir
     }
@@ -172,6 +201,7 @@ final class ConversationStore: ObservableObject {
     }
 
     nonisolated static func loadMessages(localDataDir: URL, conversationId: String) throws -> [MessageRecord] {
+        waitForPendingWrites()
         let path = LocalDataLayout.fileURL(in: localDataDir, relativePath: LocalDataLayout.messagesPath(conversationId: conversationId))
         guard FileManager.default.fileExists(atPath: path.path) else { return [] }
         let data = try LocalDataLayout.readRegularFileData(at: path)
@@ -179,19 +209,37 @@ final class ConversationStore: ObservableObject {
     }
 
     func saveMessages(conversationId: String, messages: [MessageRecord]) throws {
-        try LocalDataLayout.ensureDirectories(at: localDataDir)
-        let path = LocalDataLayout.fileURL(in: localDataDir, relativePath: LocalDataLayout.messagesPath(conversationId: conversationId))
-        let data = try JSONEncoder().encode(messages)
-        try data.write(to: path, options: .atomic)
+        enqueueMessagesWrite(conversationId: conversationId) { _ in messages }
+    }
+
+    /// Reads, transforms, and writes one messages file on `diskQueue`, after earlier writes.
+    private func enqueueMessagesWrite(
+        conversationId: String,
+        transform: @escaping @Sendable ([MessageRecord]) -> [MessageRecord]
+    ) {
+        let dir = localDataDir
+        Self.diskQueue.async {
+            do {
+                let current = try Self.loadMessages(localDataDir: dir, conversationId: conversationId)
+                try LocalDataLayout.ensureDirectories(at: dir)
+                let path = LocalDataLayout.fileURL(in: dir, relativePath: LocalDataLayout.messagesPath(conversationId: conversationId))
+                try JSONEncoder().encode(transform(current)).write(to: path, options: .atomic)
+            } catch {
+                Self.recordWriteFailure("messages", error)
+            }
+        }
         notifyContentChanged()
+    }
+
+    private nonisolated static func recordWriteFailure(_ file: String, _ error: Error) {
+        DiagnosticsLog.record(.saveFailed, detail: "\(file): \(error.localizedDescription)")
     }
 
     @discardableResult
     func createConversation() throws -> String {
         try LocalDataLayout.ensureDirectories(at: localDataDir)
         let id = generateId(prefix: "conv")
-        var map = try loadConversationMapRaw()
-        map[id] = ConversationMeta(
+        let meta = ConversationMeta(
             title: nil,
             createdAt: Int64(Date().timeIntervalSince1970 * 1000),
             sessionKind: "chat",
@@ -200,7 +248,7 @@ final class ConversationStore: ObservableObject {
             titleSource: nil,
             dictationReplyAction: nil
         )
-        try saveConversationMap(map)
+        try updateMap { $0[id] = meta }
         try saveMessages(conversationId: id, messages: [])
         // Empty chats stay off the sidebar until they have messages — skip full reload.
         return id
@@ -222,9 +270,7 @@ final class ConversationStore: ObservableObject {
             titleSource: "auto",
             dictationReplyAction: nil
         )
-        var map = try loadConversationMapRaw()
-        map[id] = meta
-        try saveConversationMap(map)
+        try updateMap { $0[id] = meta }
         let record = MessageRecord(
             role: MessageRole.user.rawValue,
             content: userMessage,
@@ -249,8 +295,7 @@ final class ConversationStore: ObservableObject {
         titleSource: String? = nil,
         dictationReplyAction: String? = nil
     ) throws {
-        var map = try loadConversationMapRaw()
-        guard var meta = map[conversationId] else { return }
+        guard var meta = try loadConversationMapRaw()[conversationId] else { return }
         if dictationReplyAction == nil, meta.titleSource == "user" || meta.titleSource == "imported" {
             return
         }
@@ -262,8 +307,8 @@ final class ConversationStore: ObservableObject {
         if let dictationReplyAction {
             meta.dictationReplyAction = dictationReplyAction
         }
-        map[conversationId] = meta
-        try saveConversationMap(map)
+        let updated = meta
+        try updateMap { $0[conversationId] = updated }
         upsertSidebarItem(
             conversationId: conversationId,
             meta: meta,
@@ -297,18 +342,16 @@ final class ConversationStore: ObservableObject {
         attachments: [MessageAttachment]? = nil,
         timestamp: Int64? = nil
     ) throws {
-        var messages = try loadMessages(conversationId: conversationId)
-        messages.append(MessageRecord(
+        let record = MessageRecord(
             role: role.rawValue,
             content: content,
             timestamp: timestamp ?? Int64(Date().timeIntervalSince1970 * 1000),
             model: model,
             toolCalls: toolCalls,
             attachments: attachments
-        ))
-        try saveMessages(conversationId: conversationId, messages: messages)
-        var map = try loadConversationMapRaw()
-        guard var meta = map[conversationId] else { return }
+        )
+        enqueueMessagesWrite(conversationId: conversationId) { $0 + [record] }
+        guard var meta = try loadConversationMapRaw()[conversationId] else { return }
         var mapDirty = false
         if meta.hasMessages != true {
             meta.hasMessages = true
@@ -319,8 +362,8 @@ final class ConversationStore: ObservableObject {
             mapDirty = true
         }
         if mapDirty {
-            map[conversationId] = meta
-            try saveConversationMap(map)
+            let updated = meta
+            try updateMap { $0[conversationId] = updated }
         }
         upsertSidebarItem(conversationId: conversationId, meta: meta, hasMessages: true)
     }
@@ -370,12 +413,11 @@ final class ConversationStore: ObservableObject {
     func setUserTitle(conversationId: String, title: String) throws {
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
-        var map = try loadConversationMapRaw()
-        guard var meta = map[conversationId] else { return }
+        guard var meta = try loadConversationMapRaw()[conversationId] else { return }
         meta.title = trimmed
         meta.titleSource = "user"
-        map[conversationId] = meta
-        try saveConversationMap(map)
+        let updated = meta
+        try updateMap { $0[conversationId] = updated }
         upsertSidebarItem(
             conversationId: conversationId,
             meta: meta,
@@ -384,16 +426,17 @@ final class ConversationStore: ObservableObject {
     }
 
     func deleteConversation(id: String) throws {
-        var map = try loadConversationMapRaw()
-        guard map.removeValue(forKey: id) != nil else { return }
-        try saveConversationMap(map)
+        guard try loadConversationMapRaw()[id] != nil else { return }
+        try updateMap { $0.removeValue(forKey: id) }
 
         let messagesPath = LocalDataLayout.fileURL(
             in: localDataDir,
             relativePath: LocalDataLayout.messagesPath(conversationId: id)
         )
-        if FileManager.default.fileExists(atPath: messagesPath.path) {
-            try? FileManager.default.removeItem(at: messagesPath)
+        Self.diskQueue.async {
+            if FileManager.default.fileExists(atPath: messagesPath.path) {
+                try? FileManager.default.removeItem(at: messagesPath)
+            }
         }
         DictationRecordingIndex.unlink(conversationId: id)
         conversations.removeAll { $0.id == id }
@@ -410,7 +453,8 @@ final class ConversationStore: ObservableObject {
         let localRevision: String
         do {
             localRevision = try await Task.detached(priority: .utility) {
-                try BundleCodec.computeRevision(
+                ConversationStore.waitForPendingWrites()
+                return try BundleCodec.computeRevision(
                     localDataDir: dir,
                     scopes: SyncScopes.userContentScopes,
                     fallbackDir: PassthroughStore(localDataDir: dir).filesDir
@@ -496,6 +540,9 @@ final class ConversationStore: ObservableObject {
     // MARK: - Private
 
     func loadConversationMapRaw() throws -> [String: ConversationMeta] {
+        if pendingMapWrites > 0, let cachedMap {
+            return cachedMap
+        }
         // Sync pulls and the off-main bootstrap write the file directly, so trust the cache
         // only while the file's size and modification date still match.
         let fingerprint = conversationMapFingerprint()
@@ -509,6 +556,10 @@ final class ConversationStore: ObservableObject {
     }
 
     private func conversationMapFingerprint() -> MapFingerprint? {
+        Self.conversationMapFingerprint(localDataDir: localDataDir)
+    }
+
+    private nonisolated static func conversationMapFingerprint(localDataDir: URL) -> MapFingerprint? {
         let path = LocalDataLayout.fileURL(in: localDataDir, relativePath: LocalDataLayout.conversationsFile)
         guard let attributes = try? FileManager.default.attributesOfItem(atPath: path.path) else { return nil }
         return MapFingerprint(
@@ -518,6 +569,7 @@ final class ConversationStore: ObservableObject {
     }
 
     nonisolated static func loadConversationMapRaw(localDataDir: URL) throws -> [String: ConversationMeta] {
+        waitForPendingWrites()
         let path = LocalDataLayout.fileURL(in: localDataDir, relativePath: LocalDataLayout.conversationsFile)
         guard FileManager.default.fileExists(atPath: path.path) else { return [:] }
         let data: Data
@@ -546,11 +598,50 @@ final class ConversationStore: ObservableObject {
         }
     }
 
+    /// Whole-map write that waits for queued writes; only the prune paths use it.
     private func saveConversationMap(_ map: [String: ConversationMeta]) throws {
+        Self.waitForPendingWrites()
         try Self.saveConversationMap(map, localDataDir: localDataDir)
         cachedMap = map
         cachedMapFingerprint = conversationMapFingerprint()
         notifyContentChanged()
+    }
+
+    /// Applies `change` to the map in memory now, and to the file on `diskQueue`. The queued
+    /// copy re-reads the file first, so a sync pull that landed in between is kept, not overwritten.
+    private func updateMap(_ change: @escaping @Sendable (inout [String: ConversationMeta]) -> Void) throws {
+        var map = try loadConversationMapRaw()
+        change(&map)
+        cachedMap = map
+        pendingMapWrites += 1
+        let dir = localDataDir
+        Self.diskQueue.async { [weak self] in
+            var written: [String: ConversationMeta]?
+            do {
+                var onDisk = try Self.loadConversationMapRaw(localDataDir: dir)
+                change(&onDisk)
+                try Self.saveConversationMap(onDisk, localDataDir: dir)
+                written = onDisk
+            } catch {
+                Self.recordWriteFailure("conversations.json", error)
+            }
+            let fingerprint = Self.conversationMapFingerprint(localDataDir: dir)
+            // main.async keeps completions in queue order, which Task hops do not promise.
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    self?.finishMapWrite(written, fingerprint: fingerprint)
+                }
+            }
+        }
+        notifyContentChanged()
+    }
+
+    private func finishMapWrite(_ written: [String: ConversationMeta]?, fingerprint: MapFingerprint?) {
+        pendingMapWrites -= 1
+        guard pendingMapWrites == 0 else { return }
+        // The last write holds every change plus anything a pull wrote meanwhile.
+        cachedMap = written
+        cachedMapFingerprint = written == nil ? nil : fingerprint
     }
 
     private nonisolated static func saveConversationMap(_ map: [String: ConversationMeta], localDataDir: URL) throws {

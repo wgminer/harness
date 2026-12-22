@@ -10,6 +10,8 @@ struct DiagnosticsEvent: Codable, Identifiable, Equatable {
         case uncleanExit
         /// A crash or hang report delivered by MetricKit (usually on the next launch).
         case systemReport
+        /// A conversation or message write failed after the screen already showed the change.
+        case saveFailed
     }
 
     var id: String { "\(kind.rawValue)-\(at.timeIntervalSince1970)" }
