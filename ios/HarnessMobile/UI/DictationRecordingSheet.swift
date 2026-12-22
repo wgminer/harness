@@ -400,10 +400,17 @@ struct DictationRecordingSheet: View {
                         .font(.body)
                         .foregroundStyle(HarnessPalette.textMuted)
                 }
-                if hasRecording {
-                    Text("Your recording is saved.")
-                        .font(.subheadline)
-                        .foregroundStyle(HarnessPalette.textFaint)
+                if let savedAudioURL {
+                    Button {
+                        revealInFiles(savedAudioURL)
+                    } label: {
+                        Text("Your recording is saved.")
+                            .font(.subheadline)
+                            .underline()
+                            .foregroundStyle(HarnessPalette.textMuted)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Shows the recording in Files")
                 }
             }
             .multilineTextAlignment(.center)
@@ -448,6 +455,20 @@ struct DictationRecordingSheet: View {
             .buttonStyle(.plain)
         }
         .padding(.horizontal, 32)
+    }
+
+    /// Documents is exposed to Files (UIFileSharingEnabled), so the shareddocuments scheme opens
+    /// Files at the recording itself. Falls back to the share sheet if Files can't be opened.
+    private func revealInFiles(_ url: URL) {
+        // absoluteString keeps the path percent-encoded; only the scheme changes.
+        let filesString = url.absoluteString.replacingOccurrences(of: "file://", with: "shareddocuments://")
+        guard url.isFileURL, let filesURL = URL(string: filesString) else {
+            showFailedRecordingShareSheet = true
+            return
+        }
+        UIApplication.shared.open(filesURL) { opened in
+            if !opened { showFailedRecordingShareSheet = true }
+        }
     }
 
     private func recordAgainAfterFailure() {
