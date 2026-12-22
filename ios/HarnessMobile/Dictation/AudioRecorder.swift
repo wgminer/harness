@@ -1,6 +1,7 @@
 import AVFoundation
 import CoreGraphics
 import Foundation
+import UIKit
 
 enum AudioRecorderError: LocalizedError, Equatable {
     case permissionDenied
@@ -40,6 +41,40 @@ enum AudioRecorderMetering {
         let clamped = min(max(power, silenceFloor), speechCeiling)
         let linear = (clamped - silenceFloor) / (speechCeiling - silenceFloor)
         return CGFloat(min(max(pow(linear, compressionExponent), 0), 1))
+    }
+
+    static func smooth(current: Float, toward target: Float) -> Float {
+        current + (target - current) * (target > current ? attack : release)
+    }
+
+    /// Locked, nothing draws: tick only often enough to track the session peak and the clock.
+    static let backgroundTickInterval: TimeInterval = 1.0 / 5.0
+}
+
+/// Level for the live waveform. A fixed floor made a humming room look like quiet talking,
+/// so this measures speech against the room's own noise: the floor drops at once to any
+/// quieter reading and creeps up slowly, which a pause between sentences keeps pulling down.
+enum VoiceMetering {
+    static let floorMin: Float = -70
+    static let floorMax: Float = -30
+    /// dB per foreground tick (60 Hz): about 3 dB per second of sustained sound.
+    static let floorRise: Float = 0.05
+    /// Speech has to clear the room by this much before anything moves.
+    static let gate: Float = 2
+    /// dB above the gate that reads as full height; ordinary talking at arm's length lands mid-scale.
+    static let range: Float = 24
+    static let attack: Float = 0.6
+    static let release: Float = 0.14
+
+    static func trackFloor(_ floor: Float, average: Float) -> Float {
+        let next = average < floor ? average : floor + floorRise
+        return min(max(next, floorMin), floorMax)
+    }
+
+    static func level(average: Float, floor: Float) -> Float {
+        let above = average - floor - gate
+        guard above > 0 else { return 0 }
+        return min(pow(above / range, 0.8), 1)
     }
 
     static func smooth(current: Float, toward target: Float) -> Float {
@@ -103,6 +138,8 @@ final class AudioRecorder: NSObject, ObservableObject, AVAudioRecorderDelegate {
     private(set) var currentMeterLevel: CGFloat = 0
     /// Raw meter in dBFS (louder of peak and average), for visuals that map level themselves.
     private(set) var currentMeterDecibels: Float = -160
+    /// 0...1 speech level against the room's noise floor, for the live waveform.
+    private(set) var currentVoiceLevel: CGFloat = 0
     /// File preserved after unexpected teardown for retry/share.
     private(set) var preservedRecordingURL: URL?
     /// True for user stop/cancel so the sheet watchdog ignores the drop.
@@ -118,6 +155,9 @@ final class AudioRecorder: NSObject, ObservableObject, AVAudioRecorderDelegate {
     private var startGeneration = 0
     private var sessionObservers: [NSObjectProtocol] = []
     private var categoryPrepared = false
+    private var voiceFloor: Float = VoiceMetering.floorMax
+    private var smoothedVoice: Float = 0
+    private var isInBackground = false
 
     var permissionProvider: () async -> Bool = {
         await AudioRecorder.requestRecordPermissionIfNeeded()
@@ -194,6 +234,8 @@ final class AudioRecorder: NSObject, ObservableObject, AVAudioRecorderDelegate {
         startedAt = Date()
         elapsedMs = 0
         resetMetering()
+        // Read fresh each take: the recorder is created at launch, before the app is active.
+        isInBackground = UIApplication.shared.applicationState == .background
         installSessionObservers()
         startTimer()
         return capture.url
@@ -365,6 +407,46 @@ final class AudioRecorder: NSObject, ObservableObject, AVAudioRecorderDelegate {
                 }
             }
         )
+
+        // Recording keeps going while locked (audio background mode), but nothing is on
+        // screen, so the 60 Hz meter would only burn battery.
+        sessionObservers.append(
+            center.addObserver(
+                forName: UIApplication.didEnterBackgroundNotification,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.enterBackground() }
+            }
+        )
+        sessionObservers.append(
+            center.addObserver(
+                forName: UIApplication.willEnterForegroundNotification,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.enterForeground() }
+            }
+        )
+    }
+
+    private func enterBackground() {
+        isInBackground = true
+        guard isRecording, timer != nil else { return }
+        startTimer()
+    }
+
+    private func enterForeground() {
+        isInBackground = false
+        guard isRecording else { return }
+        // Start the waveform from rest instead of whatever was smoothed before the lock.
+        resetMeteringLevels()
+        if let startedAt {
+            elapsedMs = Int(Date().timeIntervalSince(startedAt) * 1000)
+        }
+        if timer != nil {
+            startTimer()
+        }
     }
 
     private func removeSessionObservers() {
@@ -488,11 +570,14 @@ final class AudioRecorder: NSObject, ObservableObject, AVAudioRecorderDelegate {
 
     private func startTimer() {
         stopTimer()
-        let timer = Timer(timeInterval: AudioRecorderMetering.tickInterval, repeats: true) { [weak self] _ in
+        let interval = isInBackground
+            ? AudioRecorderMetering.backgroundTickInterval
+            : AudioRecorderMetering.tickInterval
+        let timer = Timer(timeInterval: interval, repeats: true) { [weak self] _ in
             // Scheduled on the main run loop, so this is already the main actor.
             MainActor.assumeIsolated { self?.timerFired() }
         }
-        timer.tolerance = AudioRecorderMetering.tickInterval / 4
+        timer.tolerance = interval / 4
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
     }
@@ -537,11 +622,21 @@ final class AudioRecorder: NSObject, ObservableObject, AVAudioRecorderDelegate {
         if level > peakLevelDuringSession {
             peakLevelDuringSession = level
         }
+
+        // Smoothing and floor rates assume the 60 Hz foreground tick.
+        guard !isInBackground else { return }
+        voiceFloor = VoiceMetering.trackFloor(voiceFloor, average: average)
+        smoothedVoice = VoiceMetering.smooth(
+            current: smoothedVoice,
+            toward: VoiceMetering.level(average: average, floor: voiceFloor)
+        )
+        currentVoiceLevel = CGFloat(smoothedVoice)
     }
 
     private func resetMetering() {
         resetMeteringLevels()
         peakLevelDuringSession = 0
+        voiceFloor = VoiceMetering.floorMax
     }
 
     private func resetMeteringLevels() {
@@ -550,5 +645,7 @@ final class AudioRecorder: NSObject, ObservableObject, AVAudioRecorderDelegate {
         peakHoldRemaining = 0
         currentMeterLevel = 0
         currentMeterDecibels = -160
+        smoothedVoice = 0
+        currentVoiceLevel = 0
     }
 }
