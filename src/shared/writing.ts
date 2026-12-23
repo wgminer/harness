@@ -33,7 +33,7 @@ export interface Note extends NoteSummary {
   initialCursorOffset?: number;
 }
 
-/** A passage sent to the Composer's rewrites: Clarify, Shorten or Structure. */
+/** A passage sent to the Composer's rewrites: Clarify, Shorten or Fix. */
 export interface NoteRefineInput {
   selectedText: string;
   beforeText: string;

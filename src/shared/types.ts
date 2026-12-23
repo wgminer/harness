@@ -135,7 +135,7 @@ export interface Settings {
     };
     /** Canonical names/terms injected into transcript cleanup (not a mechanical replace). */
     glossary: string[];
-    /** Path to a writing-style guide that Clarify follows (desktop only; `~` allowed). */
+    /** Path to a writing-style guide that Clarify and Shorten follow (desktop only; `~` allowed). */
     styleFilePath?: string;
   };
   /** Optional Tavily API key for the `web_search` assistant tool. */

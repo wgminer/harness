@@ -1,11 +1,13 @@
-//! The writing-style file Clarify follows (`transcription.styleFilePath`).
+//! The writing-style file Clarify and Shorten follow (`transcription.styleFilePath`).
 //!
 //! The file lives wherever the user keeps it (for example a voice guide in a
-//! preferences repo) and is read on each Clarify, so edits apply right away.
+//! preferences repo) and is read on each rewrite, so edits apply right away.
 
 use std::path::PathBuf;
 
 use serde::Serialize;
+
+use crate::recording::transcript_cleanup::preferred_spellings_block;
 
 /// Long guides are cut here so one file can't crowd out the transcript.
 const MAX_STYLE_CHARS: usize = 12_000;
@@ -58,11 +60,26 @@ fn style_path(settings: &serde_json::Value) -> Option<String> {
         .map(str::to_string)
 }
 
-/// The style guide to give Clarify, or `None` when unset, missing, or empty.
+/// The style guide to give a rewrite, or `None` when unset, missing, or empty.
 pub async fn load_writing_style(settings: &serde_json::Value) -> Option<String> {
     let path = style_path(settings)?;
     let text = tokio::fs::read_to_string(expand_home(&path)).await.ok()?;
     prepare(&text)
+}
+
+/// Adds the style guide, then the preferred spellings, to a rewrite's instructions.
+/// Spellings go last, as in cleanup, so they read as the final word on names.
+pub fn with_style_and_spellings(instructions: &str, style: Option<&str>, glossary: &[String]) -> String {
+    let mut out = instructions.to_string();
+    if let Some(style) = style {
+        out.push_str("\n\nWriting style (write the way this guide describes):\n");
+        out.push_str(style);
+    }
+    if let Some(block) = preferred_spellings_block(glossary) {
+        out.push_str("\n\n");
+        out.push_str(&block);
+    }
+    out
 }
 
 #[derive(Debug, Serialize)]

@@ -1,4 +1,4 @@
-//! How long recent rewrites (Clarify, Shorten, Structure) took, for speed checks.
+//! How long recent rewrites (Clarify, Shorten, Fix) took, for speed checks.
 //! Local only: `.harness/rewrite-timings.json` sits outside every sync scope and
 //! holds no text, only its length.
 

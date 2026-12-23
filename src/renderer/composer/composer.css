@@ -22,7 +22,7 @@
 
 /*
  * Centered like a single-message dictation: equal flexible space above the text
- * and below it. Clarify, Shorten and Structure are pinned to the bottom of
+ * and below it. Clarify, Shorten and Fix are pinned to the bottom of
  * the page like the dictation pills, and a rewrite's controls take their
  * place; versions float at the top right.
  */
@@ -144,7 +144,7 @@
 }
 
 /*
- * Clarify, Shorten and Structure, pinned to the bottom of the page like the
+ * Clarify, Shorten and Fix, pinned to the bottom of the page like the
  * dictation's Ask in chat button; a rewrite's controls replace them all.
  */
 .composer-actions {

@@ -1,12 +1,12 @@
 import { useCallback, useRef, useState } from "react";
 import type { NoteRefineInput, NoteRefineOption } from "../../shared/writing";
 
-export type RewriteKind = "tighten" | "clarify" | "structure";
+export type RewriteKind = "tighten" | "clarify" | "proofread";
 
 export const REWRITE_LABELS: Record<RewriteKind, { verb: string; done: string }> = {
   tighten: { verb: "Shorten", done: "Shortened" },
   clarify: { verb: "Clarify", done: "Clarified" },
-  structure: { verb: "Structure", done: "Structured" },
+  proofread: { verb: "Fix", done: "Fixed" },
 };
 
 /** A whole-text rewrite being previewed: every version asked for so far, and the one showing. */
@@ -27,7 +27,7 @@ export interface ComposerVersion {
 }
 
 /**
- * Whole-text rewrites (Clarify, Shorten, Structure) with regenerate, and a version history
+ * Whole-text rewrites (Clarify, Shorten, Fix) with regenerate, and a version history
  * the user can step back and forth through. A version is saved for every
  * applied change; typing in between is saved as "Edited" before the next one,
  * so stepping back never loses words.
@@ -61,15 +61,18 @@ export function useComposerRewrite(text: string, replaceAll: (next: string) => v
         const result: NoteRefineOption[] =
           kind === "tighten"
             ? await notesApi.tighten(input)
-            : kind === "structure"
-              ? await notesApi.structure(input)
+            : kind === "proofread"
+              ? await notesApi.proofread(input)
               : await notesApi.clarify(input);
         if (id !== requestId.current) return;
         const next = result[0]?.text?.trim();
         setRewrite((r) => {
           if (!r) return r;
           if (!next) return { ...r, loading: false, error: "Nothing came back." };
-          if (next === source.trim()) return { ...r, loading: false, error: "That version matched the original." };
+          if (next === source.trim()) {
+            const error = kind === "proofread" ? "Nothing to fix." : "That version matched the original.";
+            return { ...r, loading: false, error };
+          }
           const candidates = [...r.candidates, next];
           return { ...r, candidates, index: candidates.length - 1, loading: false, error: null };
         });

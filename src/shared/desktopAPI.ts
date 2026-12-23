@@ -275,7 +275,7 @@ export interface HarnessAPI {
     /** Composer: the passage said more clearly, in the writing style (same rewrite as dictation Clarify). */
     clarify: (input: NoteRefineInput) => Promise<NoteRefineOption[]>;
     /** Composer: the passage organized into markdown bullets, steps and short paragraphs. */
-    structure: (input: NoteRefineInput) => Promise<NoteRefineOption[]>;
+    proofread: (input: NoteRefineInput) => Promise<NoteRefineOption[]>;
     print: (html: string, jobName?: string) => Promise<{ success: boolean }>;
     openSticky: (noteId: string) => Promise<{
       noteId: string;

@@ -8,7 +8,8 @@ use serde_json::Value;
 
 use crate::dictation_timing::StepTimer;
 use crate::llm::{Completion, ModelTier, Provider};
-use crate::recording::transcript_cleanup::{clarify_prompt, preferred_spellings_block, resolve_glossary};
+use crate::recording::transcript_cleanup::{clarify_prompt, resolve_glossary};
+use crate::recording::writing_style::with_style_and_spellings;
 use crate::recording::{
     resolve_cleanup_output, rewrite_timeout, CLEANUP_SYSTEM_BASE, TRANSCRIPT_END_MARKER,
     TRANSCRIPT_START_MARKER,
@@ -16,17 +17,8 @@ use crate::recording::{
 use crate::rewrite_timing::RewriteTimer;
 
 fn build_clarify_system_prompt(glossary: &[String], style: Option<&str>) -> String {
-    let mut out = format!("{CLEANUP_SYSTEM_BASE}\n\nEditing instructions:\n{}", clarify_prompt());
-    if let Some(style) = style {
-        out.push_str("\n\nWriting style (write the way this guide describes):\n");
-        out.push_str(style);
-    }
-    // Spellings last, as in cleanup, so they read as the final word on names.
-    if let Some(block) = preferred_spellings_block(glossary) {
-        out.push_str("\n\n");
-        out.push_str(&block);
-    }
-    out
+    let instructions = format!("{CLEANUP_SYSTEM_BASE}\n\nEditing instructions:\n{}", clarify_prompt());
+    with_style_and_spellings(&instructions, style, glossary)
 }
 
 fn build_clarify_user_message(transcript: &str) -> String {
@@ -93,7 +85,7 @@ mod tests {
     fn system_prompt_has_clarify_instructions_and_spellings() {
         let prompt = build_clarify_system_prompt(&["Slackbot".into(), "Block Kit".into()], None);
         assert!(prompt.contains("transcript editor for dictation"));
-        assert!(prompt.contains("says the same thing clearly"));
+        assert!(prompt.contains("what they are trying to say"));
         assert!(prompt.contains("- Slackbot"));
         assert!(prompt.contains("- Block Kit"));
     }
@@ -106,7 +98,7 @@ mod tests {
     #[test]
     fn style_sits_between_instructions_and_spellings() {
         let prompt = build_clarify_system_prompt(&["Slackbot".into()], Some("Short sentences. No hedging."));
-        let instructions = prompt.find("says the same thing clearly").unwrap();
+        let instructions = prompt.find("what they are trying to say").unwrap();
         let style = prompt.find("Short sentences. No hedging.").unwrap();
         let spellings = prompt.find("- Slackbot").unwrap();
         assert!(instructions < style && style < spellings);

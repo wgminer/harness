@@ -22,7 +22,7 @@ interface ComposerViewProps {
 /**
  * The Composer: one surface for refining a short piece of text. The mirror
  * draws the text and `ComposerCaret` the caret; a transparent textarea on top
- * takes typing and selection. Clarify (⌥C), Shorten (⌥T) and Structure rewrite
+ * takes typing and selection. Clarify (⌥C), Shorten (⌥T) and Fix rewrite
  * the whole text in place, as a preview; Enter keeps it, Esc puts it back,
  * hold ⌥ to see the original. ⌥[ and ⌥] roll through saved versions. A dictation opens
  * here; its Ask in chat button sits in the bottom strip as `actions`, after Copy.
@@ -208,10 +208,10 @@ export function ComposerView({ initialText, onTextChange, actions }: ComposerVie
             <button
               type="button"
               className="btn btn-ghost btn-compact"
-              onClick={() => startRewrite("structure")}
+              onClick={() => startRewrite("proofread")}
               disabled={!c.text.trim()}
             >
-              Structure
+              Fix
             </button>
             <span className="composer-actions__divider" aria-hidden="true" />
             <button

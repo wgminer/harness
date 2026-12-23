@@ -115,7 +115,7 @@ pub(crate) fn cleanup_timeout(transcript: &str) -> std::time::Duration {
 
 const REWRITE_THINKING_SECS: u64 = 60;
 
-/// Request timeout for a rewrite the user asked for (Clarify, Shorten, Structure).
+/// Request timeout for a rewrite the user asked for (Clarify, Shorten, Fix).
 /// These can run on a reasoning model, which thinks before it writes anything.
 pub(crate) fn rewrite_timeout(text: &str) -> std::time::Duration {
     cleanup_timeout(text) + std::time::Duration::from_secs(REWRITE_THINKING_SECS)

@@ -97,7 +97,7 @@ function useWritingStyleStatus(path: string) {
 function writingStyleDescription(status: WritingStyleStatus | null): string {
   if (status?.state === "loaded") return `Loaded, ${(status.chars ?? 0).toLocaleString()} characters.`;
   if (status?.state === "missing") return "File not found.";
-  return "A file that describes how you write, such as a voice guide.";
+  return "A file that describes how you write, such as a voice guide. Clarify and Shorten follow it.";
 }
 
 export interface VoiceSettingsTabProps {

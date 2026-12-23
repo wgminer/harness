@@ -14,7 +14,7 @@ import { emitBrowserEvent, onBrowserEvent } from "./browserEvents";
 import { browserContextPreview, browserSystemPromptPreview } from "./browserPrompt";
 import { createBrowserStore, type BrowserSecrets } from "./browserStore";
 import type { HostedProviderId } from "../../shared/chatProviders";
-import { demoClarifyVersion, demoStructureVersion, demoTighten, demoTightenVersion } from "./browserRefine";
+import { demoClarifyVersion, demoProofreadVersion, demoTighten, demoTightenVersion } from "./browserRefine";
 
 const WEB_UNSUPPORTED = "This action is desktop-only. The browser shell keeps chat, notes, and settings in localStorage.";
 const externalButtonStub: ExternalButtonStatus = {
@@ -292,7 +292,7 @@ export function createBrowserAdapter(): HarnessAPI {
             ]
           : demoTightenVersion(selectedText),
       clarify: async ({ selectedText }) => demoClarifyVersion(selectedText),
-      structure: async ({ selectedText }) => demoStructureVersion(selectedText),
+      proofread: async ({ selectedText }) => demoProofreadVersion(selectedText),
       print: async () => ({ success: false }),
       openSticky: async () => {
         throw new Error(WEB_UNSUPPORTED);

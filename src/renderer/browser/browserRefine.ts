@@ -44,11 +44,12 @@ export function demoClarifyVersion(selected: string): Promise<NoteRefineOption[]
   return demoDelay([{ text: applyVariant(demoTighten(selected), rules) }]);
 }
 
-/** Stand-in Structure: one bullet per sentence, so the markdown styling can be seen. */
-export function demoStructureVersion(selected: string): Promise<NoteRefineOption[]> {
-  const sentences = selected
-    .split(/(?<=[.!?])\s+/)
-    .map((s) => s.trim())
-    .filter(Boolean);
-  return demoDelay([{ text: sentences.map((s) => `- ${s}`).join("\n") }]);
+/** Stand-in Fix: capitalizes sentences and closes the last one. */
+export function demoProofreadVersion(selected: string): Promise<NoteRefineOption[]> {
+  const text = selected
+    .trim()
+    .replace(/\bi\b/g, "I")
+    .replace(/(^|[.!?]\s+)([a-z])/g, (_, lead: string, letter: string) => lead + letter.toUpperCase())
+    .replace(/(\w)$/, "$1.");
+  return demoDelay([{ text }]);
 }

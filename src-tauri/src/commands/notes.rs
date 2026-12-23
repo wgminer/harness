@@ -83,10 +83,10 @@ pub async fn notes_tighten(input: Value) -> Result<Value, String> {
     serde_json::to_value(options).map_err(map_err)
 }
 
-/// Composer: the whole text organized into markdown lists and short paragraphs.
+/// Composer: the whole text with its grammar and typos fixed.
 #[command(rename_all = "camelCase")]
-pub async fn notes_structure(input: Value) -> Result<Value, String> {
-    let options = refine::structure(&refine_input(input)?).await?;
+pub async fn notes_proofread(input: Value) -> Result<Value, String> {
+    let options = refine::proofread(&refine_input(input)?).await?;
     serde_json::to_value(options).map_err(map_err)
 }
 
