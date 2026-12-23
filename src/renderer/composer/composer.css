@@ -166,10 +166,12 @@
 }
 
 /*
- * Focused on arrival so Enter runs it; the accent border shows that. The .btn
- * classes outrank the shared focus outline and ghost hover border in base.css.
+ * Quiet buttons in the strip show focus on their own border. The .btn classes
+ * outrank the shared focus outline and ghost hover border in base.css. Ask in
+ * chat is focused on arrival so Enter runs it, so it shows on any focus.
  */
-.btn.btn-ghost.ask-in-chat:focus {
+.composer-actions .btn.btn-ghost:focus-visible,
+.composer-actions .btn.btn-ghost.ask-in-chat:focus {
   outline: none;
   border-color: var(--border-input-focus);
 }
