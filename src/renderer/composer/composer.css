@@ -165,9 +165,11 @@
   background: var(--border-input);
 }
 
-/* Focused on arrival so Enter runs it; the accent border shows that. */
-.ask-in-chat:focus,
-.ask-in-chat:focus-visible {
+/*
+ * Focused on arrival so Enter runs it; the accent border shows that. The .btn
+ * classes outrank the shared focus outline and ghost hover border in base.css.
+ */
+.btn.btn-ghost.ask-in-chat:focus {
   outline: none;
   border-color: var(--border-input-focus);
 }
