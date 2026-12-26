@@ -60,9 +60,11 @@ enum VoiceMetering {
     /// dB per foreground tick (60 Hz): about 3 dB per second of sustained sound.
     static let floorRise: Float = 0.05
     /// Speech has to clear the room by this much before anything moves.
-    static let gate: Float = 2
+    static let gate: Float = 8
     /// dB above the gate that reads as full height; ordinary talking at arm's length lands mid-scale.
     static let range: Float = 24
+    /// Above 1 keeps quiet sounds low and leaves the height for actual speech.
+    static let curve: Float = 1.4
     static let attack: Float = 0.6
     static let release: Float = 0.14
 
@@ -74,7 +76,7 @@ enum VoiceMetering {
     static func level(average: Float, floor: Float) -> Float {
         let above = average - floor - gate
         guard above > 0 else { return 0 }
-        return min(pow(above / range, 0.8), 1)
+        return min(pow(above / range, curve), 1)
     }
 
     static func smooth(current: Float, toward target: Float) -> Float {

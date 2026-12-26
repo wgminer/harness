@@ -54,15 +54,16 @@ final class AudioRecorderMeteringTests: XCTestCase {
 
     func testRoomNoiseReadsAsSilenceAndSpeechRises() {
         let floor: Float = -50
-        XCTAssertEqual(VoiceMetering.level(average: -48, floor: floor), 0)
+        XCTAssertEqual(VoiceMetering.level(average: -43, floor: floor), 0)
+        XCTAssertLessThan(VoiceMetering.level(average: -38, floor: floor), 0.1)
         let talking = VoiceMetering.level(average: -30, floor: floor)
         XCTAssertGreaterThan(talking, 0.3)
         XCTAssertLessThan(talking, 1)
         XCTAssertEqual(VoiceMetering.level(average: 0, floor: floor), 1)
     }
 
-    func testVoiceBarsPushFromCenterOutward() {
-        var model = VoiceBarsModel(halfCount: 4)
+    func testVoiceBarsPushNewestFirst() {
+        var model = VoiceBarsModel(barCount: 4)
         model.push(0.8)
         model.push(0.2)
         XCTAssertEqual(model.history, [0.2, 0.8, 0, 0])
@@ -70,10 +71,10 @@ final class AudioRecorderMeteringTests: XCTestCase {
         XCTAssertEqual(model.history, [0, 0, 0, 0])
     }
 
-    func testVoiceBarsTaperToEdges() {
+    func testVoiceBarsTaperWithAge() {
         XCTAssertEqual(VoiceBarsModel.taper(0), 1)
         XCTAssertEqual(VoiceBarsModel.taper(1), 0)
-        var model = VoiceBarsModel(halfCount: 5)
+        var model = VoiceBarsModel(barCount: 5)
         for _ in 0 ..< 5 { model.push(1) }
         XCTAssertEqual(model.height(at: 0), 1)
         XCTAssertGreaterThan(model.height(at: 1), model.height(at: 3))

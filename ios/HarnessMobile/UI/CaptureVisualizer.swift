@@ -13,7 +13,7 @@ enum CaptureRing {
     }
 }
 
-/// The recording visual: mirrored bars where the voice enters at the center and travels outward.
+/// The recording visual: one waveform where the voice enters at the right and travels left.
 struct CaptureVisualizer: View {
     let recorder: AudioRecorder
 
@@ -26,14 +26,14 @@ struct CaptureVisualizer: View {
 
 /// Bar history and its layout, kept apart from UIKit so it can be tested.
 struct VoiceBarsModel {
-    /// Newest first: index 0 is the center bar, the last index the outermost pair.
+    /// Newest first: index 0 is the rightmost bar.
     private(set) var history: [CGFloat]
 
-    init(halfCount: Int) {
-        history = Array(repeating: 0, count: max(halfCount, 1))
+    init(barCount: Int) {
+        history = Array(repeating: 0, count: max(barCount, 1))
     }
 
-    var halfCount: Int { history.count }
+    var barCount: Int { history.count }
 
     mutating func push(_ level: CGFloat) {
         history.removeLast()
@@ -44,16 +44,16 @@ struct VoiceBarsModel {
         for i in history.indices { history[i] = 0 }
     }
 
-    /// Edges taper to dots so the shape reads as one envelope, like a spindle.
+    /// Older bars taper to dots, so the waveform fades out instead of being cut off at the left edge.
     static func taper(_ distance: CGFloat) -> CGFloat {
         let d = min(max(distance, 0), 1)
         return pow(1 - d * d, 1.4)
     }
 
-    /// Height of the bar `index` steps out from the center, as a fraction of full height.
+    /// Height of the bar `index` steps back from the newest, as a fraction of full height.
     func height(at index: Int) -> CGFloat {
         guard history.indices.contains(index) else { return 0 }
-        let distance = halfCount > 1 ? CGFloat(index) / CGFloat(halfCount - 1) : 0
+        let distance = barCount > 1 ? CGFloat(index) / CGFloat(barCount - 1) : 0
         return history[index] * Self.taper(distance)
     }
 }
@@ -68,11 +68,11 @@ final class VoiceBarsView: UIView {
 
     var barWidth: CGFloat = 3
     var gap: CGFloat = 3.5
-    /// Time for one step outward. ~30 bars at this pace means a word stays on screen about a second.
+    /// Time for one step left. ~55 bars at this pace keeps a sound on screen just under two seconds.
     var pushInterval: TimeInterval = 0.034
 
     private let shape = CAShapeLayer()
-    private var model = VoiceBarsModel(halfCount: 1)
+    private var model = VoiceBarsModel(barCount: 1)
     private var displayLink: CADisplayLink?
     private var lastPushAt: TimeInterval = 0
     private var drewIdle = false
@@ -106,11 +106,9 @@ final class VoiceBarsView: UIView {
         super.layoutSubviews()
         shape.frame = bounds
         let pitch = barWidth + gap
-        let total = max(Int((bounds.width + gap) / pitch), 1)
-        // Odd count so one bar sits exactly on the center line.
-        let half = (total - 1) / 2 + 1
-        if half != model.halfCount {
-            model = VoiceBarsModel(halfCount: half)
+        let count = max(Int((bounds.width + gap) / pitch), 1)
+        if count != model.barCount {
+            model = VoiceBarsModel(barCount: count)
         }
         rebuildPath()
     }
@@ -141,7 +139,7 @@ final class VoiceBarsView: UIView {
 
             if UIAccessibility.isReduceMotionEnabled {
                 // No travel: every bar shows the live level under the taper.
-                for _ in 0 ..< model.halfCount { model.push(level) }
+                for _ in 0 ..< model.barCount { model.push(level) }
             } else {
                 // The link stops while locked; on return, start from rest instead of
                 // replaying a burst of stale steps.
@@ -174,19 +172,14 @@ final class VoiceBarsView: UIView {
         let size = bounds.size
         guard size.width > 0, size.height > 0 else { return }
         let pitch = barWidth + gap
-        let midX = size.width / 2
         let midY = size.height / 2
         // At rest every bar is a square dot.
         let minHeight = barWidth
         let path = CGMutablePath()
-        for index in 0 ..< model.halfCount {
+        for index in 0 ..< model.barCount {
             let h = max(minHeight, model.height(at: index) * size.height)
-            let offset = CGFloat(index) * pitch
-            let y = midY - h / 2
-            path.addRect(CGRect(x: midX + offset - barWidth / 2, y: y, width: barWidth, height: h))
-            if index > 0 {
-                path.addRect(CGRect(x: midX - offset - barWidth / 2, y: y, width: barWidth, height: h))
-            }
+            let x = size.width - barWidth - CGFloat(index) * pitch
+            path.addRect(CGRect(x: x, y: midY - h / 2, width: barWidth, height: h))
         }
         shape.path = path
     }
