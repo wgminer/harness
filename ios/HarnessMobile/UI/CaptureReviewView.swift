@@ -18,21 +18,24 @@ struct CaptureReviewView: View {
 
     private func layout(insets: EdgeInsets) -> some View {
         VStack(spacing: 0) {
-            ScrollView {
-                Text(transcript.isEmpty ? "No words were picked up." : transcript)
-                    .font(.body)
-                    .foregroundStyle(transcript.isEmpty ? HarnessPalette.textMuted : HarnessPalette.textStrong)
-                    .frame(maxWidth: 600, alignment: .leading)
-                    .frame(maxWidth: .infinity)
-                    .padding(.horizontal, 24)
-                    .padding(.top, 24)
-                    .padding(.bottom, 16)
-                    .contentShape(Rectangle())
-                    .onTapGesture(perform: onOpen)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityHint("Opens the transcript")
+            GeometryReader { viewport in
+                ScrollView {
+                    Text(transcript.isEmpty ? "No words were picked up." : transcript)
+                        .font(.body)
+                        .foregroundStyle(transcript.isEmpty ? HarnessPalette.textMuted : HarnessPalette.textStrong)
+                        .frame(maxWidth: 600, alignment: .leading)
+                        .frame(maxWidth: .infinity)
+                        .padding(.horizontal, 24)
+                        .padding(.vertical, 24)
+                        .contentShape(Rectangle())
+                        .onTapGesture(perform: onOpen)
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityHint("Opens the transcript")
+                        // Centered like a dictation on desktop; a transcript taller than the space scrolls from the top.
+                        .frame(minHeight: viewport.size.height)
+                }
+                .scrollBounceBehavior(.basedOnSize)
             }
-            .scrollBounceBehavior(.basedOnSize)
 
             controls
                 .frame(height: CaptureShutter.diameter)
