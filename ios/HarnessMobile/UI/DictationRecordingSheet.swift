@@ -194,7 +194,7 @@ struct DictationRecordingSheet: View {
         ZStack {
             switch phase {
             case .starting:
-                // The circle that was just tapped stays put and pulses until the waveform replaces it.
+                // The circle that was just tapped stays put and spins until the waveform replaces it.
                 CaptureStartingRing()
                     .offset(y: CaptureRing.centerShift(insets))
             case .recording:
@@ -668,19 +668,27 @@ private struct DictationCaptureWatchdog: View {
     }
 }
 
-/// The idle record circle, pulsing while the microphone opens.
+/// The idle record circle turned into a spinner while the microphone opens.
 private struct CaptureStartingRing: View {
-    @State private var dimmed = false
+    @State private var spinning = false
 
     var body: some View {
-        Circle()
-            .stroke(HarnessPalette.textStrong, lineWidth: CaptureRing.lineWidth)
-            .frame(width: CaptureRing.radius * 2, height: CaptureRing.radius * 2)
-            .opacity(dimmed ? 0.3 : 1)
-            .onAppear {
-                withAnimation(.easeInOut(duration: 0.6).repeatForever(autoreverses: true)) { dimmed = true }
-            }
-            .accessibilityHidden(true)
+        ZStack {
+            Circle()
+                .stroke(HarnessPalette.textStrong.opacity(0.18), lineWidth: CaptureRing.lineWidth)
+            Circle()
+                .trim(from: 0, to: 0.28)
+                .stroke(
+                    HarnessPalette.textStrong,
+                    style: StrokeStyle(lineWidth: CaptureRing.lineWidth, lineCap: .round)
+                )
+                .rotationEffect(.degrees(spinning ? 270 : -90))
+        }
+        .frame(width: CaptureRing.radius * 2, height: CaptureRing.radius * 2)
+        .onAppear {
+            withAnimation(.linear(duration: 0.9).repeatForever(autoreverses: false)) { spinning = true }
+        }
+        .accessibilityHidden(true)
     }
 }
 
