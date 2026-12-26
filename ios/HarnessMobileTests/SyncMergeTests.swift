@@ -220,3 +220,28 @@ final class SyncMergeTests: XCTestCase {
         XCTAssertEqual(merged["app-state/images/remote-img.png"], Data("remote-bytes".utf8))
     }
 }
+
+@MainActor
+final class SerialSyncGateTests: XCTestCase {
+    /// Pulling to refresh while another sync ran used to freeze the main thread. A regression
+    /// hangs this test instead of failing an assertion.
+    func testOverlappingRunsTakeTurnsAndFinish() async {
+        let gate = SerialSyncGate()
+        var running = 0
+        var maxRunning = 0
+        var finished = 0
+        let operation: @MainActor () async -> Void = {
+            running += 1
+            maxRunning = max(maxRunning, running)
+            try? await Task.sleep(nanoseconds: 50_000_000)
+            running -= 1
+            finished += 1
+        }
+
+        let callers = (0 ..< 3).map { _ in Task { await gate.run(operation) } }
+        for caller in callers { await caller.value }
+
+        XCTAssertEqual(finished, 3)
+        XCTAssertEqual(maxRunning, 1)
+    }
+}

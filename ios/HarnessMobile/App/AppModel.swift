@@ -437,7 +437,7 @@ final class AppModel: ObservableObject {
         hasCompletedInitialLoad = true
     }
 
-    private var inFlightSync: Task<Void, Never>?
+    private let syncGate = SerialSyncGate()
 
     /// Serializes overlapping triggers (pull-to-refresh, foreground, debounced edits)
     /// so two syncs never merge into the same local files at once.
@@ -452,13 +452,7 @@ final class AppModel: ObservableObject {
             syncDeferredByForegroundWork = true
             return
         }
-        while let inFlightSync {
-            await inFlightSync.value
-        }
-        let task = Task { await runSync(forcePull: forcePull) }
-        inFlightSync = task
-        await task.value
-        if inFlightSync == task { inFlightSync = nil }
+        await syncGate.run { await self.runSync(forcePull: forcePull) }
     }
 
     private func runSync(forcePull: Bool) async {
@@ -613,5 +607,26 @@ final class AppModel: ObservableObject {
         let now = Date()
         lastSuccessfulSyncAt = now
         UserDefaults.standard.set(now, forKey: Self.lastSuccessfulSyncAtKey)
+    }
+}
+
+/// Runs one sync at a time; later callers wait for the current one, then run their own.
+@MainActor
+final class SerialSyncGate {
+    private var inFlight: Task<Void, Never>?
+
+    func run(_ operation: @escaping @MainActor () async -> Void) async {
+        while let inFlight {
+            await inFlight.value
+        }
+        // The task clears itself before it finishes. Awaiting a finished task returns without
+        // yielding the main actor, so if its starter cleared it, a waiter that woke first
+        // would loop forever and freeze the app.
+        let task = Task {
+            await operation()
+            inFlight = nil
+        }
+        inFlight = task
+        await task.value
     }
 }
