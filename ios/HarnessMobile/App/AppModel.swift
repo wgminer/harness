@@ -65,9 +65,9 @@ final class AppModel: ObservableObject {
     static let lastSuccessfulSyncAtKey = HarnessStorageKeys.lastSuccessfulSyncAt
     static let setupNoticeDismissedKey = HarnessStorageKeys.setupNoticeDismissed
 
-    /// Start recording as soon as the app cold-launches. On unless the user turns it off.
+    /// Start recording as soon as the app cold-launches. Off unless the user turns it on.
     static var recordOnLaunch: Bool {
-        get { UserDefaults.standard.object(forKey: HarnessStorageKeys.recordOnLaunch) as? Bool ?? true }
+        get { UserDefaults.standard.object(forKey: HarnessStorageKeys.recordOnLaunch) as? Bool ?? false }
         set { UserDefaults.standard.set(newValue, forKey: HarnessStorageKeys.recordOnLaunch) }
     }
 
@@ -341,7 +341,7 @@ final class AppModel: ObservableObject {
         // which would delete a New Chat thread still waiting on its dictation.
         guard !didBootstrap else { return }
         didBootstrap = true
-        // Record-first: open the recorder before the list loads; capture does not depend on it.
+        // When recording on launch, open the recorder before the list loads; capture does not depend on it.
         // Skipped while the mic prompt or the setup notice would get in the way.
         refreshSetupFlags()
         let setupNoticePending = !setupNoticeDismissed && (needsAPIKey || syncNotConfigured)

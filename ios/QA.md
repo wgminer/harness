@@ -15,7 +15,7 @@ Short manual checklist after iOS stability changes. Run on a physical device whe
 ## Dictation
 
 - [ ] Mic opens quickly when permission already granted (no long “Starting…”)
-- [ ] Cold launch with mic permission granted opens straight into recording; with **Record when the app opens** off it lands on the list
+- [ ] Cold launch lands on the home screen; with **Record when the app opens** on and mic permission granted it opens straight into recording
 - [ ] Cold launch before mic permission or setup is done does not auto-record
 - [ ] Tapping the circle on home starts recording with no sheet; a tap anywhere else does nothing; the circle becomes a ring that moves with your voice
 - [ ] Assistant replies render in the system font; bold shows as semibold
