@@ -193,6 +193,9 @@ final class AudioRecorder: NSObject, ObservableObject, AVAudioRecorderDelegate {
             cancel()
         }
         clearPreservedRecording(deleteFile: true)
+        // Clear the previous take's time now, not once the mic opens, so it never shows on this one.
+        startedAt = nil
+        elapsedMs = 0
 
         startGeneration += 1
         let generation = startGeneration
@@ -201,6 +204,7 @@ final class AudioRecorder: NSObject, ObservableObject, AVAudioRecorderDelegate {
         try ensureStartStillValid(generation)
         guard granted else { throw AudioRecorderError.permissionDenied }
 
+        let requestedAt = Date()
         let needsCategory = !categoryPrepared
         let capture: CaptureStartResult = try await withCheckedThrowingContinuation { continuation in
             Self.sessionQueue.async {
@@ -233,13 +237,13 @@ final class AudioRecorder: NSObject, ObservableObject, AVAudioRecorderDelegate {
         outputURL = capture.url
         isRecording = true
         intentionalStop = false
-        startedAt = Date()
-        elapsedMs = 0
+        startedAt = capture.startedAt
         resetMetering()
         // Read fresh each take: the recorder is created at launch, before the app is active.
         isInBackground = UIApplication.shared.applicationState == .background
         installSessionObservers()
         startTimer()
+        DiagnosticsLog.mark(capture.timingBreadcrumb(requestedAt: requestedAt))
         return capture.url
     }
 
@@ -262,7 +266,7 @@ final class AudioRecorder: NSObject, ObservableObject, AVAudioRecorderDelegate {
         resetMeteringLevels()
         peakLevelDuringSession = max(peakLevelDuringSession, level)
 
-        let finished = CaptureStartResult(recorder: recorder, url: url)
+        let finished = RecorderHandle(recorder: recorder)
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
             Self.sessionQueue.async {
                 finished.recorder.stop()
@@ -511,7 +515,7 @@ final class AudioRecorder: NSObject, ObservableObject, AVAudioRecorderDelegate {
     /// Reactivates the session and restarts capture off the main thread; gives up on the
     /// take if the system will not hand the microphone back.
     private func resumeCapture(_ recorder: AVAudioRecorder) {
-        let capture = CaptureStartResult(recorder: recorder, url: recorder.url)
+        let capture = RecorderHandle(recorder: recorder)
         Self.sessionQueue.async { [weak self] in
             let resumed: Bool
             do {
@@ -538,14 +542,35 @@ final class AudioRecorder: NSObject, ObservableObject, AVAudioRecorderDelegate {
         try Task.checkCancellation()
     }
 
+    private struct RecorderHandle: @unchecked Sendable {
+        let recorder: AVAudioRecorder
+    }
+
     private struct CaptureStartResult: @unchecked Sendable {
         let recorder: AVAudioRecorder
         let url: URL
+        let activationBeganAt: Date
+        let sessionActiveAt: Date
+        /// When audio started landing in the file; the timer counts from here.
+        let startedAt: Date
+        let inputPort: String
+
+        /// Where a slow start went: waiting for the audio queue, activating the session,
+        /// opening the recorder, or getting back to a busy main thread.
+        func timingBreadcrumb(requestedAt: Date) -> String {
+            func ms(_ from: Date, _ to: Date) -> Int { Int(to.timeIntervalSince(from) * 1000) }
+            return "dictation.live queue=\(ms(requestedAt, activationBeganAt))"
+                + " session=\(ms(activationBeganAt, sessionActiveAt))"
+                + " recorder=\(ms(sessionActiveAt, startedAt))"
+                + " main=\(ms(startedAt, Date()))ms input=\(inputPort)"
+        }
     }
 
     nonisolated private static func activateAndBeginCapture() throws -> CaptureStartResult {
         let session = AVAudioSession.sharedInstance()
+        let activationBeganAt = Date()
         try session.setActive(true)
+        let sessionActiveAt = Date()
 
         let url = try RecordingStorage.newRecordingURL()
         let settings: [String: Any] = [
@@ -562,7 +587,14 @@ final class AudioRecorder: NSObject, ObservableObject, AVAudioRecorderDelegate {
             deactivateSession()
             throw AudioRecorderError.failedToStart
         }
-        return CaptureStartResult(recorder: recorder, url: url)
+        return CaptureStartResult(
+            recorder: recorder,
+            url: url,
+            activationBeganAt: activationBeganAt,
+            sessionActiveAt: sessionActiveAt,
+            startedAt: Date(),
+            inputPort: session.currentRoute.inputs.first?.portType.rawValue ?? "none"
+        )
     }
 
     nonisolated private static func discardCapture(_ capture: CaptureStartResult) {

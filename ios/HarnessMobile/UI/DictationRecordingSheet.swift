@@ -17,7 +17,9 @@ enum DictationRecordingStyle {
 }
 
 private enum DictationRecordingPhase: Equatable {
+    /// The mic is opening. No timer yet: a clock sitting at zero reads as broken.
     case starting
+    /// The mic is live.
     case recording
     case processing
     case failed(DictationFailure)
@@ -89,8 +91,6 @@ struct DictationRecordingSheet: View {
     /// Latch so only one stop path (button / Live Activity / max duration) owns the stop.
     @State private var isStopping = false
     @State private var showFailedRecordingShareSheet = false
-    /// Local mic-live latch — parent does not observe AudioRecorder for meter churn.
-    @State private var isMicLive = false
 
     init(
         app: AppModel,
@@ -107,13 +107,11 @@ struct DictationRecordingSheet: View {
         self._isPresented = isPresented
         self.onConversationCreated = onConversationCreated
         self.onTranscriptSent = onTranscriptSent
-        // Fast boot: skip the spinner chrome when mic permission is already granted.
-        if app.recordingSession.hasRecordPermission {
-            self._phase = State(initialValue: .recording)
-        }
     }
 
     private var recorder: AudioRecorder { recordingSession.recorder }
+
+    private var canStop: Bool { phase == .recording && !isStopping }
 
     var body: some View {
         Group {
@@ -154,9 +152,7 @@ struct DictationRecordingSheet: View {
         NavigationStack {
             VStack(spacing: 24) {
                 switch phase {
-                case .starting:
-                    centeredStatus { startingContent }
-                case .recording:
+                case .starting, .recording:
                     Spacer()
                     recordingContent
                     DictationCaptureWatchdog(recorder: recorder, onUnexpectedEnd: handleUnexpectedEnd)
@@ -174,8 +170,8 @@ struct DictationRecordingSheet: View {
             .navigationTitle(navigationTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                // While recording, the x beside the stop button is the cancel; a second one up here was a duplicate.
-                if phase != .recording {
+                // While starting or recording, the x beside the stop button is the cancel; a second one up here was a duplicate.
+                if phase != .starting, phase != .recording {
                     ToolbarItem(placement: .cancellationAction) {
                         Button("Cancel") {
                             Task { await cancelAndDismiss() }
@@ -198,7 +194,9 @@ struct DictationRecordingSheet: View {
         ZStack {
             switch phase {
             case .starting:
-                immersiveStatus("Starting microphone…")
+                // The circle that was just tapped stays put and pulses until the waveform replaces it.
+                CaptureStartingRing()
+                    .offset(y: CaptureRing.centerShift(insets))
             case .recording:
                 // Centered on the physical screen, so the ring lands exactly on the idle circle.
                 CaptureVisualizer(recorder: recorder)
@@ -217,7 +215,11 @@ struct DictationRecordingSheet: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlay(alignment: .top) {
-            if phase == .recording {
+            if phase == .starting {
+                DelayedStatus { immersiveStatus("Starting…") }
+                    .frame(height: Self.timerHeight)
+                    .padding(.top, timerTopPadding(insets: insets))
+            } else if phase == .recording {
                 DictationElapsedLabel(
                     recorder: recorder,
                     font: .system(size: 52, weight: .light),
@@ -232,7 +234,7 @@ struct DictationRecordingSheet: View {
         .overlay(alignment: .bottom) {
             // All controls share one row at the bottom, in thumb reach.
             ZStack {
-                if phase == .recording {
+                if phase == .starting || phase == .recording {
                     Button {
                         HapticFeedback.success()
                         Task { await stopAndTranscribe() }
@@ -240,8 +242,8 @@ struct DictationRecordingSheet: View {
                         CaptureShutter()
                     }
                     .buttonStyle(.plain)
-                    .disabled(!isMicLive)
-                    .opacity(isMicLive ? 1 : 0.5)
+                    .disabled(!canStop)
+                    .opacity(canStop ? 1 : 0.5)
                     .accessibilityLabel("Stop and save")
                 }
                 HStack {
@@ -282,7 +284,6 @@ struct DictationRecordingSheet: View {
 
     private func handleUnexpectedEnd() {
         guard phase == .recording, !isStopping else { return }
-        isMicLive = false
         DiagnosticsLog.mark("dictation.interrupted")
         if savedAudioURL == nil {
             savedAudioURL = recorder.consumePreservedRecordingURL()
@@ -311,21 +312,10 @@ struct DictationRecordingSheet: View {
 
     private var navigationTitle: String {
         switch phase {
-        case .recording, .processing:
+        case .starting, .recording, .processing:
             return ""
         default:
             return "Dictate"
-        }
-    }
-
-    private var startingContent: some View {
-        VStack(spacing: 16) {
-            ProgressView()
-                .controlSize(.large)
-                .tint(HarnessPalette.textFaint)
-            Text("Starting microphone…")
-                .font(.subheadline)
-                .foregroundStyle(HarnessPalette.textMuted)
         }
     }
 
@@ -335,15 +325,15 @@ struct DictationRecordingSheet: View {
             VStack(spacing: 12) {
                 HStack(spacing: 8) {
                     Circle()
-                        .fill(HarnessPalette.recording)
+                        .fill(phase == .recording ? HarnessPalette.recording : HarnessPalette.textFaint)
                         .frame(width: 7, height: 7)
                         .accessibilityHidden(true)
-                    Text("Recording")
+                    Text(phase == .recording ? "Recording" : "Starting…")
                         .font(.subheadline)
                         .foregroundStyle(HarnessPalette.textMuted)
                 }
                 .accessibilityElement(children: .combine)
-                .accessibilityLabel("Recording")
+                .accessibilityLabel(phase == .recording ? "Recording" : "Starting")
 
                 DictationElapsedLabel(
                     recorder: recorder,
@@ -351,6 +341,9 @@ struct DictationRecordingSheet: View {
                         Task { await stopAndTranscribe() }
                     }
                 )
+                // Holds its space so nothing shifts when the clock appears.
+                .opacity(phase == .recording ? 1 : 0)
+                .accessibilityHidden(phase != .recording)
             }
 
             HStack(spacing: 28) {
@@ -371,8 +364,8 @@ struct DictationRecordingSheet: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Stop and transcribe")
-                .disabled(!isMicLive)
-                .opacity(isMicLive ? 1 : 0.45)
+                .disabled(!canStop)
+                .opacity(canStop ? 1 : 0.45)
             }
             .padding(.horizontal, 28)
         }
@@ -482,46 +475,34 @@ struct DictationRecordingSheet: View {
         }
         savedAudioURL = nil
         showFailedRecordingShareSheet = false
-        isMicLive = false
-        phase = recordingSession.hasRecordPermission ? .recording : .starting
         didAutoStart = false
         Task { await startRecording() }
     }
 
     private func startRecording() async {
         isStopping = false
-        isMicLive = false
-        // Keep optimistic recording chrome when permission is already granted.
-        if !recordingSession.hasRecordPermission {
-            phase = .starting
-        } else if phase != .recording {
-            phase = .recording
-        }
+        phase = .starting
 
         DiagnosticsLog.mark("dictation.start")
         do {
             _ = try await recordingSession.beginRecordingSession()
             // Cancel may have completed between start returning and this resume.
             guard recorder.isRecording else {
-                isMicLive = false
                 if isPresented {
                     isPresented = false
                 }
                 return
             }
-            phase = .recording
-            isMicLive = true
+            withAnimation(.easeOut(duration: 0.18)) { phase = .recording }
             // Distinct from the mic-open tap: confirms the session is actually live.
             HapticFeedback.medium()
         } catch is CancellationError {
-            isMicLive = false
             // Cancelled mid-start; session manager already tore down. Avoid a stuck "Starting…" UI
             // if cancellation came from task teardown rather than the Cancel button.
             if isPresented {
                 isPresented = false
             }
         } catch {
-            isMicLive = false
             phase = .failed(.from(error))
         }
     }
@@ -531,20 +512,20 @@ struct DictationRecordingSheet: View {
             return
         }
         isStopping = true
-        isMicLive = false
         DiagnosticsLog.mark("dictation.stop")
         recordingSession.beginStopBackgroundWork()
         defer { recordingSession.endStopBackgroundWork() }
         let generation = operationGeneration
         let peakLevel = recorder.peakLevelDuringSession
         let elapsedSeconds = TimeInterval(recorder.elapsedMs) / 1000.0
+        // Closing the audio session can take a while; move on now so the clock doesn't sit frozen.
+        phase = .processing
 
         do {
             let url = try await recorder.stop()
             await recordingSession.endRecordingSession()
             guard generation == operationGeneration else { return }
             savedAudioURL = url
-            phase = .processing
 
             let failure = RecordingCaptureValidation.validate(
                 url: url,
@@ -571,7 +552,7 @@ struct DictationRecordingSheet: View {
 
     private func retryTranscription() async {
         guard let savedAudioURL else {
-            phase = recordingSession.hasRecordPermission ? .recording : .starting
+            await startRecording()
             return
         }
         phase = .processing
@@ -643,7 +624,6 @@ struct DictationRecordingSheet: View {
     private func cancelAndDismiss() async {
         DiagnosticsLog.mark("dictation.cancel")
         operationGeneration += 1
-        isMicLive = false
         app.dictationService.cancel()
         await recordingSession.cancelRecordingSession()
         if let url = savedAudioURL {
@@ -684,6 +664,38 @@ private struct DictationCaptureWatchdog: View {
                 // a SwiftUI `let expectRecordingEnd` can still be stale here.
                 guard !recorder.intentionalStop else { return }
                 onUnexpectedEnd()
+            }
+    }
+}
+
+/// The idle record circle, pulsing while the microphone opens.
+private struct CaptureStartingRing: View {
+    @State private var dimmed = false
+
+    var body: some View {
+        Circle()
+            .stroke(HarnessPalette.textStrong, lineWidth: CaptureRing.lineWidth)
+            .frame(width: CaptureRing.radius * 2, height: CaptureRing.radius * 2)
+            .opacity(dimmed ? 0.3 : 1)
+            .onAppear {
+                withAnimation(.easeInOut(duration: 0.6).repeatForever(autoreverses: true)) { dimmed = true }
+            }
+            .accessibilityHidden(true)
+    }
+}
+
+/// Appears only if the wait is long enough to notice, so a fast start doesn't flash text.
+private struct DelayedStatus<Content: View>: View {
+    @ViewBuilder var content: Content
+    @State private var isVisible = false
+
+    var body: some View {
+        content
+            .opacity(isVisible ? 1 : 0)
+            .task {
+                try? await Task.sleep(nanoseconds: 350_000_000)
+                guard !Task.isCancelled else { return }
+                withAnimation(.easeOut(duration: 0.18)) { isVisible = true }
             }
     }
 }
