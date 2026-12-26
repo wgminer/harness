@@ -11,8 +11,8 @@ struct CaptureHomeView: View {
 
     /// The take that just saved, held on screen until the user picks what comes next.
     @State private var review: CaptureReview?
-    @State private var organizing = false
-    @State private var organizeError: String?
+    /// The capture that the take in progress adds to; nil when it starts a new one.
+    @State private var appendTarget: String?
 
     var body: some View {
         GeometryReader { proxy in
@@ -27,7 +27,7 @@ struct CaptureHomeView: View {
             if isCapturing {
                 DictationRecordingSheet(
                     app: app,
-                    mode: .createSession,
+                    mode: appendTarget.map { .appendToSession(conversationId: $0) } ?? .createSession,
                     style: .immersive,
                     isPresented: capturingBinding,
                     onConversationCreated: { conversationId in
@@ -40,12 +40,9 @@ struct CaptureHomeView: View {
                 CaptureReviewView(
                     transcript: review.transcript,
                     onClose: closeReview,
-                    onRecordAgain: startCapture,
+                    onRecordMore: { recordMore(review) },
                     onAsk: { ask(conversationId: review.conversationId) },
-                    onOpen: { open(conversationId: review.conversationId) },
-                    organizing: organizing,
-                    organizeError: organizeError,
-                    onOrganize: { organize(review) }
+                    onOpen: { open(conversationId: review.conversationId) }
                 )
                 .transition(.opacity)
             } else {
@@ -57,8 +54,13 @@ struct CaptureHomeView: View {
         .animation(.easeOut(duration: 0.18), value: isCapturing)
         .animation(.easeOut(duration: 0.18), value: review)
         .onChange(of: isCapturing) { _, capturing in
-            // A new take (button or lock screen link) replaces the one under review.
-            if capturing { review = nil }
+            if capturing {
+                // A new take from the lock screen link replaces the one under review. Recording
+                // more keeps it, so discarding the addition returns to it.
+                if appendTarget == nil { review = nil }
+            } else {
+                appendTarget = nil
+            }
         }
     }
 
@@ -115,48 +117,26 @@ struct CaptureHomeView: View {
         app.beginCreateSessionDictation()
     }
 
+    private func recordMore(_ take: CaptureReview) {
+        appendTarget = take.conversationId
+        app.beginCreateSessionDictation()
+    }
+
     private func showReview(conversationId: String) {
         let dir = app.localDataDir
         Task {
             let messages = (try? await Task.detached(priority: .userInitiated) {
                 try ConversationStore.loadMessages(localDataDir: dir, conversationId: conversationId)
             }.value) ?? []
-            let transcript = messages.first(where: { $0.messageRole == .user })?.content ?? ""
+            let transcript = MessageRecord.dictationTranscript(messages)
             // A new take may have started while the transcript loaded.
             guard app.activeDictation == nil else { return }
-            organizeError = nil
             review = CaptureReview(conversationId: conversationId, transcript: transcript)
         }
     }
 
     private func closeReview() {
         review = nil
-    }
-
-    /// Ask, but the reply is the organized transcript: one plain completion, saved as the
-    /// assistant message so it stays with the capture.
-    private func organize(_ take: CaptureReview) {
-        organizing = true
-        organizeError = nil
-        Task {
-            defer { organizing = false }
-            do {
-                let organized = try await TranscriptOrganizer.organize(transcript: take.transcript)
-                // A new take or a close while organizing means the user moved on.
-                guard review == take else { return }
-                try app.store.appendMessage(
-                    conversationId: take.conversationId,
-                    role: .assistant,
-                    content: organized,
-                    model: OpenAIModel.transcriptCleanup
-                )
-                review = nil
-                app.openThread(id: take.conversationId)
-            } catch {
-                guard review == take else { return }
-                organizeError = error.localizedDescription
-            }
-        }
     }
 
     /// Opens the thread and has the model answer the transcript.

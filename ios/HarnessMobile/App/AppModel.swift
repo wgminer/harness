@@ -537,6 +537,18 @@ final class AppModel: ObservableObject {
         return conversationId
     }
 
+    /// Adds a take to an existing capture as another user message. Rewriting the first message
+    /// instead would leave both versions behind when sync merges the thread.
+    /// If the capture is gone (deleted on the Mac meanwhile), the take is saved as a new one.
+    @discardableResult
+    func appendToDictationConversation(id: String, userMessage: String, recordingURL: URL? = nil) throws -> String {
+        guard try store.loadConversationMeta(conversationId: id) != nil else {
+            return try createDictationConversation(userMessage: userMessage, recordingURL: recordingURL)
+        }
+        try store.appendMessage(conversationId: id, role: .user, content: userMessage)
+        return id
+    }
+
     /// Recomputes `pendingChangesDetail`. Parses every messages file, so it runs off the main actor;
     /// Settings calls it when the pending-upload state changes.
     func refreshPendingChangesDetail() async {

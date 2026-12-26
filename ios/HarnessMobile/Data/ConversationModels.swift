@@ -75,6 +75,15 @@ struct MessageRecord: Codable, Identifiable, Equatable {
         MessageRole(rawValue: role) ?? .user
     }
 
+    /// Every take of a dictated capture, oldest first. Recording more adds a user message, so
+    /// the transcript is all of them together.
+    static func dictationTranscript(_ messages: [MessageRecord]) -> String {
+        messages
+            .filter { $0.messageRole == .user }
+            .map(\.content)
+            .joined(separator: "\n\n")
+    }
+
     private static func makeId(role: String, timestamp: Int64?, content: String) -> String {
         "\(role)-\(timestamp ?? 0)-\(stableContentKey(content))"
     }

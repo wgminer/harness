@@ -3,6 +3,8 @@ import SwiftUI
 enum DictationRecordingMode: Equatable {
     /// Home record button or record-on-launch: save the take as a dictation session.
     case createSession
+    /// Record button on the review screen: add the take to the capture under review.
+    case appendToSession(conversationId: String)
     /// Chat input mic: send transcript into an existing conversation.
     case sendToConversation(conversationId: String)
 }
@@ -614,6 +616,14 @@ struct DictationRecordingSheet: View {
                 )
                 // Deliver before dismissing: the isPresented setter clears `activeDictation`,
                 // which the delivery callbacks still need.
+                onConversationCreated(conversationId)
+                isPresented = false
+            case .appendToSession(let target):
+                let conversationId = try app.appendToDictationConversation(
+                    id: target,
+                    userMessage: transcript,
+                    recordingURL: audioURL
+                )
                 onConversationCreated(conversationId)
                 isPresented = false
             case .sendToConversation(let conversationId):

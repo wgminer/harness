@@ -315,8 +315,9 @@ final class ChatService: ObservableObject {
             .dictationReplyAction?.trimmingCharacters(in: .whitespacesAndNewlines), !cached.isEmpty {
             return DictationSuggestedPrompts.clampAction(cached)
         }
-        let transcript = (try? store.loadMessages(conversationId: conversationId))?
-            .first(where: { $0.messageRole == .user })?.content ?? ""
+        let transcript = MessageRecord.dictationTranscript(
+            (try? store.loadMessages(conversationId: conversationId)) ?? []
+        )
         let action: String
         if let client {
             action = (try? await client.classifyDictationReplyAction(transcript: transcript))

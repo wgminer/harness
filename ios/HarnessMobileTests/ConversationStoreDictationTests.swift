@@ -63,4 +63,27 @@ final class ConversationStoreDictationTests: XCTestCase {
         XCTAssertEqual(messages.first?.content, "Dictated into open chat")
         XCTAssertEqual(DictationRecordingIndex.recordingURL(for: id)?.lastPathComponent, recording.lastPathComponent)
     }
+
+    func testRecordingMoreKeepsTheFirstTake() throws {
+        let app = AppModel(localDataSubpath: "test-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: app.localDataDir) }
+        let id = try app.store.createDictationConversation(userMessage: "First take")
+
+        XCTAssertEqual(try app.appendToDictationConversation(id: id, userMessage: "Second take"), id)
+
+        let messages = try app.store.loadMessages(conversationId: id)
+        XCTAssertEqual(messages.map(\.content), ["First take", "Second take"])
+        XCTAssertEqual(MessageRecord.dictationTranscript(messages), "First take\n\nSecond take")
+        XCTAssertEqual(app.store.conversations.count, 1)
+    }
+
+    func testRecordingMoreOntoADeletedCaptureSavesANewOne() throws {
+        let app = AppModel(localDataSubpath: "test-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: app.localDataDir) }
+
+        let id = try app.appendToDictationConversation(id: "conv_gone", userMessage: "Second take")
+
+        XCTAssertNotEqual(id, "conv_gone")
+        XCTAssertEqual(try app.store.loadMessages(conversationId: id).map(\.content), ["Second take"])
+    }
 }
