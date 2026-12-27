@@ -44,17 +44,9 @@ struct VoiceBarsModel {
         for i in history.indices { history[i] = 0 }
     }
 
-    /// Older bars taper to dots, so the waveform fades out instead of being cut off at the left edge.
-    static func taper(_ distance: CGFloat) -> CGFloat {
-        let d = min(max(distance, 0), 1)
-        return pow(1 - d * d, 1.4)
-    }
-
     /// Height of the bar `index` steps back from the newest, as a fraction of full height.
     func height(at index: Int) -> CGFloat {
-        guard history.indices.contains(index) else { return 0 }
-        let distance = barCount > 1 ? CGFloat(index) / CGFloat(barCount - 1) : 0
-        return history[index] * Self.taper(distance)
+        history.indices.contains(index) ? history[index] : 0
     }
 }
 
@@ -66,17 +58,18 @@ final class VoiceBarsView: UIView {
         didSet { applyColor() }
     }
 
-    var barWidth: CGFloat = 3
-    var gap: CGFloat = 3.5
-    /// Time for one step left. ~55 bars at this pace keeps a sound on screen just under two seconds.
-    var pushInterval: TimeInterval = 0.034
+    var barWidth: CGFloat = 10
+    var gap: CGFloat = 8
+    /// Time for one step left. ~20 bars at this pace keeps a sound on screen just under two seconds.
+    var pushInterval: TimeInterval = 0.09
 
     private let shape = CAShapeLayer()
     private var model = VoiceBarsModel(barCount: 1)
     private var displayLink: CADisplayLink?
     private var lastPushAt: TimeInterval = 0
     private var drewIdle = false
-    private var jitterSeed: UInt64 = 0x9E37_79B9_7F4A_7C15
+    /// Loudest level since the last step, so a short sound between steps still gets a bar.
+    private var pendingLevel: CGFloat = 0
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -126,7 +119,7 @@ final class VoiceBarsView: UIView {
     private func startDisplayLink() {
         guard displayLink == nil else { return }
         let link = CADisplayLink(target: self, selector: #selector(tick(_:)))
-        // 60 is plenty for bars stepping every ~34 ms; ProMotion's 120 would double the work.
+        // 60 is plenty for bars stepping every ~90 ms; ProMotion's 120 would double the work.
         link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
         link.add(to: .main, forMode: .common)
         displayLink = link
@@ -138,18 +131,21 @@ final class VoiceBarsView: UIView {
             let now = link.timestamp
 
             if UIAccessibility.isReduceMotionEnabled {
-                // No travel: every bar shows the live level under the taper.
+                // No travel: every bar shows the live level.
                 for _ in 0 ..< model.barCount { model.push(level) }
             } else {
                 // The link stops while locked; on return, start from rest instead of
                 // replaying a burst of stale steps.
                 if now - lastPushAt > 0.5 {
                     model.clear()
+                    pendingLevel = 0
                     lastPushAt = now
                 }
+                pendingLevel = max(pendingLevel, level)
                 while now - lastPushAt >= pushInterval {
                     lastPushAt += pushInterval
-                    model.push(level * nextJitter())
+                    model.push(pendingLevel)
+                    pendingLevel = level
                 }
             }
 
@@ -161,13 +157,6 @@ final class VoiceBarsView: UIView {
         }
     }
 
-    /// Slight per-step variation so sustained vowels read as texture, not a flat block.
-    private func nextJitter() -> CGFloat {
-        jitterSeed = jitterSeed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
-        let unit = CGFloat(jitterSeed >> 40) / CGFloat(1 << 24)
-        return 0.82 + 0.18 * unit
-    }
-
     private func rebuildPath() {
         let size = bounds.size
         guard size.width > 0, size.height > 0 else { return }
@@ -175,10 +164,13 @@ final class VoiceBarsView: UIView {
         let midY = size.height / 2
         // At rest every bar is a square dot.
         let minHeight = barWidth
+        // Split the leftover width between both ends so the row sits centered.
+        let rowWidth = CGFloat(model.barCount) * pitch - gap
+        let right = (size.width + rowWidth) / 2
         let path = CGMutablePath()
         for index in 0 ..< model.barCount {
             let h = max(minHeight, model.height(at: index) * size.height)
-            let x = size.width - barWidth - CGFloat(index) * pitch
+            let x = right - barWidth - CGFloat(index) * pitch
             path.addRect(CGRect(x: x, y: midY - h / 2, width: barWidth, height: h))
         }
         shape.path = path

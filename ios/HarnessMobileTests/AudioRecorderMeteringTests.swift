@@ -71,13 +71,12 @@ final class AudioRecorderMeteringTests: XCTestCase {
         XCTAssertEqual(model.history, [0, 0, 0, 0])
     }
 
-    func testVoiceBarsTaperWithAge() {
-        XCTAssertEqual(VoiceBarsModel.taper(0), 1)
-        XCTAssertEqual(VoiceBarsModel.taper(1), 0)
+    func testVoiceBarsKeepFullHeightAcrossTheRow() {
         var model = VoiceBarsModel(barCount: 5)
-        for _ in 0 ..< 5 { model.push(1) }
-        XCTAssertEqual(model.height(at: 0), 1)
-        XCTAssertGreaterThan(model.height(at: 1), model.height(at: 3))
-        XCTAssertEqual(model.height(at: 4), 0)
+        for _ in 0 ..< 5 { model.push(0.6) }
+        for index in 0 ..< 5 {
+            XCTAssertEqual(model.height(at: index), 0.6)
+        }
+        XCTAssertEqual(model.height(at: 5), 0)
     }
 }
