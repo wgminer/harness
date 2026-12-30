@@ -17,7 +17,7 @@ pub fn new_controller(app: &AppHandle) -> CodeController {
         crate::paths::get_local_data_dir().join("code"),
         dirs::home_dir().unwrap_or_default(),
         Arc::new(move |event, payload| {
-            let _ = emitter.emit_to("main", event, payload);
+            let _ = emitter.emit(event, payload);
         }),
     )
 }
