@@ -15,6 +15,12 @@ export interface CodeMessage {
   timestamp: number;
 }
 
+export interface CodeTurnEnd {
+  /** Interrupted means Harness quit during the turn. */
+  outcome: "finished" | "failed" | "stopped" | "interrupted";
+  endedAt: number;
+}
+
 export interface CodeSessionRecord {
   id: string;
   title: string;
@@ -24,6 +30,8 @@ export interface CodeSessionRecord {
   model: string;
   messages: CodeMessage[];
   working: boolean;
+  /** How the latest turn ended; missing while one is running. */
+  lastTurn?: CodeTurnEnd;
 }
 
 export interface CodeChange {

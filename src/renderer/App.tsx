@@ -15,6 +15,8 @@ import { CodeSessionView } from "./code/CodeSessionView";
 import { CodeTitlebarActions } from "./code/CodeTitlebarActions";
 import { useCodeLayout } from "./code/useCodeLayout";
 import { useCodeSessions } from "./code/useCodeSessions";
+import { useWhileAway } from "./code/useWhileAway";
+import { WhileAwayModal } from "./code/WhileAwayModal";
 import { useActiveChatTurns } from "./chat/useActiveChatTurns";
 import { isTauriRuntime } from "./browser/isTauriRuntime";
 import { SetupNoticeModal } from "./setup/SetupNoticeModal";
@@ -75,6 +77,7 @@ export default function App() {
   const activeCodeId = code.active?.id ?? null;
   const activeCodeIdRef = useRef(activeCodeId);
   activeCodeIdRef.current = activeCodeId;
+  const whileAway = useWhileAway(code.sessions, view === "code" ? activeCodeId : null);
   const setup = useSetupState({ uiSessionReady });
   const hotkey = useGlobalHotkeyOverlay();
   // A failed unfocused take stays up until dismissed; other errors clear on their own.
@@ -607,6 +610,14 @@ export default function App() {
         open={setup.setupNoticeVisible}
         onSaveApiKey={setup.saveSetupApiKey}
         onDismiss={setup.dismissSetupNotice}
+      />
+      <WhileAwayModal
+        rows={whileAway.rows}
+        onOpen={(id) => {
+          whileAway.dismiss();
+          openCodeSession(id);
+        }}
+        onClose={whileAway.dismiss}
       />
       <DictationPill
         currentLanding={

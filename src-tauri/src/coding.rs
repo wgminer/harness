@@ -52,6 +52,29 @@ pub struct CodeMessage {
     pub timestamp: i64,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum TurnOutcome {
+    Finished,
+    Failed,
+    Stopped,
+    /// Harness quit during the turn.
+    Interrupted,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TurnEnd {
+    pub outcome: TurnOutcome,
+    pub ended_at: i64,
+}
+
+impl TurnEnd {
+    fn now(outcome: TurnOutcome) -> Option<Self> {
+        Some(Self { outcome, ended_at: now_ms() })
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CodeSession {
@@ -64,12 +87,16 @@ pub struct CodeSession {
     pub messages: Vec<CodeMessage>,
     #[serde(default, skip_deserializing)]
     pub working: bool,
+    /// How the latest turn ended; none while one is running.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_turn: Option<TurnEnd>,
 }
 
 #[derive(Default)]
 struct Inner {
     sessions: HashMap<String, CodeSession>,
     runs: HashMap<String, CancellationToken>,
+    quitting: bool,
 }
 
 type Emit = Arc<dyn Fn(&str, Value) + Send + Sync>;
@@ -109,18 +136,30 @@ impl CodeController {
     /// `root` holds the saved sessions. Every session on disk is loaded.
     pub fn new(root: PathBuf, home: PathBuf, emit: Emit) -> Self {
         let mut inner = Inner::default();
+        let mut interrupted = Vec::new();
         for entry in std::fs::read_dir(root.join("sessions")).into_iter().flatten().flatten() {
             let Ok(raw) = std::fs::read_to_string(entry.path()) else { continue };
-            let Ok(mut session) = serde_json::from_str::<CodeSession>(&raw) else { continue };
+            let Ok(saved) = serde_json::from_str::<Value>(&raw) else { continue };
+            let was_working = saved["working"] == true;
+            let Ok(mut session) = serde_json::from_value::<CodeSession>(saved) else { continue };
             // The app quit during this reply.
             if let Some(last) = session.messages.last_mut() {
                 if last.role == "assistant" && last.content.is_empty() {
                     last.content = "Stopped.".into();
                 }
             }
+            if was_working {
+                session.last_turn = TurnEnd::now(TurnOutcome::Interrupted);
+                interrupted.push(session.clone());
+            }
             inner.sessions.insert(session.id.clone(), session);
         }
-        Self { root, home, emit, inner: Arc::new(Mutex::new(inner)) }
+        let controller = Self { root, home, emit, inner: Arc::new(Mutex::new(inner)) };
+        // Saved so the next launch doesn't count the same turn as interrupted again.
+        for session in &interrupted {
+            let _ = controller.save(session);
+        }
+        controller
     }
 
     fn lock(&self) -> MutexGuard<'_, Inner> {
@@ -192,6 +231,7 @@ impl CodeController {
                 .unwrap_or_else(|| crate::llm::contract_models(ProviderKind::Claude).0.to_string()),
             messages: Vec::new(),
             working: false,
+            last_turn: None,
         };
         let mut inner = self.lock();
         self.save(&session)?;
@@ -258,7 +298,9 @@ impl CodeController {
     }
 
     pub fn stop_all(&self) {
-        self.lock().runs.values().for_each(CancellationToken::cancel);
+        let mut inner = self.lock();
+        inner.quitting = true;
+        inner.runs.values().for_each(CancellationToken::cancel);
     }
 
     pub fn delete(&self, id: &str) -> Result<(), String> {
@@ -312,6 +354,7 @@ impl CodeController {
                 next.title = title_from_prompt(&prompt);
             }
             next.working = true;
+            next.last_turn = None;
             let message = |role: &str, content: String, model: Option<String>| CodeMessage {
                 id: uuid::Uuid::new_v4().to_string(),
                 role: role.into(),
@@ -344,7 +387,7 @@ impl CodeController {
             };
             let workspace = sandbox.workspace.clone();
             let result = pi::run_turn(turn, |event| controller.apply(&session.id, &workspace, event), &cancel).await;
-            controller.finish(&session.id, result.err());
+            controller.finish(&session.id, result.err(), cancel.is_cancelled());
         });
         Ok(())
     }
@@ -380,8 +423,14 @@ impl CodeController {
         (self.emit)("code-stream", update);
     }
 
-    fn finish(&self, id: &str, error: Option<String>) {
+    fn finish(&self, id: &str, error: Option<String>, cancelled: bool) {
         let mut inner = self.lock();
+        let outcome = match (&error, cancelled) {
+            (_, true) if inner.quitting => TurnOutcome::Interrupted,
+            (_, true) => TurnOutcome::Stopped,
+            (Some(_), false) => TurnOutcome::Failed,
+            (None, false) => TurnOutcome::Finished,
+        };
         inner.runs.remove(id);
         let Some(session) = inner.sessions.get_mut(id) else {
             drop(inner);
@@ -389,6 +438,7 @@ impl CodeController {
             return;
         };
         session.working = false;
+        session.last_turn = TurnEnd::now(outcome);
         if let Some(reply) = session.messages.last_mut() {
             if let Some(error) = error {
                 let gap = if reply.content.is_empty() { "" } else { "\n\n" };

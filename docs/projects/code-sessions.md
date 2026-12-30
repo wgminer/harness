@@ -8,6 +8,7 @@ A code session is one agent, one model, and one folder. It sits in the sidebar b
 - **Rust:** `src-tauri/src/coding.rs` holds the sessions and runs. Its children are `pi` (the turn), `sandbox` (confinement), and `workspace` (files, branch, changes, previews).
 - **Renderer:** `src/renderer/code/`. The browser shell runs samples through the same hook (`browserCode.ts`).
 - **Storage:** `<profile>/.harness/code/`. Sessions do not sync, because their folders don't.
+- **While you were away:** after five minutes without input in Harness, or a relaunch, a modal lists the sessions that finished, failed, or were cut off by quitting. `whileAway.ts` has the rules.
 - **Models:** ids come from `chatProviders.json`. `write_agent_config` defines the ones Pi's own list is missing. Check that when the contract changes: Pi can match an unknown id to a different provider.
 
 ## What the agent can reach

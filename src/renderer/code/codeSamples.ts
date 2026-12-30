@@ -179,6 +179,7 @@ export function sampleSessions(now: number): CodeSessionRecord[] {
   return [
     {
       working: false,
+      lastTurn: { outcome: "finished", endedAt: now - 3 * MINUTE },
       id: "code-portfolio",
       title: "Portfolio home page",
       createdAt: now - 4 * MINUTE,
@@ -204,6 +205,7 @@ export function sampleSessions(now: number): CodeSessionRecord[] {
     },
     {
       working: false,
+      lastTurn: { outcome: "finished", endedAt: now - 25 * MINUTE },
       id: "code-sleep",
       title: "Weekly sleep chart",
       createdAt: now - 26 * MINUTE,

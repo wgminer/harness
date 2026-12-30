@@ -1,0 +1,67 @@
+.while-away {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.while-away__row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+  cursor: var(--cursor-pointer);
+}
+
+.while-away__row:hover {
+  background: var(--bg-secondary);
+}
+
+.while-away__row:focus-visible {
+  outline: var(--focus-ring);
+}
+
+.while-away__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.while-away__title {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.while-away__state,
+.while-away__meta {
+  flex-shrink: 0;
+  color: var(--fg-muted);
+  font-size: var(--font-size-caption);
+}
+
+.while-away__state[data-state="failed"] {
+  color: var(--danger-fg);
+}
+
+.while-away__detail {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-normal);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}

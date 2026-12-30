@@ -87,7 +87,10 @@ export function createBrowserCode(): HarnessAPI["code"] {
       if (!(err instanceof DOMException && err.name === "AbortError")) throw err;
     } finally {
       if (runs.get(id) === mine) runs.delete(id);
-      if (sessions.has(id)) change(id, { working: false });
+      if (sessions.has(id)) {
+        const outcome = mine.cancelled ? "stopped" : "finished";
+        change(id, { working: false, lastTurn: { outcome, endedAt: Date.now() } });
+      }
     }
   };
 
@@ -120,6 +123,7 @@ export function createBrowserCode(): HarnessAPI["code"] {
       change(id, {
         title: session.messages.length === 0 ? text.split("\n")[0].slice(0, 48) : session.title,
         working: true,
+        lastTurn: undefined,
         messages: [
           ...session.messages,
           { id: `${id}-${timestamp}`, role: "user", content: text, timestamp },

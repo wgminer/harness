@@ -58,6 +58,10 @@ impl Setup {
         let session = self.wait_until(id, |s| !s.working).await;
         session.messages.last().unwrap().content.clone()
     }
+
+    fn outcome(&self, id: &str) -> Option<TurnOutcome> {
+        self.code.get(id).unwrap().last_turn.map(|turn| turn.outcome)
+    }
 }
 
 #[tokio::test]
@@ -92,9 +96,11 @@ async fn sessions_run_and_stop_on_their_own() {
     s.start(&quick, "other", "text done");
     assert_eq!(s.reply(&quick).await, "done");
     assert!(s.code.get(&slow).unwrap().working);
+    assert_eq!((s.outcome(&quick), s.outcome(&slow)), (Some(TurnOutcome::Finished), None));
 
     s.code.stop(&slow);
     assert_eq!(s.reply(&slow).await, "half");
+    assert_eq!(s.outcome(&slow), Some(TurnOutcome::Stopped));
 }
 
 #[tokio::test]
@@ -103,6 +109,26 @@ async fn a_failed_start_says_why() {
     let id = s.session("ws");
     s.start(&id, "ws", "echo boom >&2; exit 1");
     assert_eq!(s.reply(&id).await, "Something went wrong: Pi exited before finishing: boom");
+    assert_eq!(s.outcome(&id), Some(TurnOutcome::Failed));
+}
+
+#[tokio::test]
+async fn quitting_mid_turn_is_recorded_once() {
+    let s = setup();
+    let id = s.session("ws");
+    s.start(&id, "ws", "text half\nsleep 30");
+    s.wait_until(&id, |x| x.messages[1].content == "half").await;
+
+    // What is on disk now is what a quit leaves behind.
+    let reopen = || CodeController::new(s.code.root.clone(), s.base.clone(), Arc::new(|_, _| {}));
+    let first = reopen().get(&id).unwrap().last_turn.unwrap();
+    assert_eq!(first.outcome, TurnOutcome::Interrupted);
+    tokio::time::sleep(Duration::from_millis(5)).await;
+    assert_eq!(reopen().get(&id).unwrap().last_turn.unwrap().ended_at, first.ended_at);
+
+    s.code.stop_all();
+    s.reply(&id).await;
+    assert_eq!(s.outcome(&id), Some(TurnOutcome::Interrupted));
 }
 
 #[tokio::test]
