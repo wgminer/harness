@@ -10,8 +10,7 @@ import {
   StickyNote,
 } from "../ui/icons";
 import { Menu, MenuHeader, MenuItem, MenuSeparator } from "../ui/Menu";
-import { SAMPLE_INSTRUCTIONS, SAMPLE_SKILLS, codeProject } from "./codeSamples";
-import { totalChanges, type CodeSession } from "./codeSession";
+import { folderLocation, folderName, isPreviewable, totalChanges, type CodeSession } from "./codeSession";
 import { ModelMenuItems } from "./ModelMenuItems";
 
 type Flyout = "model" | "instructions" | "skills" | "changes";
@@ -31,12 +30,11 @@ function ChangeCount({ added, removed }: { added: number; removed: number }) {
 interface EnvironmentMenuProps {
   session: CodeSession;
   onModelChange: (model: string) => void;
-  previewable: (path: string) => boolean;
   onOpenFile: (path: string) => void;
 }
 
 /** What this session's agent runs with: folder, branch, model, instructions, skills, and changes. */
-export function EnvironmentMenu({ session, onModelChange, previewable, onOpenFile }: EnvironmentMenuProps) {
+export function EnvironmentMenu({ session, onModelChange, onOpenFile }: EnvironmentMenuProps) {
   const [open, setOpen] = useState(false);
   const [flyout, setFlyout] = useState<Flyout | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -63,8 +61,8 @@ export function EnvironmentMenu({ session, onModelChange, previewable, onOpenFil
     }
   };
 
-  const project = codeProject(session.projectId);
-  const total = totalChanges(session.changes);
+  const { branch = null, changes = [], instructions = [], skills = [] } = session.workspace ?? {};
+  const total = totalChanges(changes);
 
   const row = (key: Flyout, label: string, icon: ReactNode, value: ReactNode) => (
     <MenuItem
@@ -133,18 +131,24 @@ export function EnvironmentMenu({ session, onModelChange, previewable, onOpenFil
         <MenuHeader label="Workspace">
           <div className="code-environment__fact" title="Folder">
             <FolderCode size={16} />
-            <span>{project.name}</span>
-            <span className="code-environment__aside">{project.location}</span>
+            <span>{session.folder ? folderName(session.folder) : "No folder"}</span>
+            {session.folder ? (
+              <span className="code-environment__aside">{folderLocation(session.folder)}</span>
+            ) : null}
           </div>
-          <div className="code-environment__fact" title="Branch">
-            <GitBranch size={16} />
-            <span>{project.branch}</span>
-          </div>
+          {branch ? (
+            <div className="code-environment__fact" title="Branch">
+              <GitBranch size={16} />
+              <span>{branch}</span>
+            </div>
+          ) : null}
         </MenuHeader>
         {row("model", "Model", <Cube size={16} />, session.model)}
-        {row("instructions", "Instructions", <StickyNote size={16} />, SAMPLE_INSTRUCTIONS.length)}
-        {row("skills", "Skills", <Books size={16} />, SAMPLE_SKILLS.length)}
-        {session.changes.length > 0 ? (
+        {instructions.length > 0
+          ? row("instructions", "Instructions", <StickyNote size={16} />, instructions.length)
+          : null}
+        {skills.length > 0 ? row("skills", "Skills", <Books size={16} />, skills.length) : null}
+        {changes.length > 0 ? (
           <>
             <MenuSeparator />
             {row("changes", "Changes", <PlusMinus size={16} />, <ChangeCount {...total} />)}
@@ -159,7 +163,7 @@ export function EnvironmentMenu({ session, onModelChange, previewable, onOpenFil
       {flyoutMenu(
         "instructions",
         "Instructions",
-        SAMPLE_INSTRUCTIONS.map(({ label, file }) => (
+        instructions.map(({ label, file }) => (
           <div key={file} className="code-menu-fact">
             <span>{label}</span>
             <span className="code-environment__aside">{file}</span>
@@ -169,7 +173,7 @@ export function EnvironmentMenu({ session, onModelChange, previewable, onOpenFil
       {flyoutMenu(
         "skills",
         "Skills",
-        SAMPLE_SKILLS.map((skill) => (
+        skills.map((skill) => (
           <div key={skill} className="code-menu-fact">
             {skill}
           </div>
@@ -178,8 +182,8 @@ export function EnvironmentMenu({ session, onModelChange, previewable, onOpenFil
       {flyoutMenu(
         "changes",
         "Changes",
-        session.changes.map((change) =>
-          previewable(change.path) ? (
+        changes.map((change) =>
+          isPreviewable(change.path) ? (
             <MenuItem
               key={change.path}
               trailing={<ChangeCount {...change} />}

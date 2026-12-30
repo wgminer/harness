@@ -14,7 +14,8 @@ const MAX_RECORDING_MS = 5 * 60 * 1000;
 /** Where a take's transcript lands; pinned when the take starts. */
 export type TakeLanding =
   | { surface: "note"; noteId: string }
-  | { surface: "chat"; conversationId: string | null };
+  | { surface: "chat"; conversationId: string | null }
+  | { surface: "code"; sessionId: string };
 
 export type DictationTake = {
   /** `mic`: in-app capture in the renderer. `fn`: native capture from the global Fn hotkey. */
@@ -50,6 +51,7 @@ export type TakeHost = {
 
 export function landingKey(landing: TakeLanding): string {
   if (landing.surface === "note") return `note:${landing.noteId}`;
+  if (landing.surface === "code") return `code:${landing.sessionId}`;
   return `chat:${landing.conversationId ?? ""}`;
 }
 
@@ -130,7 +132,8 @@ function reportError(landing: TakeLanding | null, message: string): void {
   host?.reportError(message);
 }
 
-async function deliver(landing: TakeLanding, text: string, result: TakeTranscriptResult): Promise<void> {
+/** Puts a transcript where its take was pinned, now or once that surface mounts. */
+export async function deliver(landing: TakeLanding, text: string, result: TakeTranscriptResult = {}): Promise<void> {
   // Read the handler first: showing the landing can remount the surface.
   const handler = handlers.get(landingKey(landing));
   host?.showLanding(landing);

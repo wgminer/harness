@@ -1,3 +1,4 @@
+import type { CodeSessionRecord, CodeStreamUpdate, CodeWorkspace } from "./code";
 import type {
   AppendMessageMeta,
   ContextPreview,
@@ -250,6 +251,27 @@ export interface HarnessAPI {
     onConversationTitleUpdated: (cb: (conversationId: string) => void) => () => void;
     onTitleGenerationStarted: (cb: (conversationId: string) => void) => () => void;
     onTitleGenerationEnded: (cb: (conversationId: string) => void) => () => void;
+  };
+  /** Code sessions: one agent, one model, one folder each. Several can run at once. */
+  code: {
+    list: () => Promise<CodeSessionRecord[]>;
+    create: () => Promise<CodeSessionRecord>;
+    /** Opens the folder dialog; null when it is dismissed. */
+    chooseFolder: (id: string) => Promise<CodeSessionRecord | null>;
+    /** Picks a folder that another session already uses. */
+    useFolder: (id: string, folder: string) => Promise<CodeSessionRecord>;
+    setModel: (id: string, model: string) => Promise<CodeSessionRecord>;
+    /** Resolves once the agent has started; the reply arrives through the events below. */
+    send: (id: string, text: string) => Promise<void>;
+    stop: (id: string) => Promise<void>;
+    delete: (id: string) => Promise<void>;
+    getWorkspace: (id: string) => Promise<CodeWorkspace>;
+    /** Opens a page or image in its default app. */
+    openFile: (id: string, path: string) => Promise<void>;
+    /** Address the preview frame loads a workspace file from. */
+    previewUrl: (id: string, path: string) => string;
+    onChanged: (cb: (session: CodeSessionRecord) => void) => () => void;
+    onStream: (cb: (update: CodeStreamUpdate) => void) => () => void;
   };
   uiSession: {
     get: () => Promise<UiSession>;

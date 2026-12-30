@@ -45,6 +45,8 @@ export function mergedSearchHits(calls: ToolCallDisplay[]): MemorySearchHit[] {
 export interface ToolCallDisplay {
   toolName: string;
   payload?: unknown;
+  /** The row's text, when the caller already has the full sentence. */
+  label?: string;
 }
 
 export type InlineWriteupPayload = {
@@ -452,6 +454,7 @@ export function summarizeToolCalls(calls: ToolCallDisplay[]): string {
 }
 
 export function toolCallLabel(call: ToolCallDisplay): string {
+  if (call.label) return call.label;
   if (call.toolName === "note_create" || call.toolName === "open_long_response") {
     const title = noteTitleFromCreateToolCall(call);
     return title ? `Created “${title}”` : toolLabel(call.toolName);

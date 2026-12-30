@@ -77,6 +77,7 @@ struct ContractProvider {
     api_key: Option<ApiKeySpec>,
     chat_model: String,
     small_model: String,
+    models: Vec<String>,
     #[serde(default)]
     default_base_url: Option<String>,
     /// Default image model, for providers that make images.
@@ -109,6 +110,13 @@ fn contract_provider(kind: ProviderKind) -> &'static ContractProvider {
 pub fn contract_models(kind: ProviderKind) -> (&'static str, &'static str) {
     let provider = contract_provider(kind);
     (&provider.chat_model, &provider.small_model)
+}
+
+/// The hosted provider that lists `model`.
+pub fn hosted_provider_for_model(model: &str) -> Option<ProviderKind> {
+    ProviderKind::HOSTED
+        .into_iter()
+        .find(|kind| contract_provider(*kind).models.iter().any(|m| m == model))
 }
 
 /// Default image model for OpenAI or Google.

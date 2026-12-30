@@ -1,3 +1,4 @@
+import type { CodeSessionRecord, CodeStreamUpdate } from "../shared/code";
 import { invoke } from "@tauri-apps/api/core";
 import type { GlossarySuggestion, HarnessAPI, WritingStyleStatus } from "../shared/desktopAPI";
 import type {
@@ -198,6 +199,22 @@ export function createHarnessAdapter(): HarnessAPI {
           "chat:titleGenerationEnded",
           (p) => cb(p.conversationId),
         ),
+    },
+    code: {
+      list: () => invoke(cmd("code:list")),
+      create: () => invoke(cmd("code:create")),
+      chooseFolder: (id: string) => invoke(cmd("code:chooseFolder"), { id }),
+      useFolder: (id: string, folder: string) => invoke(cmd("code:useFolder"), { id, folder }),
+      setModel: (id: string, model: string) => invoke(cmd("code:setModel"), { id, model }),
+      send: (id: string, text: string) => invoke(cmd("code:send"), { id, text }),
+      stop: (id: string) => invoke(cmd("code:stop"), { id }),
+      delete: (id: string) => invoke(cmd("code:delete"), { id }),
+      getWorkspace: (id: string) => invoke(cmd("code:getWorkspace"), { id }),
+      openFile: (id: string, path: string) => invoke(cmd("code:openFile"), { id, path }),
+      previewUrl: (id: string, path: string) =>
+        `harness-code://${id}/${path.split("/").map(encodeURIComponent).join("/")}`,
+      onChanged: (cb) => subscribe<CodeSessionRecord>("code:changed", cb),
+      onStream: (cb) => subscribe<CodeStreamUpdate>("code:stream", cb),
     },
     uiSession: {
       get: () => invoke(cmd("uiSession:get")),

@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { ChevronRight, FileCode, FileText, FolderCode, FolderOpen, Image as ImageIcon } from "../ui/icons";
-import type { CodeChange } from "./codeSession";
+import { isPreviewable, type CodeChange } from "./codeSession";
 import { parentFolders, visibleFileRows, type FileTreeRow } from "./fileRows";
 
 function RowIcon({ row, open }: { row: FileTreeRow; open: boolean }) {
@@ -13,13 +13,14 @@ function RowIcon({ row, open }: { row: FileTreeRow; open: boolean }) {
 interface FileTreeProps {
   name: string;
   files: string[];
+  /** The folder has more files than are listed. */
+  truncated: boolean;
   changes: CodeChange[];
-  previewable: (path: string) => boolean;
   activePath: string | null;
   onOpen: (path: string) => void;
 }
 
-export function FileTree({ name, files, changes, previewable, activePath, onOpen }: FileTreeProps) {
+export function FileTree({ name, files, truncated, changes, activePath, onOpen }: FileTreeProps) {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(
     () => new Set(activePath ? parentFolders(activePath) : []),
   );
@@ -49,7 +50,7 @@ export function FileTree({ name, files, changes, previewable, activePath, onOpen
   const activate = (row: FileTreeRow) => {
     setSelected(row.path);
     if (row.kind === "folder") toggle(row.path);
-    else if (previewable(row.path)) onOpen(row.path);
+    else if (isPreviewable(row.path)) onOpen(row.path);
   };
 
   const focusRow = (path: string | undefined) => {
@@ -132,13 +133,16 @@ export function FileTree({ name, files, changes, previewable, activePath, onOpen
                   className="code-files__edited"
                   role="img"
                   aria-label={isFolder ? "Has edited files" : "Edited"}
-                  title={isFolder ? "Has edited files" : "Edited in this session"}
+                  title={isFolder ? "Has edited files" : "Has uncommitted changes"}
                 />
               ) : null}
             </li>
           );
         })}
       </ul>
+      {truncated ? (
+        <p className="code-files__note">Showing the first {files.length.toLocaleString()} files</p>
+      ) : null}
     </div>
   );
 }

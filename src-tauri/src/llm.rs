@@ -22,8 +22,8 @@ use crate::openai::OpenAIError;
 pub use chat_stream::ChatClient;
 pub use json::{complete, generate_thread_title, Completion};
 pub use provider::{
-    chat_provider_status, contract_image_model, contract_models, missing_key_message, parse_model_settings, ModelTier,
-    Provider, ProviderKind,
+    chat_provider_status, contract_image_model, contract_models, hosted_provider_for_model, missing_key_message,
+    parse_model_settings, ModelTier, Provider, ProviderKind,
 };
 pub use task::{task_choice, Task, TaskChoice};
 

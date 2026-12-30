@@ -1,6 +1,7 @@
 import type { Conversation } from "../sidebar/sidebarUtils";
 import {
   beginFnTake,
+  deliver,
   endFnTake,
   markFnTakeProcessing,
   setTakeLevel,
@@ -19,7 +20,7 @@ export type GlobalHotkeyActions = {
     recordingPath?: string | null,
     needsAccessibility?: boolean,
   ) => void;
-  setView: (view: "chat" | "notes") => void;
+  setView: (view: "chat" | "notes" | "code") => void;
   setConversationId: (id: string | null) => void;
   setFocusChatInputNonce: (updater: (n: number) => number) => void;
   setPendingHotkeyText: (text: string | null) => void;
@@ -36,6 +37,8 @@ export type GlobalHotkeyActions = {
   getActiveNoteId: () => string | null;
   /** Restore a pinned note after the user navigates during the take. */
   setActiveNoteId: (id: string | null) => void;
+  getActiveCodeSessionId: () => string | null;
+  selectCodeSession: (id: string) => void;
   /** Whether the current take is showing the overlay session. */
   getOverlaySession: () => boolean;
 };
@@ -50,6 +53,7 @@ export function wireGlobalHotkeyActions(next: GlobalHotkeyActions | null): void 
       isLandingCurrent,
       showLanding,
       deliverPending: (landing, text) => {
+        if (landing.surface === "code") return false;
         deliverToLanding(landing, text);
         return true;
       },
@@ -72,6 +76,11 @@ function pinFocusedLanding(): void {
       return;
     }
   }
+  const sessionId = actions?.getView() === "code" ? actions.getActiveCodeSessionId() : null;
+  if (sessionId) {
+    focusedLanding = { surface: "code", sessionId };
+    return;
+  }
   focusedLanding = {
     surface: "chat",
     conversationId: actions?.getConversationId() ?? null,
@@ -86,6 +95,9 @@ function isLandingCurrent(landing: TakeLanding): boolean {
   if (landing.surface === "note") {
     return actions?.getView() === "notes" && actions.getActiveNoteId() === landing.noteId;
   }
+  if (landing.surface === "code") {
+    return actions?.getView() === "code" && actions.getActiveCodeSessionId() === landing.sessionId;
+  }
   return actions?.getView() === "chat" && actions.getConversationId() === landing.conversationId;
 }
 
@@ -94,6 +106,11 @@ function showLanding(landing: TakeLanding): void {
   if (landing.surface === "note") {
     actions?.setView("notes");
     actions?.setActiveNoteId(landing.noteId);
+    return;
+  }
+  if (landing.surface === "code") {
+    actions?.selectCodeSession(landing.sessionId);
+    actions?.setView("code");
     return;
   }
   actions?.setView("chat");
@@ -107,6 +124,10 @@ function deliverFocusedTranscript(text: string): void {
 }
 
 function deliverToLanding(landing: TakeLanding | null, text: string): void {
+  if (landing?.surface === "code") {
+    void deliver(landing, text);
+    return;
+  }
   const toNote =
     landing?.surface === "note"
       ? landing.noteId

@@ -67,8 +67,12 @@ export default function App() {
   const chats = useConversations(titles);
   const notesLib = useNotesLibrary({ setView, openNoteInStickyWindow });
   const imagesLib = useImageLibrary({ setView });
-  const code = useCodeSessions(!isTauriRuntime());
+  const code = useCodeSessions();
   const codeLayout = useCodeLayout();
+  const { select: selectCodeSession, create: createCodeSession, remove: removeCodeSession } = code;
+  const activeCodeId = code.active?.id ?? null;
+  const activeCodeIdRef = useRef(activeCodeId);
+  activeCodeIdRef.current = activeCodeId;
   const setup = useSetupState({ uiSessionReady });
   const hotkey = useGlobalHotkeyOverlay();
   // A failed unfocused take stays up until dismissed; other errors clear on their own.
@@ -320,6 +324,8 @@ export default function App() {
       getView: () => viewRef.current,
       getActiveNoteId: () => activeNoteIdRef.current,
       setActiveNoteId,
+      getActiveCodeSessionId: () => activeCodeIdRef.current,
+      selectCodeSession,
       getOverlaySession: hotkey.getOverlaySession,
     });
     return () => wireGlobalHotkeyActions(null);
@@ -328,6 +334,7 @@ export default function App() {
     hotkey.setPhase,
     hotkey.setError,
     hotkey.getOverlaySession,
+    selectCodeSession,
     setConversationId,
     setConversations,
     refreshConversations,
@@ -341,21 +348,18 @@ export default function App() {
     setPendingNoteHotkeyText(null);
   }, []);
 
-  const { select: selectCodeSession, create: createCodeSession, remove: removeCodeSession } = code;
-  const activeCodeId = code.active?.id;
-
   const openCodeSession = useCallback((id: string) => {
     selectCodeSession(id);
     setView("code");
   }, [selectCodeSession]);
 
-  const newCodeSession = useCallback(() => {
-    createCodeSession();
+  const newCodeSession = useCallback(async () => {
+    await createCodeSession();
     setView("code");
   }, [createCodeSession]);
 
   const deleteCodeSession = useCallback((id: string) => {
-    removeCodeSession(id);
+    void removeCodeSession(id);
     if (viewRef.current === "code" && id === activeCodeId) setView("chat");
   }, [removeCodeSession, activeCodeId]);
 
@@ -426,7 +430,7 @@ export default function App() {
               void createNewNote();
             }}
             onNewImage={createNewImage}
-            onNewCodeSession={isTauriRuntime() ? undefined : newCodeSession}
+            onNewCodeSession={() => void newCodeSession()}
           />
         }
         trailingActions={
@@ -440,6 +444,7 @@ export default function App() {
                 session={code.active}
                 layout={codeLayout}
                 onUpdate={code.update}
+                onModelChange={(id, model) => void code.setModel(id, model)}
               />
             ) : null}
           </TitlebarSettingsButton>
@@ -462,7 +467,7 @@ export default function App() {
           onSelectImage={handleSelectImageFromLibrary}
           onImageDelete={imagesLib.deleteImage}
           codeSessions={code.sessions}
-          activeCodeSessionId={activeCodeId ?? null}
+          activeCodeSessionId={activeCodeId}
           onSelectCodeSession={openCodeSession}
           onCodeSessionDelete={deleteCodeSession}
           activeChatProcessing={activeChatProcessing}
@@ -571,9 +576,12 @@ export default function App() {
               key={code.active.id}
               session={code.active}
               layout={codeLayout}
-              onUpdate={(change) => code.update(code.active!.id, change)}
-              onSend={() => void code.send(code.active!.id)}
-              onStop={() => code.stop(code.active!.id)}
+              sessions={code.sessions}
+              onUpdate={code.update}
+              onSend={code.send}
+              onStop={code.stop}
+              onModelChange={code.setModel}
+              onChooseFolder={code.chooseFolder}
             />
           ) : null}
           {view === "dev-chat" && <DevChatView />}
@@ -603,6 +611,8 @@ export default function App() {
             ? { surface: "chat", conversationId }
             : view === "notes" && activeNoteId
               ? { surface: "note", noteId: activeNoteId }
+              : view === "code" && activeCodeId
+                ? { surface: "code", sessionId: activeCodeId }
               : null
         }
       />

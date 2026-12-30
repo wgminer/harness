@@ -1,0 +1,58 @@
+(version 1)
+(allow default)
+
+; Files: write only in the workspace and this session's own folder.
+(deny file-write*)
+(allow file-write*
+  (subpath (param "WORKSPACE"))
+  (subpath (param "RUN_DIR"))
+  (literal "/dev/null") (literal "/dev/zero") (literal "/dev/tty") (literal "/dev/dtracehelper")
+  (regex #"^/dev/fd/"))
+
+; Git hooks and config run code later, outside this sandbox, when a person uses git.
+(deny file-write*
+  (subpath (string-append (param "WORKSPACE") "/.git/hooks"))
+  (literal (string-append (param "WORKSPACE") "/.git/config")))
+(deny file-write-unlink (literal (string-append (param "WORKSPACE") "/.git")))
+
+; Reads: no other projects, keys, app data, or other programs' temp files.
+(deny file-read* (subpath "/Users") (subpath "/Volumes") (subpath "/private/tmp") (subpath "/private/var/folders"))
+(allow file-read-metadata (subpath "/Users") (subpath "/Volumes") (subpath "/private/tmp") (subpath "/private/var/folders"))
+(allow file-read*
+  (subpath (param "WORKSPACE"))
+  (subpath (param "RUN_DIR"))
+  (subpath (param "SKILLS"))
+  (literal (string-append (param "HOME") "/.gitconfig"))
+  (literal (string-append (param "HOME") "/.config/git/config"))
+  (literal (string-append (param "HOME") "/.config/git/ignore"))
+  (subpath (string-append (param "HOME") "/.rustup"))
+  (subpath (string-append (param "HOME") "/.cargo/bin"))
+  (subpath (string-append (param "HOME") "/.nvm/versions"))
+  (subpath (string-append (param "HOME") "/.bun/bin")))
+
+; Harness holds microphone and accessibility permission, which children can inherit,
+; so system services are an allowlist: no window server, audio, clipboard, or keychain.
+(deny mach-lookup)
+(allow mach-lookup
+  (global-name "com.apple.trustd")
+  (global-name "com.apple.trustd.agent")
+  (global-name "com.apple.system.opendirectoryd.libinfo")
+  (global-name "com.apple.system.opendirectoryd.membership")
+  (global-name "com.apple.system.notification_center")
+  (global-name "com.apple.system.logger")
+  (global-name "com.apple.logd")
+  (global-name "com.apple.SystemConfiguration.configd")
+  (global-name "com.apple.SystemConfiguration.DNSConfiguration")
+  (global-name "com.apple.dnssd.service")
+  (global-name "com.apple.networkd")
+  (global-name "com.apple.FSEvents"))
+(deny appleevent-send)
+(deny lsopen)
+(deny job-creation)
+(deny iokit-open)
+(deny device-microphone)
+(deny device-camera)
+
+; Unix sockets reach helpers that act outside the sandbox, such as Docker and ssh-agent.
+(deny network-outbound (remote unix-socket))
+(allow network-outbound (literal "/private/var/run/mDNSResponder"))

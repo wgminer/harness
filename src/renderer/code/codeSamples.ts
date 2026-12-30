@@ -2,11 +2,10 @@
  * Sample projects and canned turns for designing the Code view in the browser shell.
  * Nothing here reads the disk or calls a model.
  */
-import type { CodeChange, CodeSession } from "./codeSession";
+import type { CodeChange, CodeSessionRecord, CodeToolCall } from "../../shared/code";
 
 export interface CodeTurnStep {
-  /** Shown as a tool row. Written as the finished sentence because sample tools have no contract label. */
-  label: string;
+  call: CodeToolCall;
   change?: CodeChange;
 }
 
@@ -16,16 +15,19 @@ export interface CodeTurn {
 }
 
 export interface CodeProject {
-  id: string;
-  name: string;
-  location: string;
-  branch: string;
+  folder: string;
   files: string[];
   /** Files the preview can draw, by path. The revision counts finished sample turns. */
   pages: Record<string, (revision: number) => string>;
   /** Played in order, then repeated. */
   turns: CodeTurn[];
 }
+
+const read = (path: string): CodeTurnStep => ({ call: { toolName: "read", payload: { path } } });
+const edit = (path: string, added: number, removed: number): CodeTurnStep => ({
+  call: { toolName: "edit", payload: { path } },
+  change: { path, added, removed },
+});
 
 export const SAMPLE_INSTRUCTIONS = [
   { label: "Your rules", file: "CLAUDE.md" },
@@ -107,10 +109,7 @@ const sleepChart = (revision: number) => {
 
 export const SAMPLE_PROJECTS: CodeProject[] = [
   {
-    id: "portfolio",
-    name: "portfolio",
-    location: "~/Projects",
-    branch: "main",
+    folder: "~/Projects/portfolio",
     files: [
       "AGENTS.md",
       "about.html",
@@ -134,65 +133,56 @@ export const SAMPLE_PROJECTS: CodeProject[] = [
     turns: [
       {
         steps: [
-          { label: "Read index.html" },
-          { label: "Edited styles/home.css", change: { path: "styles/home.css", added: 38, removed: 12 } },
-          { label: "Edited index.html", change: { path: "index.html", added: 21, removed: 9 } },
+          read("index.html"),
+          edit("styles/home.css", 38, 12),
+          edit("index.html", 21, 9),
         ],
         reply:
           "Sample reply. The home page now opens with a headline, Harbor runs full width, and Signal and Field sit side by side below it.",
       },
       {
         steps: [
-          { label: "Read styles/home.css" },
-          { label: "Edited index.html", change: { path: "index.html", added: 8, removed: 19 } },
+          read("styles/home.css"),
+          edit("index.html", 8, 19),
         ],
         reply: "Sample reply. I took the headline out and went back to one full-width image per project.",
       },
     ],
   },
   {
-    id: "sleep-log",
-    name: "sleep-log",
-    location: "~/Projects",
-    branch: "main",
+    folder: "~/Projects/sleep-log",
     files: ["AGENTS.md", "chart.html", "data/2026-11.csv", "data/2026-12.csv", "parse.js", "README.md"],
     pages: { "chart.html": sleepChart },
     turns: [
       {
         steps: [
-          { label: "Read data/2026-12.csv" },
-          { label: "Edited chart.html", change: { path: "chart.html", added: 17, removed: 4 } },
+          read("data/2026-12.csv"),
+          edit("chart.html", 17, 4),
         ],
         reply: "Sample reply. The chart has a 7 hour goal line, and the nights that missed it are gray.",
       },
       {
-        steps: [{ label: "Edited chart.html", change: { path: "chart.html", added: 4, removed: 17 } }],
+        steps: [edit("chart.html", 4, 17)],
         reply: "Sample reply. The goal line is gone and every night is the same color again.",
       },
     ],
   },
 ];
 
-export function codeProject(id: string): CodeProject {
-  return SAMPLE_PROJECTS.find((p) => p.id === id) ?? SAMPLE_PROJECTS[0];
-}
-
-/** Tool rows print the tool name with underscores as spaces, so a label survives the round trip. */
-export function sampleToolCall(step: CodeTurnStep) {
-  return { toolName: step.label.replace(/ /g, "_") };
+export function sampleProject(folder: string | null): CodeProject {
+  return SAMPLE_PROJECTS.find((p) => p.folder === folder) ?? SAMPLE_PROJECTS[0];
 }
 
 const MINUTE = 60_000;
 
-export function sampleSessions(now: number): CodeSession[] {
-  const base = { draft: "", working: false, revision: 0 };
+export function sampleSessions(now: number): CodeSessionRecord[] {
   return [
     {
-      ...base,
+      working: false,
       id: "code-portfolio",
       title: "Portfolio home page",
       createdAt: now - 4 * MINUTE,
-      projectId: "portfolio",
+      folder: "~/Projects/portfolio",
       model: "claude-opus-5-5",
       messages: [
         {
@@ -208,24 +198,16 @@ export function sampleSessions(now: number): CodeSession[] {
             "The home page now opens straight onto Harbor, Signal, and Field, each at full width with its name and a two-word description. The intro paragraph moved to `about.html`.",
           model: "claude-opus-5-5",
           timestamp: now - 3 * MINUTE,
-          toolCalls: ["Read index.html", "Edited index.html", "Edited about.html"].map((label) =>
-            sampleToolCall({ label }),
-          ),
+          toolCalls: [{ toolName: "read", payload: { path: "index.html" } }, { toolName: "edit", payload: { path: "index.html" } }, { toolName: "edit", payload: { path: "about.html" } }],
         },
       ],
-      changes: [
-        { path: "index.html", added: 46, removed: 31 },
-        { path: "about.html", added: 12, removed: 2 },
-      ],
-      tabs: ["index.html"],
-      activeTab: "index.html",
     },
     {
-      ...base,
+      working: false,
       id: "code-sleep",
       title: "Weekly sleep chart",
       createdAt: now - 26 * MINUTE,
-      projectId: "sleep-log",
+      folder: "~/Projects/sleep-log",
       model: "gemini-pro-latest",
       messages: [
         {
@@ -240,17 +222,21 @@ export function sampleSessions(now: number): CodeSession[] {
           content: "The chart is in `chart.html`. It covers December 21 to 27, and the average was 7.1 hours.",
           model: "gemini-pro-latest",
           timestamp: now - 25 * MINUTE,
-          toolCalls: ["Read data/2026-12.csv", "Wrote parse.js", "Wrote chart.html"].map((label) =>
-            sampleToolCall({ label }),
-          ),
+          toolCalls: [{ toolName: "read", payload: { path: "data/2026-12.csv" } }, { toolName: "write", payload: { path: "parse.js" } }, { toolName: "write", payload: { path: "chart.html" } }],
         },
       ],
-      changes: [
-        { path: "chart.html", added: 64, removed: 0 },
-        { path: "parse.js", added: 28, removed: 0 },
-      ],
-      tabs: ["chart.html"],
-      activeTab: "chart.html",
     },
   ];
 }
+
+/** Uncommitted changes the sample folders start with. */
+export const SAMPLE_CHANGES: Record<string, CodeChange[]> = {
+  "~/Projects/portfolio": [
+    { path: "index.html", added: 46, removed: 31 },
+    { path: "about.html", added: 12, removed: 2 },
+  ],
+  "~/Projects/sleep-log": [
+    { path: "chart.html", added: 64, removed: 0 },
+    { path: "parse.js", added: 28, removed: 0 },
+  ],
+};

@@ -1,5 +1,6 @@
 pub mod canonical_json;
 pub mod chat;
+pub mod coding;
 pub mod commands;
 pub mod credentials;
 pub mod customization;
@@ -43,6 +44,12 @@ pub fn run() {
             // `harness <path>` from a second launch: argv[0] is the binary.
             files::open_paths_from_args(app, args.iter().skip(1), std::path::Path::new(&cwd));
         }))
+        .register_asynchronous_uri_scheme_protocol(coding::PREVIEW_SCHEME, |ctx, request, responder| {
+            let app = ctx.app_handle().clone();
+            tauri::async_runtime::spawn_blocking(move || {
+                responder.respond(commands::code::preview_response(&app, &request));
+            });
+        })
         .setup(|app| {
             notes::init_events(app.handle());
             if let Some(win) = app.get_webview_window("main") {
@@ -86,6 +93,7 @@ pub fn run() {
             }
             let chat_controller = ChatController::new(handle.clone(), app_state.clone());
 
+            app.manage(commands::code::new_controller(&handle));
             app.manage(app_state);
             app.manage(chat_controller);
             app.manage(sync_runtime.clone());
@@ -143,6 +151,16 @@ pub fn run() {
             commands::chat::chat_get_context_preview,
             commands::chat::chat_stop,
             commands::chat::chat_get_active_turn,
+            commands::code::code_list,
+            commands::code::code_create,
+            commands::code::code_choose_folder,
+            commands::code::code_use_folder,
+            commands::code::code_set_model,
+            commands::code::code_send,
+            commands::code::code_stop,
+            commands::code::code_delete,
+            commands::code::code_get_workspace,
+            commands::code::code_open_file,
             commands::ui::ui_session_get,
             commands::ui::ui_session_set,
             commands::ui::customization_get_layout_options,
@@ -224,6 +242,9 @@ pub fn run() {
         .run(|app, event| match event {
             RunEvent::Exit => {
                 persist_open_sticky_windows(app);
+                if let Some(code) = app.try_state::<coding::CodeController>() {
+                    code.stop_all();
+                }
                 if let Some(button) =
                     app.try_state::<std::sync::Arc<recording::external_button::ExternalButton>>()
                 {

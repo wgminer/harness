@@ -112,6 +112,8 @@ describe("globalHotkeyController", () => {
       setView: vi.fn(),
       setConversationId: vi.fn(),
       setFocusChatInputNonce: vi.fn(),
+      getActiveCodeSessionId: () => null,
+      selectCodeSession: vi.fn(),
       setPendingHotkeyText: vi.fn(),
       setPendingHotkeyDraftOnly: vi.fn(),
       setPendingNoteHotkeyText: vi.fn(),

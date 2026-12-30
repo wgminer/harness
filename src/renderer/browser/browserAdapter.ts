@@ -10,6 +10,7 @@ import type { NoteSummary } from "../../shared/writing";
 import pkg from "../../../package.json";
 import { playWebChime } from "../recording/recordingUtils";
 import { browserChatModel, createBrowserChat } from "./browserChat";
+import { createBrowserCode } from "./browserCode";
 import { emitBrowserEvent, onBrowserEvent } from "./browserEvents";
 import { browserContextPreview, browserSystemPromptPreview } from "./browserPrompt";
 import { createBrowserStore, type BrowserSecrets } from "./browserStore";
@@ -269,6 +270,7 @@ export function createBrowserAdapter(): HarnessAPI {
           cb(p.conversationId),
         ),
     },
+    code: createBrowserCode(),
     uiSession: {
       get: async () => store.uiSession(),
       set: async (partial) => store.setUiSession(partial),

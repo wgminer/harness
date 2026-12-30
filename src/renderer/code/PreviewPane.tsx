@@ -5,20 +5,26 @@ import { ExternalLink, X } from "../ui/icons";
 const REVEAL_MS = 1600;
 
 interface PreviewPaneProps {
-  html: string | null;
+  /** Where the open file loads from. */
+  url: string | null;
+  /** Changes when the file may have, to load it again. */
+  revision: number;
   tabs: string[];
   activeTab: string | null;
   onSelectTab: (path: string) => void;
   onCloseTab: (path: string) => void;
+  onOpenExternally: (path: string) => void;
 }
 
-function openInBrowser(html: string) {
-  const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
-  window.open(url, "_blank", "noopener");
-  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
-}
-
-export function PreviewPane({ html, tabs, activeTab, onSelectTab, onCloseTab }: PreviewPaneProps) {
+export function PreviewPane({
+  url,
+  revision,
+  tabs,
+  activeTab,
+  onSelectTab,
+  onCloseTab,
+  onOpenExternally,
+}: PreviewPaneProps) {
   const [revealed, setRevealed] = useState(true);
 
   // The header is hidden at rest, so show it briefly whenever a file opens.
@@ -29,7 +35,7 @@ export function PreviewPane({ html, tabs, activeTab, onSelectTab, onCloseTab }: 
     return () => window.clearTimeout(timer);
   }, [activeTab]);
 
-  if (!html || !activeTab) {
+  if (!url || !activeTab) {
     return (
       <div className="code-preview code-preview--empty">
         <p>Pages and images open here</p>
@@ -39,8 +45,14 @@ export function PreviewPane({ html, tabs, activeTab, onSelectTab, onCloseTab }: 
 
   return (
     <div className="code-preview">
-      {/* Sandboxed with no permissions: a preview cannot run scripts or reach the app. */}
-      <iframe className="code-preview__page" title={`Preview of ${activeTab}`} sandbox="" srcDoc={html} />
+      {/* Without allow-same-origin the page gets an origin of its own, so its scripts cannot reach the app. */}
+      <iframe
+        key={`${activeTab}:${revision}`}
+        className="code-preview__page"
+        title={`Preview of ${activeTab}`}
+        sandbox="allow-scripts allow-forms"
+        src={url}
+      />
       <div className="code-preview__header" data-revealed={revealed || undefined}>
         <div className="code-preview__bar">
           <div className="code-preview__tabs">
@@ -74,7 +86,7 @@ export function PreviewPane({ html, tabs, activeTab, onSelectTab, onCloseTab }: 
             className="app-titlebar__action"
             aria-label="Open in browser"
             title="Open in browser"
-            onClick={() => openInBrowser(html)}
+            onClick={() => onOpenExternally(activeTab)}
           >
             <ExternalLink size={16} />
           </button>

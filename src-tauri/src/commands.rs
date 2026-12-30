@@ -2,6 +2,7 @@
 
 pub mod app;
 pub mod chat;
+pub mod code;
 pub mod credentials;
 pub mod files;
 pub mod external_button;
