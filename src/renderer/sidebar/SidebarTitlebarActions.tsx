@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Circle,
+  FileCode,
   Image as ImageIcon,
   Plus,
   Settings2 as SettingsIcon,
@@ -16,6 +17,8 @@ interface SidebarTitlebarActionsProps {
   onNewChat: () => void;
   onNewNote: () => void;
   onNewImage: () => void;
+  /** Left out where code sessions are not available yet. */
+  onNewCodeSession?: () => void;
 }
 
 /** New menu, drawn in the titlebar above the sidebar. */
@@ -23,6 +26,7 @@ export function SidebarTitlebarActions({
   onNewChat,
   onNewNote,
   onNewImage,
+  onNewCodeSession,
 }: SidebarTitlebarActionsProps) {
   const [newMenuOpen, setNewMenuOpen] = useState(false);
   const newMenuRef = useRef<HTMLButtonElement | null>(null);
@@ -32,6 +36,9 @@ export function SidebarTitlebarActions({
     { label: "New chat", Icon: Circle, shortcut: `${modKey}N`, testId: "sidebar-new-chat", run: onNewChat },
     { label: "New note", Icon: StickyNote, shortcut: `⇧${modKey}N`, testId: "sidebar-new-note", run: onNewNote },
     { label: "New image", Icon: ImageIcon, shortcut: `⇧${modKey}I`, testId: "sidebar-new-image", run: onNewImage },
+    ...(onNewCodeSession
+      ? [{ label: "New code session", Icon: FileCode, shortcut: undefined, testId: "sidebar-new-code", run: onNewCodeSession }]
+      : []),
   ];
 
   return (
@@ -72,10 +79,12 @@ export function SidebarTitlebarActions({
 interface TitlebarSettingsButtonProps {
   view: View;
   onViewChange: (v: View) => void;
+  /** The current view's own controls, drawn before Settings. */
+  children?: ReactNode;
 }
 
 /** Settings, pinned to the far right of the titlebar. Shows a dot when sync has an undismissed error. */
-export function TitlebarSettingsButton({ view, onViewChange }: TitlebarSettingsButtonProps) {
+export function TitlebarSettingsButton({ view, onViewChange, children }: TitlebarSettingsButtonProps) {
   const { status: syncStatus, refresh: refreshSyncStatus, visibleError } = useSyncStatus();
   const syncHasError = Boolean(visibleError);
 
@@ -86,6 +95,7 @@ export function TitlebarSettingsButton({ view, onViewChange }: TitlebarSettingsB
 
   return (
     <div className="app-titlebar__trailing-actions" data-tauri-drag-region={false}>
+      {children}
       <button
         type="button"
         className={`app-titlebar__action${view === "settings" ? " app-titlebar__action--active" : ""}`}

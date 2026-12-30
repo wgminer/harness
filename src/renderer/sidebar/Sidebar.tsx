@@ -17,6 +17,7 @@ import {
 import { Skeleton } from "../ui/Skeleton";
 import { SidebarKindGlyph, type SidebarGlyphKind } from "./SidebarKindGlyph";
 import {
+  type CodeSessionRow,
   type Conversation,
   type LibraryRow,
   type View,
@@ -50,6 +51,10 @@ interface SidebarProps {
   onNoteDelete: (id: string) => void;
   onSelectImage: (id: string) => void;
   onImageDelete: (id: string) => void;
+  codeSessions?: CodeSessionRow[];
+  activeCodeSessionId?: string | null;
+  onSelectCodeSession?: (id: string) => void;
+  onCodeSessionDelete?: (id: string) => void;
   activeChatProcessing: boolean;
   /** Image ids currently generating/adjusting — show sidebar spinner. */
   processingImageIds?: Record<string, true>;
@@ -61,6 +66,8 @@ interface SidebarProps {
   showDevSection?: boolean;
   onDevViewSelect?: (v: DevView) => void;
 }
+
+const NO_CODE_SESSIONS: CodeSessionRow[] = [];
 
 export function Sidebar({
   conversations,
@@ -77,6 +84,10 @@ export function Sidebar({
   onNoteDelete,
   onSelectImage,
   onImageDelete,
+  codeSessions = NO_CODE_SESSIONS,
+  activeCodeSessionId = null,
+  onSelectCodeSession,
+  onCodeSessionDelete,
   activeChatProcessing,
   processingImageIds = {},
   titleGenInFlight,
@@ -123,8 +134,11 @@ export function Sidebar({
           itemKind: "image",
         })
       ),
+      ...codeSessions.map(
+        (s): LibraryRow => ({ id: s.id, title: s.title, createdAt: s.createdAt, itemKind: "code" })
+      ),
     ],
-    [conversations, notes, images]
+    [conversations, notes, images, codeSessions]
   );
 
   const filteredLibraryRows = useMemo(
@@ -141,10 +155,21 @@ export function Sidebar({
     () =>
       pickSidebarLibraryRows(
         filteredLibraryRows,
-        conversationId ?? activeNoteId ?? activeImageId,
+        (view === "code" ? activeCodeSessionId : null) ??
+          conversationId ??
+          activeNoteId ??
+          activeImageId,
         visibleLimit
       ),
-    [filteredLibraryRows, conversationId, activeNoteId, activeImageId, visibleLimit]
+    [
+      filteredLibraryRows,
+      view,
+      activeCodeSessionId,
+      conversationId,
+      activeNoteId,
+      activeImageId,
+      visibleLimit,
+    ]
   );
   const hiddenCount = filteredLibraryRows.length - visibleRows.length;
 
@@ -267,6 +292,40 @@ export function Sidebar({
           </li>
         );
       }
+      if (row.itemKind === "code") {
+        const isActive = view === "code" && activeCodeSessionId === row.id;
+        const working = codeSessions.some((s) => s.id === row.id && s.working);
+        return (
+          <li
+            key={row.id}
+            className={["sidebar-item", isActive ? "active" : ""].filter(Boolean).join(" ")}
+            data-testid="sidebar-code"
+            data-kind="code"
+            onClick={() => onSelectCodeSession?.(row.id)}
+            aria-busy={working ? true : undefined}
+          >
+            {working ? (
+              <span className="sidebar-item-spinner" aria-hidden>
+                <Loader2 size={12} className="voice-spinner" />
+              </span>
+            ) : (
+              <SidebarKindGlyph kind="code" />
+            )}
+            <span className="sidebar-item-title">{row.title}</span>
+            <button
+              type="button"
+              className="sidebar-item-delete"
+              onClick={(e) => {
+                e.stopPropagation();
+                onCodeSessionDelete?.(row.id);
+              }}
+              aria-label="Delete code session"
+            >
+              <X size={12} strokeWidth={2.5} aria-hidden />
+            </button>
+          </li>
+        );
+      }
       const c = row as Conversation;
       const isActive = conversationId === c.id && view === "chat";
       const titleGenerating =
@@ -323,14 +382,18 @@ export function Sidebar({
     },
     [
       activeChatProcessing,
+      activeCodeSessionId,
       activeImageId,
       activeNoteId,
+      codeSessions,
       conversationId,
       processingImageIds,
+      onCodeSessionDelete,
       onConversationDelete,
       onConversationSelect,
       onImageDelete,
       onNoteDelete,
+      onSelectCodeSession,
       onSelectImage,
       onSelectNote,
       onViewChange,

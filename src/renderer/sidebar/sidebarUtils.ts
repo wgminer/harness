@@ -10,6 +10,7 @@ export type View =
   | "settings"
   | "notes"
   | "images"
+  | "code"
   | "dev-chat"
   | "dev-dictation"
   | "dev-note"
@@ -26,7 +27,15 @@ export function isDevView(view: View): view is DevView {
   );
 }
 
-export type LibraryItemKind = "conversation" | "note" | "image";
+export type LibraryItemKind = "conversation" | "note" | "image" | "code";
+
+/** What the sidebar needs to list a code session. */
+export interface CodeSessionRow {
+  id: string;
+  title: string;
+  createdAt: number;
+  working: boolean;
+}
 
 /** A sidebar row — either a conversation or a note, sharing the same sort/group shape. */
 export type LibraryRow = ConversationListRow & { itemKind?: LibraryItemKind };

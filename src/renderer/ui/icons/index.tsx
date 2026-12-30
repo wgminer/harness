@@ -18,6 +18,7 @@ import {
   ArrowUp as PhArrowUp,
   ArrowsIn,
   ArrowsLeftRight,
+  Books as PhBooks,
   Briefcase as PhBriefcase,
   CaretDown,
   CaretLeft,
@@ -31,18 +32,21 @@ import {
   CircleNotch,
   Cloud as PhCloud,
   Copy as PhCopy,
+  Cube as PhCube,
   DeviceMobile,
   DotsThreeVertical,
   DownloadSimple,
   Eye as PhEye,
   EyeSlash,
   FileAudio as PhFileAudio,
+  FileCode as PhFileCode,
   FilePlus,
   FileText as PhFileText,
   Fire,
   FolderOpen as PhFolderOpen,
   FolderSimple,
   GearSix,
+  GitBranch as PhGitBranch,
   Hash as PhHash,
   Image as PhImage,
   Key,
@@ -58,9 +62,11 @@ import {
   PencilSimple,
   Play as PhPlay,
   Plus as PhPlus,
+  PlusMinus as PhPlusMinus,
   Printer as PhPrinter,
   PushPin,
   SidebarSimple,
+  SlidersHorizontal as PhSlidersHorizontal,
   Sparkle,
   Square as PhSquare,
   Star as PhStar,
@@ -108,6 +114,7 @@ export const ArrowRight = icon(PhArrowRight);
 export const ArrowRightLeft = icon(ArrowsLeftRight);
 export const ArrowUp = icon(PhArrowUp);
 export const ArrowUpToLine = icon(ArrowLineUp);
+export const Books = icon(PhBooks);
 export const Briefcase = icon(PhBriefcase);
 export const Check = icon(PhCheck);
 export const ChevronDown = icon(CaretDown);
@@ -119,16 +126,19 @@ export const CircleCheck = icon(CheckCircle);
 export const ClipboardCopy = icon(PhCopy);
 export const Cloud = icon(PhCloud);
 export const Copy = icon(PhCopy);
+export const Cube = icon(PhCube);
 export const Download = icon(DownloadSimple);
 export const ExternalLink = icon(ArrowSquareOut);
 export const Eye = icon(PhEye);
 export const EyeOff = icon(EyeSlash);
 export const FileAudio = icon(PhFileAudio);
+export const FileCode = icon(PhFileCode);
 export const FilePlus2 = icon(FilePlus);
 export const FileText = icon(PhFileText);
 export const Flame = icon(Fire);
 export const FolderCode = icon(FolderSimple);
 export const FolderOpen = icon(PhFolderOpen);
+export const GitBranch = icon(PhGitBranch);
 export const Hash = icon(PhHash);
 export const Image = icon(PhImage);
 export const KeyRound = icon(Key);
@@ -150,12 +160,14 @@ export const PencilLine = icon(PhPencilLine);
 export const Pin = icon(PushPin);
 export const Play = icon(PhPlay);
 export const Plus = icon(PhPlus);
+export const PlusMinus = icon(PhPlusMinus);
 export const Printer = icon(PhPrinter);
 export const RefreshCw = icon(ArrowClockwise);
 export const RotateCcw = icon(ArrowCounterClockwise);
 export const RotateCw = icon(ArrowClockwise);
 export const Search = icon(MagnifyingGlass);
 export const Settings2 = icon(GearSix);
+export const SlidersHorizontal = icon(PhSlidersHorizontal);
 export const Smartphone = icon(DeviceMobile);
 export const Sparkles = icon(Sparkle);
 export const SpellCheck = icon(TextAa);

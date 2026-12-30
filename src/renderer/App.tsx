@@ -11,6 +11,10 @@ import { NotesView } from "./notes/WritingSurfaceView";
 import { ImageCanvasView } from "./images/ImageCanvasView";
 import { Sidebar } from "./sidebar/Sidebar";
 import { DevChatView, DevDictationView, DevPlaceholderView } from "./dev/devPlayground";
+import { CodeSessionView } from "./code/CodeSessionView";
+import { CodeTitlebarActions } from "./code/CodeTitlebarActions";
+import { useCodeLayout } from "./code/useCodeLayout";
+import { useCodeSessions } from "./code/useCodeSessions";
 import { isTauriRuntime } from "./browser/isTauriRuntime";
 import { SetupNoticeModal } from "./setup/SetupNoticeModal";
 import { DictationPill } from "./recording/DictationPill";
@@ -63,6 +67,8 @@ export default function App() {
   const chats = useConversations(titles);
   const notesLib = useNotesLibrary({ setView, openNoteInStickyWindow });
   const imagesLib = useImageLibrary({ setView });
+  const code = useCodeSessions(!isTauriRuntime());
+  const codeLayout = useCodeLayout();
   const setup = useSetupState({ uiSessionReady });
   const hotkey = useGlobalHotkeyOverlay();
   // A failed unfocused take stays up until dismissed; other errors clear on their own.
@@ -169,7 +175,7 @@ export default function App() {
     if (!uiSessionReady) return;
     const timer = window.setTimeout(() => {
       void window.harness.uiSession.set({
-        view: isDevView(view) ? "chat" : view,
+        view: isDevView(view) || view === "code" ? "chat" : view,
         conversationId,
         notesOpenNoteId: view === "notes" ? activeNoteId : null,
         imagesOpenImageId: view === "images" ? activeImageId : null,
@@ -335,6 +341,24 @@ export default function App() {
     setPendingNoteHotkeyText(null);
   }, []);
 
+  const { select: selectCodeSession, create: createCodeSession, remove: removeCodeSession } = code;
+  const activeCodeId = code.active?.id;
+
+  const openCodeSession = useCallback((id: string) => {
+    selectCodeSession(id);
+    setView("code");
+  }, [selectCodeSession]);
+
+  const newCodeSession = useCallback(() => {
+    createCodeSession();
+    setView("code");
+  }, [createCodeSession]);
+
+  const deleteCodeSession = useCallback((id: string) => {
+    removeCodeSession(id);
+    if (viewRef.current === "code" && id === activeCodeId) setView("chat");
+  }, [removeCodeSession, activeCodeId]);
+
   const handleDevViewSelect = useCallback((devView: DevView) => {
     setView(devView);
   }, []);
@@ -374,10 +398,12 @@ export default function App() {
       }
       case "images":
         return "Images";
+      case "code":
+        return code.active?.title ?? "Code";
       case "settings":
         return SETTINGS_PAGE_TITLE;
     }
-  }, [view, activeChatDisplayTitle, notes, activeNoteId]);
+  }, [view, activeChatDisplayTitle, notes, activeNoteId, code.active?.title]);
 
   return (
     <div
@@ -400,13 +426,23 @@ export default function App() {
               void createNewNote();
             }}
             onNewImage={createNewImage}
+            onNewCodeSession={isTauriRuntime() ? undefined : newCodeSession}
           />
         }
         trailingActions={
           <TitlebarSettingsButton
             view={view}
             onViewChange={handleViewChange}
-          />
+          >
+            {view === "code" && code.active ? (
+              <CodeTitlebarActions
+                key={code.active.id}
+                session={code.active}
+                layout={codeLayout}
+                onUpdate={code.update}
+              />
+            ) : null}
+          </TitlebarSettingsButton>
         }
       />
       <div className="app-frame">
@@ -425,6 +461,10 @@ export default function App() {
           onNoteDelete={notesLib.deleteNote}
           onSelectImage={handleSelectImageFromLibrary}
           onImageDelete={imagesLib.deleteImage}
+          codeSessions={code.sessions}
+          activeCodeSessionId={activeCodeId ?? null}
+          onSelectCodeSession={openCodeSession}
+          onCodeSessionDelete={deleteCodeSession}
           activeChatProcessing={activeChatProcessing}
           processingImageIds={imagesLib.processingImageIds}
           titleGenInFlight={titles.titleGenInFlight}
@@ -526,6 +566,16 @@ export default function App() {
               />
             </div>
           )}
+          {view === "code" && code.active ? (
+            <CodeSessionView
+              key={code.active.id}
+              session={code.active}
+              layout={codeLayout}
+              onUpdate={(change) => code.update(code.active!.id, change)}
+              onSend={() => void code.send(code.active!.id)}
+              onStop={() => code.stop(code.active!.id)}
+            />
+          ) : null}
           {view === "dev-chat" && <DevChatView />}
           {view === "dev-dictation" && <DevDictationView />}
           {view === "dev-note" && <DevPlaceholderView kind="note" />}
