@@ -197,12 +197,6 @@ struct ChatThreadView: View {
                 .padding(.horizontal, HarnessCorners.edgeInset)
                 .padding(.top, 12)
                 .padding(.bottom, 24)
-                .contentShape(Rectangle())
-                .simultaneousGesture(
-                    TapGesture().onEnded {
-                        isChatInputFocused = false
-                    }
-                )
             }
             .coordinateSpace(name: "chatScroll")
             .background(ChatScrollViewportTracker())
@@ -230,6 +224,13 @@ struct ChatThreadView: View {
                             scrollController.onUserDraggedUp()
                         }
                     }
+            )
+            // On the scroll view, not its content, so the empty space under a short chat counts too.
+            .contentShape(Rectangle())
+            .simultaneousGesture(
+                TapGesture().onEnded {
+                    isChatInputFocused = false
+                }
             )
             // The thread scrolls to its last line; the spacing keeps that line off the chat input.
             .safeAreaInset(edge: .bottom, spacing: 16) {

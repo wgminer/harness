@@ -28,6 +28,7 @@ struct NewPromptView: View {
             HarnessPalette.background
                 .ignoresSafeArea()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .onTapGesture { isChatInputFocused = false }
             .navigationTitle("New chat")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
