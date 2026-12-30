@@ -2,23 +2,19 @@ import SwiftUI
 import UIKit
 
 private enum ChatInputLayout {
-    static let textAreaMinHeight: CGFloat = 52
     static let pendingThumbnailSize: CGFloat = 72
-    /// One line of body text plus collapsed vertical padding.
-    static var collapsedHeight: CGFloat {
-        let font = UIFont.preferredFont(forTextStyle: .body)
-        return font.lineHeight + BottomBarMetrics.collapsedInnerVertical * 2
-    }
+    static let buttonSize: CGFloat = 44
+    static let glyphSize: CGFloat = 18
+    /// Gap from the buttons to the edge; keeps them clear of the corner curve.
+    static let buttonInset: CGFloat = 14
+    static let textInset: CGFloat = 24
 }
 
-/// Chat input for chat threads.
+/// Chat input for chat threads and the New chat sheet: text on top, camera and send or mic below.
 struct ChatInputView: View {
     let conversationId: String
     let isStreaming: Bool
     let autofocusOnAppear: Bool
-    /// When true, starts in the expanded (non-collapsed) layout on appear.
-    let startsExpanded: Bool
-    let allowsCollapse: Bool
     let initialDraft: String
     let pendingImage: UIImage?
     let onDraftChange: (String) -> Void
@@ -32,15 +28,11 @@ struct ChatInputView: View {
     @FocusState.Binding var isFocused: Bool
 
     @State private var draft = ""
-    /// Bridges collapsed → expanded until the TextField mounts and accepts focus.
-    @State private var heldExpanded = false
 
     init(
         conversationId: String,
         isStreaming: Bool,
         autofocusOnAppear: Bool,
-        startsExpanded: Bool,
-        allowsCollapse: Bool,
         initialDraft: String,
         pendingImage: UIImage? = nil,
         onDraftChange: @escaping (String) -> Void,
@@ -55,8 +47,6 @@ struct ChatInputView: View {
         self.conversationId = conversationId
         self.isStreaming = isStreaming
         self.autofocusOnAppear = autofocusOnAppear
-        self.startsExpanded = startsExpanded
-        self.allowsCollapse = allowsCollapse
         self.initialDraft = initialDraft
         self.pendingImage = pendingImage
         self.onDraftChange = onDraftChange
@@ -68,211 +58,98 @@ struct ChatInputView: View {
         self.onCamera = onCamera
         self._isFocused = isFocused
         _draft = State(initialValue: initialDraft)
-        _heldExpanded = State(initialValue: startsExpanded)
-    }
-
-    private var hasText: Bool {
-        !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     private var canSend: Bool {
-        hasText || pendingImage != nil
-    }
-
-    private var isCollapsed: Bool {
-        ChatInputCollapsePolicy.isCollapsed(
-            allowsCollapse: allowsCollapse,
-            heldExpanded: heldExpanded,
-            isFocused: isFocused
-        )
-    }
-
-    private var cornerRadius: CGFloat {
-        isCollapsed ? BottomBarMetrics.collapsedCornerRadius : BottomBarMetrics.expandedCornerRadius
+        !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || pendingImage != nil
     }
 
     var body: some View {
-        Group {
-            if isCollapsed {
-                collapsedContent
-            } else {
-                expandedContent
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .liquidGlassSurface(cornerRadius: cornerRadius, shadowOffsetY: -6)
-        .onChange(of: isStreaming) { _, streaming in
-            if streaming {
-                isFocused = false
-                heldExpanded = false
-            } else if !canSend {
-                releaseExpandedIfIdle()
-            }
-        }
-        .onChange(of: isFocused) { _, focused in
-            if focused {
-                heldExpanded = true
-            } else if ChatInputCollapsePolicy.shouldReleaseExpanded(isFocused: focused) {
-                heldExpanded = false
-            }
-        }
-        .onChange(of: draft) { _, newValue in
-            onDraftChange(newValue)
-            if isFocused, !newValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                heldExpanded = true
-            }
-        }
-        .onChange(of: pendingImage != nil) { _, hasImage in
-            if hasImage {
-                heldExpanded = true
-            }
-        }
-        .onAppear {
-            if startsExpanded {
-                heldExpanded = true
-            }
-            if autofocusOnAppear {
-                scheduleAutofocus()
-            }
-        }
-    }
-
-    private var collapsedContent: some View {
-        HStack(spacing: 12) {
-            if isStreaming {
-                HStack(spacing: 8) {
-                    ProgressView()
-                        .controlSize(.small)
-                        .tint(HarnessPalette.textMuted)
-                    Text("Replying…")
-                        .font(.body)
-                        .foregroundStyle(HarnessPalette.textMuted)
-                        .lineLimit(1)
-                }
-                Spacer(minLength: 0)
-                stopButton
-            } else {
-                Button {
-                    heldExpanded = true
-                    isFocused = true
-                } label: {
-                    HStack(spacing: 8) {
-                        if pendingImage != nil {
-                            Image(systemName: "photo")
-                                .font(.system(size: 14, weight: .medium))
-                                .foregroundStyle(HarnessPalette.textMuted)
-                        }
-                        Text(ChatInputCollapsePolicy.collapsedLabel(draft: draft))
-                            .font(.body)
-                            .foregroundStyle(canSend ? HarnessPalette.text : HarnessPalette.textFaint)
-                            .lineLimit(1)
-                        Spacer(minLength: 0)
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                if let onCamera {
-                    cameraButton(action: onCamera)
-                }
-                if let onDictate {
-                    dictateButton(action: onDictate)
-                }
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .frame(height: ChatInputLayout.collapsedHeight, alignment: .center)
-        .padding(.horizontal, BottomBarMetrics.collapsedInnerHorizontal)
-    }
-
-    private func cameraButton(action: @escaping () -> Void) -> some View {
-        Button {
-            HapticFeedback.light()
-            action()
-        } label: {
-            Image(systemName: "camera")
-                .font(.system(size: 17, weight: .regular))
-                .foregroundStyle(HarnessPalette.textMuted)
-                .frame(width: 36, height: 36)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Take photo")
-    }
-
-    private func dictateButton(action: @escaping () -> Void) -> some View {
-        Button {
-            HapticFeedback.medium()
-            action()
-        } label: {
-            HarnessIconButtonLabel(systemName: "mic", role: .primary)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Dictate")
-    }
-
-    private var stopButton: some View {
-        Button {
-            HapticFeedback.medium()
-            onStop()
-        } label: {
-            Image(systemName: "stop.fill")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(HarnessPalette.text)
-                .frame(width: 36, height: 36)
-                .background(Circle().fill(HarnessPalette.control))
-                .accessibilityLabel("Stop")
-        }
-        .buttonStyle(.plain)
-    }
-
-    private var expandedContent: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let pendingImage {
                 pendingImageRow(pendingImage)
-                    .padding(.horizontal, 14)
-                    .padding(.top, 14)
+                    .padding(.horizontal, ChatInputLayout.textInset)
+                    .padding(.top, 20)
             }
 
             TextField(
                 "",
                 text: $draft,
-                prompt: Text("Write a message…").foregroundStyle(HarnessPalette.textFaint),
+                prompt: Text(isStreaming ? "Replying…" : "Write a message…")
+                    .foregroundStyle(HarnessPalette.textFaint),
                 axis: .vertical
             )
-                .lineLimit(1 ... 8)
-                .focused($isFocused)
-                .font(.body)
-                .foregroundStyle(HarnessPalette.text)
-                .textFieldStyle(.plain)
-                .frame(maxWidth: .infinity, minHeight: ChatInputLayout.textAreaMinHeight, alignment: .topLeading)
-                .disabled(isStreaming)
-                .padding(.horizontal, 18)
-                .padding(.top, pendingImage == nil ? 18 : 10)
-                .padding(.bottom, 10)
+            // A long draft folds away when you go back to reading.
+            .lineLimit(1 ... (isFocused ? 8 : 2))
+            .focused($isFocused)
+            .font(.body)
+            .foregroundStyle(HarnessPalette.text)
+            .textFieldStyle(.plain)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .disabled(isStreaming)
+            .padding(.horizontal, ChatInputLayout.textInset)
+            .padding(.top, pendingImage == nil ? 18 : 12)
+            .padding(.bottom, 14)
 
-            HStack(alignment: .center, spacing: 12) {
+            HStack(spacing: 12) {
                 if let onCamera, !isStreaming {
-                    cameraButton(action: onCamera)
+                    roundButton("camera", label: "Take photo") {
+                        HapticFeedback.light()
+                        onCamera()
+                    }
                 }
 
                 Spacer(minLength: 0)
 
                 if isStreaming {
-                    stopButton
-                } else if canSend {
-                    Button {
-                        submitDraft()
-                    } label: {
-                        HarnessIconButtonLabel(systemName: "arrow.up", role: .primary)
+                    roundButton("stop.fill", label: "Stop") {
+                        HapticFeedback.medium()
+                        onStop()
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Send message")
+                } else if canSend {
+                    roundButton("arrow.up", role: .primary, label: "Send message", action: submitDraft)
                 } else if let onDictate {
-                    dictateButton(action: onDictate)
+                    roundButton("mic", role: .primary, label: "Dictate") {
+                        HapticFeedback.medium()
+                        onDictate()
+                    }
                 }
             }
-            .padding(.horizontal, 14)
-            .padding(.bottom, 14)
+            .padding(.horizontal, ChatInputLayout.buttonInset)
+            .padding(.bottom, ChatInputLayout.buttonInset)
         }
+        .chatInputSurface(keyboardUp: isFocused)
+        .onTapGesture {
+            if !isStreaming { isFocused = true }
+        }
+        .onChange(of: isStreaming) { _, streaming in
+            if streaming { isFocused = false }
+        }
+        .onChange(of: draft) { _, newValue in
+            onDraftChange(newValue)
+        }
+        .onAppear {
+            guard autofocusOnAppear else { return }
+            DispatchQueue.main.async { isFocused = true }
+        }
+    }
+
+    private func roundButton(
+        _ systemName: String,
+        role: HarnessIconButtonLabel.Role = .neutral,
+        label: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HarnessIconButtonLabel(
+                systemName: systemName,
+                role: role,
+                size: ChatInputLayout.buttonSize,
+                glyphSize: ChatInputLayout.glyphSize
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
     }
 
     private func pendingImageRow(_ image: UIImage) -> some View {
@@ -281,7 +158,7 @@ struct ChatInputView: View {
                 .resizable()
                 .scaledToFill()
                 .frame(width: ChatInputLayout.pendingThumbnailSize, height: ChatInputLayout.pendingThumbnailSize)
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: HarnessCorners.card, style: .continuous))
 
             Button {
                 HapticFeedback.light()
@@ -298,24 +175,12 @@ struct ChatInputView: View {
         }
     }
 
-    private func releaseExpandedIfIdle() {
-        guard ChatInputCollapsePolicy.shouldReleaseExpanded(isFocused: isFocused) else { return }
-        heldExpanded = false
-    }
-
-    private func scheduleAutofocus() {
-        DispatchQueue.main.async {
-            isFocused = true
-        }
-    }
-
     private func submitDraft() {
         let trimmed = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         let jpeg = pendingImage.flatMap { ChatImageNormalizer.jpegData(from: $0) }
         guard !trimmed.isEmpty || jpeg != nil else { return }
         HapticFeedback.light()
         isFocused = false
-        heldExpanded = false
         draft = ""
         onClearDraft()
         onClearPendingImage()
@@ -323,89 +188,33 @@ struct ChatInputView: View {
     }
 }
 
-#Preview("Chat input streaming collapsed") {
-    struct Host: View {
-        @FocusState private var isFocused: Bool
+private struct ChatInputPreviewHost: View {
+    var isStreaming = false
+    var draft = ""
+    @FocusState private var isFocused: Bool
 
-        var body: some View {
-            VStack {
-                Spacer()
-                ChatInputView(
-                    conversationId: "preview",
-                    isStreaming: true,
-                    autofocusOnAppear: false,
-                    startsExpanded: false,
-                    allowsCollapse: true,
-                    initialDraft: "",
-                    onDraftChange: { _ in },
-                    onClearDraft: {},
-                    onSend: { _ in },
-                    onStop: {},
-                    isFocused: $isFocused
-                )
-                .padding(.horizontal, BottomBarMetrics.horizontalInset)
-                .padding(.bottom, BottomBarMetrics.bottomInset)
-            }
-            .background(HarnessPalette.background)
+    var body: some View {
+        VStack {
+            Spacer()
+            ChatInputView(
+                conversationId: "preview",
+                isStreaming: isStreaming,
+                autofocusOnAppear: false,
+                initialDraft: draft,
+                onDraftChange: { _ in },
+                onClearDraft: {},
+                onSend: { _ in },
+                onStop: {},
+                onDictate: {},
+                onCamera: {},
+                isFocused: $isFocused
+            )
+            .chatInputDocked(keyboardUp: isFocused)
         }
+        .background(HarnessPalette.background)
     }
-    return Host()
 }
 
-#Preview("Chat input collapsed") {
-    struct Host: View {
-        @FocusState private var isFocused: Bool
-
-        var body: some View {
-            VStack {
-                Spacer()
-                ChatInputView(
-                    conversationId: "preview",
-                    isStreaming: false,
-                    autofocusOnAppear: false,
-                    startsExpanded: false,
-                    allowsCollapse: true,
-                    initialDraft: "",
-                    onDraftChange: { _ in },
-                    onClearDraft: {},
-                    onSend: { _ in },
-                    onStop: {},
-                    isFocused: $isFocused
-                )
-                .padding(.horizontal, BottomBarMetrics.horizontalInset)
-                .padding(.bottom, BottomBarMetrics.bottomInset)
-            }
-            .background(HarnessPalette.background)
-        }
-    }
-    return Host()
-}
-
-#Preview("Chat input expanded") {
-    struct Host: View {
-        @FocusState private var isFocused: Bool
-
-        var body: some View {
-            VStack {
-                Spacer()
-                ChatInputView(
-                    conversationId: "preview",
-                    isStreaming: false,
-                    autofocusOnAppear: true,
-                    startsExpanded: true,
-                    allowsCollapse: true,
-                    initialDraft: "",
-                    onDraftChange: { _ in },
-                    onClearDraft: {},
-                    onSend: { _ in },
-                    onStop: {},
-                    isFocused: $isFocused
-                )
-                .padding(.horizontal, BottomBarMetrics.horizontalInset)
-                .padding(.bottom, BottomBarMetrics.bottomInset)
-            }
-            .background(HarnessPalette.background)
-        }
-    }
-    return Host()
-}
+#Preview("Chat input") { ChatInputPreviewHost() }
+#Preview("Chat input with draft") { ChatInputPreviewHost(draft: "Remind me to call the landlord about the heater") }
+#Preview("Chat input while replying") { ChatInputPreviewHost(isStreaming: true) }

@@ -5,6 +5,7 @@ struct NewPromptView: View {
     /// Not observed — AppModel sync/setup publishes must not rebuild New prompt chrome.
     let app: AppModel
     var onConversationCreated: (String) -> Void
+    var onDictate: () -> Void
 
     @State private var sendError: String?
     @State private var pendingImage: UIImage?
@@ -12,9 +13,14 @@ struct NewPromptView: View {
     @FocusState private var isChatInputFocused: Bool
     @Environment(\.dismiss) private var dismiss
 
-    init(app: AppModel, onConversationCreated: @escaping (String) -> Void = { _ in }) {
+    init(
+        app: AppModel,
+        onConversationCreated: @escaping (String) -> Void = { _ in },
+        onDictate: @escaping () -> Void = {}
+    ) {
         self.app = app
         self.onConversationCreated = onConversationCreated
+        self.onDictate = onDictate
     }
 
     var body: some View {
@@ -59,8 +65,6 @@ struct NewPromptView: View {
             conversationId: "compose",
             isStreaming: false,
             autofocusOnAppear: true,
-            startsExpanded: true,
-            allowsCollapse: false,
             initialDraft: app.newPromptDraft,
             pendingImage: pendingImage,
             onDraftChange: { app.cacheNewPromptDraft($0) },
@@ -68,12 +72,11 @@ struct NewPromptView: View {
             onClearPendingImage: { pendingImage = nil },
             onSend: { payload in Task { await sendFirstMessage(payload) } },
             onStop: { app.chatService.stop() },
-            onDictate: { startNewPromptDictation() },
+            onDictate: onDictate,
             onCamera: { showCamera = true },
             isFocused: $isChatInputFocused
         )
-        .padding(.horizontal, BottomBarMetrics.horizontalInset)
-        .padding(.bottom, BottomBarMetrics.bottomInset)
+        .chatInputDocked(keyboardUp: isChatInputFocused)
     }
 
     private func sendFirstMessage(_ payload: ChatInputSendPayload) async {
@@ -86,16 +89,6 @@ struct NewPromptView: View {
             )
             pendingImage = nil
             app.clearNewPromptDraft()
-            onConversationCreated(id)
-        } catch {
-            sendError = error.localizedDescription
-        }
-    }
-
-    private func startNewPromptDictation() {
-        do {
-            let id = try app.store.createConversation()
-            app.beginThreadDictation(conversationId: id)
             onConversationCreated(id)
         } catch {
             sendError = error.localizedDescription

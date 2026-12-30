@@ -46,6 +46,19 @@ enum HarnessPalette {
     static let recording = Color(hex: 0xE5534B)
 }
 
+enum HarnessCorners {
+    /// Display corner radius of the iPhone 16 Pro and 17 family, in points. iOS has no public
+    /// way to read it.
+    private static let screen: CGFloat = 62
+    /// Gap between the screen edge and the chat input, cards, and other full-width shapes.
+    static let edgeInset: CGFloat = 12
+    /// Only for corners that sit in the phone's own corners: curving around the same center
+    /// keeps the gap between them even all the way round.
+    static let dock = screen - edgeInset
+    /// Cards, code blocks, fields, and any corner away from the phone's.
+    static let card: CGFloat = 24
+}
+
 extension Color {
     init(hex: UInt32) {
         self.init(

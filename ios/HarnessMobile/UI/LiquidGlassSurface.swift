@@ -1,59 +1,55 @@
 import SwiftUI
+import UIKit
 
-enum BottomBarMetrics {
-    static let horizontalInset: CGFloat = 24
-    static let bottomInset: CGFloat = 12
-    static let reservedHeight: CGFloat = 92
-    static let collapsedInnerHorizontal: CGFloat = 22
-    static let collapsedInnerVertical: CGFloat = 20
-    static let expandedCornerRadius: CGFloat = 20
-    /// Large radius clamped to half-height so the shape reads as a capsule.
-    static let collapsedCornerRadius: CGFloat = 999
-}
-
-private struct ContinuousGlassShape: InsettableShape {
-    var insetAmount: CGFloat = 0
-    var cornerRadius: CGFloat
-
-    func path(in rect: CGRect) -> Path {
-        let inset = rect.insetBy(dx: insetAmount, dy: insetAmount)
-        let radius = max(0, min(cornerRadius, rect.height / 2, rect.width / 2) - insetAmount)
-        return RoundedRectangle(cornerRadius: radius, style: .continuous).path(in: inset)
-    }
-
-    func inset(by amount: CGFloat) -> some InsettableShape {
-        var shape = self
-        shape.insetAmount += amount
-        return shape
-    }
-}
-
-/// Floating bottom-bar surface: desktop chat input box (page-dark fill, hairline edge)
+/// Surface of the docked chat input: desktop chat input box (page-dark fill, hairline edge)
 /// with a light blur so scrolled content reads as underneath.
-struct LiquidGlassSurface: ViewModifier {
-    var cornerRadius: CGFloat
-    var shadowOffsetY: CGFloat
+private struct ChatInputSurface: ViewModifier {
+    let keyboardUp: Bool
+
+    /// The bottom corners follow the phone's only while they sit in them.
+    private var bottomRadius: CGFloat { keyboardUp ? HarnessCorners.card : HarnessCorners.dock }
+
+    func body(content: Content) -> some View {
+        let shape = UnevenRoundedRectangle(
+            topLeadingRadius: HarnessCorners.card,
+            bottomLeadingRadius: bottomRadius,
+            bottomTrailingRadius: bottomRadius,
+            topTrailingRadius: HarnessCorners.card,
+            style: .continuous
+        )
+        content
+            .background {
+                shape
+                    .fill(.ultraThinMaterial)
+                    .overlay { shape.fill(HarnessPalette.surface.opacity(0.88)) }
+                    .overlay { shape.strokeBorder(HarnessPalette.hairline, lineWidth: 1) }
+                    .shadow(color: .black.opacity(0.35), radius: 12, y: -6)
+            }
+            .contentShape(shape)
+    }
+}
+
+/// Sits the chat input in the bottom corners of the phone: the same gap below as at the sides,
+/// which takes it past the safe area and down around the home indicator. Above the keyboard the
+/// safe area already ends at the keys.
+private struct ChatInputDock: ViewModifier {
+    let keyboardUp: Bool
+
+    private var homeIndicatorInset: CGFloat {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        return scenes.first?.keyWindow?.safeAreaInsets.bottom ?? 0
+    }
 
     func body(content: Content) -> some View {
         content
-            .background {
-                ContinuousGlassShape(cornerRadius: cornerRadius)
-                    .fill(.ultraThinMaterial)
-                    .overlay {
-                        ContinuousGlassShape(cornerRadius: cornerRadius)
-                            .fill(HarnessPalette.surface.opacity(0.88))
-                    }
-                    .overlay {
-                        ContinuousGlassShape(cornerRadius: cornerRadius)
-                            .strokeBorder(HarnessPalette.hairline, lineWidth: 1)
-                    }
-                    .shadow(color: .black.opacity(0.35), radius: 12, y: shadowOffsetY)
-            }
+            .padding(.horizontal, HarnessCorners.edgeInset)
+            .padding(.bottom, HarnessCorners.edgeInset - (keyboardUp ? 0 : homeIndicatorInset))
+            .animation(.easeOut(duration: 0.25), value: keyboardUp)
     }
 }
 
 extension View {
-    func liquidGlassSurface(cornerRadius: CGFloat, shadowOffsetY: CGFloat) -> some View {
-        modifier(LiquidGlassSurface(cornerRadius: cornerRadius, shadowOffsetY: shadowOffsetY))
-    }
+    func chatInputSurface(keyboardUp: Bool) -> some View { modifier(ChatInputSurface(keyboardUp: keyboardUp)) }
+
+    func chatInputDocked(keyboardUp: Bool) -> some View { modifier(ChatInputDock(keyboardUp: keyboardUp)) }
 }

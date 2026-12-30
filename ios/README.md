@@ -53,7 +53,7 @@ Simulator builds often work without a paid team; device builds require your own 
 | Record in-app | Open the app (records on launch), or tap the circle on home → speak → stop |
 | Record from the lock screen | Add the **Record** widget (microphone) to the lock screen; tapping it opens Harness already recording (`harness://record`) |
 | Import Voice Memo | Settings → Voice recordings → **Import Voice Memo** |
-| Review transcript | Swipe up → tap the capture in the list; the thread still offers **Continue** / **Polish** (same as desktop) |
+| Review transcript | Swipe up → tap the capture in the list; type or dictate below it to ask the model about it |
 | Manage recordings | Swipe up → Settings → Voice recordings (play, retranscribe; stored locally, not synced) |
 
 **Transcription order:** (1) Apple's embedded Voice Memos transcript (`tsrp` atom in the `.m4a`), (2) on-device `SFSpeechRecognizer`, (3) OpenAI Whisper if an API key is set.

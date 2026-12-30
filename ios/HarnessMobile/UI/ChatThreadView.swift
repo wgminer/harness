@@ -6,10 +6,6 @@ private enum ChatScrollAnchor {
     static let streaming = "streaming"
 }
 
-private enum ChatThreadLayout {
-    static let horizontalInset: CGFloat = 16
-}
-
 struct ChatThreadView: View {
     let app: AppModel
     @ObservedObject private var chatService: ChatService
@@ -198,7 +194,7 @@ struct ChatThreadView: View {
                 // Centered landing (1:1 free-space split) — matches the New prompt screen.
                 // Spacers do not expand inside a LazyVStack, so center via the frame instead.
                 .frame(minHeight: centerSingleMessage ? minScrollHeight : nil, alignment: centerSingleMessage ? .center : .top)
-                .padding(.horizontal, ChatThreadLayout.horizontalInset)
+                .padding(.horizontal, HarnessCorners.edgeInset)
                 .padding(.top, 12)
                 .padding(.bottom, 24)
                 .contentShape(Rectangle())
@@ -235,7 +231,8 @@ struct ChatThreadView: View {
                         }
                     }
             )
-            .safeAreaInset(edge: .bottom, spacing: 0) {
+            // The thread scrolls to its last line; the spacing keeps that line off the chat input.
+            .safeAreaInset(edge: .bottom, spacing: 16) {
                 chatInputDock
             }
             .onAppear {
@@ -265,8 +262,6 @@ struct ChatThreadView: View {
             conversationId: conversationId,
             isStreaming: isStreamingThisThread,
             autofocusOnAppear: autofocusChatInput,
-            startsExpanded: app.hasPendingOutboundMessage(conversationId: conversationId),
-            allowsCollapse: true,
             initialDraft: app.cachedChatInputDraft(conversationId: conversationId),
             pendingImage: pendingImage,
             onDraftChange: { app.cacheChatInputDraft($0, conversationId: conversationId) },
@@ -278,8 +273,7 @@ struct ChatThreadView: View {
             onCamera: { showCamera = true },
             isFocused: $isChatInputFocused
         )
-        .padding(.horizontal, ChatThreadLayout.horizontalInset)
-        .padding(.bottom, BottomBarMetrics.bottomInset)
+        .chatInputDocked(keyboardUp: isChatInputFocused)
     }
 
     private func loadThread() async {

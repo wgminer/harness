@@ -68,7 +68,7 @@ struct ContentView: View {
         }
     }
 
-    /// Captures, chats, tasks, and settings; a thread's chat input mic records in its own sheet.
+    /// Captures, chats, and settings; a thread's chat input mic covers it with the recording screen.
     private var listSheet: some View {
         NavigationStack {
             // Equatable isolation: chatRouter route changes must not rebuild the list.
@@ -81,16 +81,19 @@ struct ContentView: View {
                     }
                 }
         }
-        .sheet(isPresented: threadDictationPresented) {
-            if case .sendToConversation(let conversationId) = app.activeDictation {
-                DictationRecordingSheet(
-                    app: app,
-                    mode: .sendToConversation(conversationId: conversationId),
-                    isPresented: threadDictationPresented,
-                    onTranscriptSent: { transcript in
-                        app.finishThreadDictation(transcript: transcript)
-                    }
-                )
+        .fullScreenCover(isPresented: threadDictationPresented) {
+            ZStack {
+                HarnessPalette.background.ignoresSafeArea()
+                if case .sendToConversation(let conversationId) = app.activeDictation {
+                    DictationRecordingSheet(
+                        app: app,
+                        mode: .sendToConversation(conversationId: conversationId),
+                        isPresented: threadDictationPresented,
+                        onTranscriptSent: { transcript in
+                            app.finishThreadDictation(transcript: transcript)
+                        }
+                    )
+                }
             }
         }
     }

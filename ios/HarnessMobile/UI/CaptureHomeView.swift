@@ -28,7 +28,6 @@ struct CaptureHomeView: View {
                 DictationRecordingSheet(
                     app: app,
                     mode: appendTarget.map { .appendToSession(conversationId: $0) } ?? .createSession,
-                    style: .immersive,
                     isPresented: capturingBinding,
                     onConversationCreated: { conversationId in
                         app.dismissDictation()

@@ -35,9 +35,9 @@ struct SyncPairingSheet: View {
                             onUnavailable: { cameraUnavailable = true }
                         )
                         .frame(height: 280)
-                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .clipShape(RoundedRectangle(cornerRadius: HarnessCorners.card, style: .continuous))
                         .overlay(
-                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            RoundedRectangle(cornerRadius: HarnessCorners.card, style: .continuous)
                                 .strokeBorder(HarnessPalette.hairline, lineWidth: 1)
                         )
                     }
@@ -51,9 +51,9 @@ struct SyncPairingSheet: View {
                             .autocorrectionDisabled()
                             .lineLimit(3...6)
                             .font(.system(.footnote, design: .monospaced))
-                            .padding(12)
+                            .padding(16)
                             .background(
-                                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                RoundedRectangle(cornerRadius: HarnessCorners.card, style: .continuous)
                                     .fill(HarnessPalette.surface)
                             )
                         Button("Apply sync code") {

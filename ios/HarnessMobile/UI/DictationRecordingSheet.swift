@@ -9,13 +9,6 @@ enum DictationRecordingMode: Equatable {
     case sendToConversation(conversationId: String)
 }
 
-enum DictationRecordingStyle {
-    /// Modal sheet with navigation chrome; used from a thread's chat input.
-    case sheet
-    /// Chromeless, drawn straight onto the capture home so recording starts with no transition.
-    case immersive
-}
-
 private enum DictationRecordingPhase: Equatable {
     /// The mic is opening. No timer yet: a clock sitting at zero reads as broken.
     case starting
@@ -73,12 +66,13 @@ struct DictationFailure: Equatable {
     }
 }
 
+/// The one recording screen, with no chrome of its own. The capture home draws it in place so
+/// recording starts with no transition; a chat thread covers itself with it.
 struct DictationRecordingSheet: View {
     /// Not observed — AppModel publishes sync/setup churn that must not rebuild the sheet.
     let app: AppModel
     @ObservedObject private var recordingSession: RecordingSessionManager
     let mode: DictationRecordingMode
-    let style: DictationRecordingStyle
     @Binding var isPresented: Bool
     var onConversationCreated: (String) -> Void = { _ in }
     var onTranscriptSent: (String) -> Void = { _ in }
@@ -95,7 +89,6 @@ struct DictationRecordingSheet: View {
     init(
         app: AppModel,
         mode: DictationRecordingMode,
-        style: DictationRecordingStyle = .sheet,
         isPresented: Binding<Bool>,
         onConversationCreated: @escaping (String) -> Void = { _ in },
         onTranscriptSent: @escaping (String) -> Void = { _ in }
@@ -103,7 +96,6 @@ struct DictationRecordingSheet: View {
         self.app = app
         self.recordingSession = app.recordingSession
         self.mode = mode
-        self.style = style
         self._isPresented = isPresented
         self.onConversationCreated = onConversationCreated
         self.onTranscriptSent = onTranscriptSent
@@ -114,15 +106,8 @@ struct DictationRecordingSheet: View {
     private var canStop: Bool { phase == .recording && !isStopping }
 
     var body: some View {
-        Group {
-            switch style {
-            case .sheet:
-                sheetChrome
-                    .presentationBackground(HarnessPalette.background)
-                    .interactiveDismissDisabled(isRecordingOrProcessing)
-            case .immersive:
-                immersiveChrome
-            }
+        GeometryReader { proxy in
+            layout(insets: proxy.safeAreaInsets)
         }
         .sheet(isPresented: $showFailedRecordingShareSheet) {
             if let savedAudioURL {
@@ -148,49 +133,7 @@ struct DictationRecordingSheet: View {
         }
     }
 
-    private var sheetChrome: some View {
-        NavigationStack {
-            VStack(spacing: 24) {
-                switch phase {
-                case .starting, .recording:
-                    Spacer()
-                    recordingContent
-                    DictationCaptureWatchdog(recorder: recorder, onUnexpectedEnd: handleUnexpectedEnd)
-                    Spacer()
-                case .processing:
-                    centeredStatus { processingContent }
-                case .failed(let failure):
-                    failedContent(failure)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
-            }
-            .padding(.bottom, 32)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(HarnessPalette.background.ignoresSafeArea())
-            .navigationTitle(navigationTitle)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                // While starting or recording, the x beside the stop button is the cancel; a second one up here was a duplicate.
-                if phase != .starting, phase != .recording {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Cancel") {
-                            Task { await cancelAndDismiss() }
-                        }
-                        .foregroundStyle(HarnessPalette.textMuted)
-                    }
-                }
-            }
-        }
-    }
-
-    /// No navigation bar, no sheet: timer and ridgeline straight on the page background.
-    private var immersiveChrome: some View {
-        GeometryReader { proxy in
-            immersiveLayout(insets: proxy.safeAreaInsets)
-        }
-    }
-
-    private func immersiveLayout(insets: EdgeInsets) -> some View {
+    private func layout(insets: EdgeInsets) -> some View {
         ZStack {
             switch phase {
             case .starting:
@@ -207,7 +150,7 @@ struct DictationRecordingSheet: View {
                         DictationCaptureWatchdog(recorder: recorder, onUnexpectedEnd: handleUnexpectedEnd)
                     }
             case .processing:
-                immersiveStatus("Transcribing…")
+                statusText("Transcribing…")
             case .failed(let failure):
                 failedContent(failure)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -216,7 +159,7 @@ struct DictationRecordingSheet: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlay(alignment: .top) {
             if phase == .starting {
-                DelayedStatus { immersiveStatus("Starting…") }
+                DelayedStatus { statusText("Starting…") }
                     .frame(height: Self.timerHeight)
                     .padding(.top, timerTopPadding(insets: insets))
             } else if phase == .recording {
@@ -276,7 +219,7 @@ struct DictationRecordingSheet: View {
         return max(8, footerCenter - insets.top - Self.timerHeight / 2)
     }
 
-    private func immersiveStatus(_ text: String) -> some View {
+    private func statusText(_ text: String) -> some View {
         Text(text)
             .font(.title3)
             .foregroundStyle(HarnessPalette.textMuted)
@@ -290,96 +233,6 @@ struct DictationRecordingSheet: View {
         }
         phase = .failed(.from(AudioRecorderError.interrupted))
         Task { await recordingSession.endRecordingSession() }
-    }
-
-    private func centeredStatus<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        VStack {
-            Spacer()
-            content()
-                .padding(.horizontal, 28)
-            Spacer()
-        }
-    }
-
-    private var isRecordingOrProcessing: Bool {
-        switch phase {
-        case .recording, .processing, .starting:
-            return true
-        default:
-            return false
-        }
-    }
-
-    private var navigationTitle: String {
-        switch phase {
-        case .starting, .recording, .processing:
-            return ""
-        default:
-            return "Dictate"
-        }
-    }
-
-    private var recordingContent: some View {
-        VStack(spacing: 36) {
-            // Elapsed leaf observes AudioRecorder.
-            VStack(spacing: 12) {
-                HStack(spacing: 8) {
-                    Circle()
-                        .fill(phase == .recording ? HarnessPalette.recording : HarnessPalette.textFaint)
-                        .frame(width: 7, height: 7)
-                        .accessibilityHidden(true)
-                    Text(phase == .recording ? "Recording" : "Starting…")
-                        .font(.subheadline)
-                        .foregroundStyle(HarnessPalette.textMuted)
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityLabel(phase == .recording ? "Recording" : "Starting")
-
-                DictationElapsedLabel(
-                    recorder: recorder,
-                    onMaxDuration: {
-                        Task { await stopAndTranscribe() }
-                    }
-                )
-                // Holds its space so nothing shifts when the clock appears.
-                .opacity(phase == .recording ? 1 : 0)
-                .accessibilityHidden(phase != .recording)
-            }
-
-            HStack(spacing: 28) {
-                Button {
-                    HapticFeedback.warning()
-                    Task { await cancelAndDismiss() }
-                } label: {
-                    HarnessIconButtonLabel(systemName: "xmark", size: 56, glyphSize: 17)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Cancel recording")
-
-                Button {
-                    HapticFeedback.success()
-                    Task { await stopAndTranscribe() }
-                } label: {
-                    HarnessIconButtonLabel(systemName: "checkmark", role: .primary, size: 96, glyphSize: 30)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Stop and transcribe")
-                .disabled(!canStop)
-                .opacity(canStop ? 1 : 0.45)
-            }
-            .padding(.horizontal, 28)
-        }
-    }
-
-    private var processingContent: some View {
-        VStack(spacing: 16) {
-            ProgressView()
-                .controlSize(.large)
-                .tint(HarnessPalette.textFaint)
-            Text("Transcribing…")
-                .font(.subheadline)
-                .foregroundStyle(HarnessPalette.textMuted)
-        }
     }
 
     private var canUseWhisper: Bool {
@@ -710,7 +563,7 @@ private struct DelayedStatus<Content: View>: View {
 
 private struct DictationElapsedLabel: View {
     let recorder: AudioRecorder
-    var font: Font = .system(size: 44, weight: .light)
+    let font: Font
     var color: Color = HarnessPalette.text
     var onMaxDuration: () -> Void
     @State private var elapsedMs = 0

@@ -28,7 +28,7 @@ struct CaptureReviewView: View {
                         .frame(maxWidth: 600)
                         .frame(maxWidth: .infinity)
                         // Same side inset as a message in a chat thread.
-                        .padding(.horizontal, 16)
+                        .padding(.horizontal, HarnessCorners.edgeInset)
                         .padding(.vertical, 24)
                         // Centered like a dictation on desktop; a transcript taller than the space scrolls from the top.
                         .frame(minHeight: viewport.size.height)

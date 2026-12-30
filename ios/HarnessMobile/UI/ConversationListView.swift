@@ -28,6 +28,7 @@ struct ConversationListView: View {
 
     @State private var createError: String?
     @State private var showNewPromptSheet = false
+    @State private var dictateAfterNewPromptCloses = false
     @State private var searchQuery = ""
     @State private var visibleLimit = ConversationListWindow.pageSize
     @State private var conversationToRename: ConversationListItem?
@@ -93,11 +94,18 @@ struct ConversationListView: View {
                 conversationToRename = nil
             }
         }
-        .sheet(isPresented: $showNewPromptSheet) {
-            NewPromptView(app: app) { conversationId in
-                showNewPromptSheet = false
-                onSelect(conversationId)
-            }
+        .sheet(isPresented: $showNewPromptSheet, onDismiss: startDictationIfRequested) {
+            NewPromptView(
+                app: app,
+                onConversationCreated: { conversationId in
+                    showNewPromptSheet = false
+                    onSelect(conversationId)
+                },
+                onDictate: {
+                    dictateAfterNewPromptCloses = true
+                    showNewPromptSheet = false
+                }
+            )
         }
     }
 
@@ -121,7 +129,7 @@ struct ConversationListView: View {
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
                     .background(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        Capsule()
                             .fill(HarnessPalette.surface)
                     )
                     // Equal air above and below the search field.
@@ -190,6 +198,20 @@ struct ConversationListView: View {
                     "Show \(ConversationListWindow.pageSize) more conversations"
                 )
             }
+        }
+    }
+
+    /// Waits for the New chat sheet to close: a recording screen presented while it is still
+    /// closing gets dismissed along with it.
+    private func startDictationIfRequested() {
+        guard dictateAfterNewPromptCloses else { return }
+        dictateAfterNewPromptCloses = false
+        do {
+            let id = try app.store.createConversation()
+            app.beginThreadDictation(conversationId: id)
+            onSelect(id)
+        } catch {
+            createError = error.localizedDescription
         }
     }
 

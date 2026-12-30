@@ -255,15 +255,15 @@ private struct HarnessCodeBlock: View {
                 }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
+        .padding(.horizontal, 18)
+        .padding(.vertical, 16)
         .background(HarnessPalette.well)
         .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
+            RoundedRectangle(cornerRadius: HarnessCorners.card, style: .continuous)
                 .strokeBorder(HarnessPalette.hairline, lineWidth: 1)
         )
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: HarnessCorners.card, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: HarnessCorners.card, style: .continuous))
         .onLongPressGesture {
             UIPasteboard.general.string = configuration.content
             HapticFeedback.success()

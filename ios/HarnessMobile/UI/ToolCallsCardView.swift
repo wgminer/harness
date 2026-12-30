@@ -43,14 +43,14 @@ struct ToolCallsCardView: View {
                     .transition(Self.rowTransition)
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
+            RoundedRectangle(cornerRadius: HarnessCorners.card, style: .continuous)
                 .strokeBorder(HarnessPalette.hairline, lineWidth: 1)
         )
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: HarnessCorners.card, style: .continuous))
         .animation(Self.stackAnimation, value: toolCalls.count)
         .animation(Self.stackAnimation, value: compressed)
     }
@@ -195,7 +195,7 @@ struct ToolCallsCardView: View {
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(HarnessPalette.surface)
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 
     private func iconName(for kind: SearchResultKind) -> String {

@@ -133,6 +133,8 @@ struct AssistantMessageView: View {
                         HarnessMarkdownView(content: content, isStreaming: false, assistantProse: true)
                     }
                 }
+                // Replies have no card, so they step in from the edge on their own.
+                .padding(.horizontal, 10)
                 .environment(\.openURL, OpenURLAction { url in
                     if let ref = ConversationSearch.parseLibraryHref(url.absoluteString)
                         ?? ConversationSearch.parseLibraryHref(url.path),
@@ -249,7 +251,7 @@ struct UserMessageCard: View {
                         .resizable()
                         .scaledToFill()
                         .frame(width: 160, height: 160)
-                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
             }
         }
@@ -278,9 +280,9 @@ struct UserMessageCard: View {
 /// The look of a user message, shared with the review screen's transcript.
 extension View {
     func userMessageCardSurface() -> some View {
-        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
-        return padding(.horizontal, 16)
-            .padding(.vertical, 13)
+        let shape = RoundedRectangle(cornerRadius: HarnessCorners.card, style: .continuous)
+        return padding(.horizontal, 20)
+            .padding(.vertical, 16)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(HarnessPalette.surface)
             .clipShape(shape)
