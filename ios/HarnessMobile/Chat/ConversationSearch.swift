@@ -1,4 +1,4 @@
-import Foundation
+import SwiftUI
 
 enum SearchResultKind: String, Codable, Equatable {
     case chat
@@ -84,7 +84,7 @@ enum ConversationSearch {
         let activityAt: Int64
     }
 
-    private struct ConversationCandidate {
+    fileprivate struct ConversationCandidate {
         let id: String
         let meta: ConversationMeta
         let messages: [MessageRecord]
@@ -296,7 +296,7 @@ enum ConversationSearch {
         let excerpts: [String]
     }
 
-    private static func searchConversationCandidates(
+    fileprivate static func searchConversationCandidates(
         _ candidates: [ConversationCandidate],
         query: String,
         excludeId: String?,
@@ -307,6 +307,8 @@ enum ConversationSearch {
 
         var results: [ConversationSearchResult] = []
         for candidate in candidates {
+            // A newer keystroke in the list search cancels this one.
+            if Task.isCancelled { return [] }
             if candidate.id == excludeId { continue }
             if requireMessages, candidate.meta.hasMessages != true, candidate.messages.isEmpty { continue }
             guard let scored = scoreConversation(candidate, tokens: tokens) else { continue }
@@ -332,7 +334,7 @@ enum ConversationSearch {
         return results
     }
 
-    private static func loadConversationCandidates(localDataDir: URL) throws -> [ConversationCandidate] {
+    fileprivate static func loadConversationCandidates(localDataDir: URL) throws -> [ConversationCandidate] {
         let conversationsPath = LocalDataLayout.fileURL(
             in: localDataDir,
             relativePath: LocalDataLayout.conversationsFile
@@ -516,5 +518,72 @@ enum ConversationSearch {
             matchCount: matchCount,
             excerpts: excerpts
         )
+    }
+}
+
+/// Searches message text for the conversation list. Keeps the messages it read between
+/// keystrokes, so only the first letter of a search goes to disk. Runs off the main thread.
+actor ConversationListSearchIndex {
+    private var candidates: [ConversationSearch.ConversationCandidate]?
+
+    func search(in localDataDir: URL, query: String) throws -> [ConversationSearchResult] {
+        let loaded = try candidates ?? ConversationSearch.loadConversationCandidates(localDataDir: localDataDir)
+        candidates = loaded
+        return ConversationSearch.searchConversationCandidates(
+            loaded,
+            query: query,
+            excludeId: nil,
+            requireMessages: true
+        )
+    }
+
+    /// Call when conversations change or the search ends, so the next search reads them again.
+    func reset() {
+        candidates = nil
+    }
+}
+
+struct ConversationListSearchRow: Identifiable, Equatable {
+    let item: ConversationListItem
+    /// The text around the match, or nil when only the title matched.
+    let excerpt: AttributedString?
+
+    var id: String { item.id }
+
+    /// Title matches in list order, then conversations that only match inside, best first.
+    static func rows(
+        query: String,
+        conversations: [ConversationListItem],
+        matches: [ConversationSearchResult]
+    ) -> [ConversationListSearchRow] {
+        let excerpts = Dictionary(
+            matches.compactMap { match in excerpt(for: match).map { (match.id, $0) } },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let titled = conversations.filter { $0.displayTitle.localizedCaseInsensitiveContains(query) }
+        let titledIds = Set(titled.map(\.id))
+        let byId = Dictionary(conversations.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let inside = matches.compactMap { titledIds.contains($0.id) ? nil : byId[$0.id] }
+        return (titled + inside).map { ConversationListSearchRow(item: $0, excerpt: excerpts[$0.id]) }
+    }
+
+    /// Starts close to the match, so it stays in view on a two-line row.
+    static func excerpt(for match: ConversationSearchResult) -> AttributedString? {
+        let range = match.snippetMatchRange
+        let characters = Array(match.snippet)
+        guard range.count == 2, range[0] >= 0, range[0] < range[1], range[1] <= characters.count else { return nil }
+
+        var start = max(0, range[0] - 30)
+        if start > 0, let space = characters[start ..< range[0]].firstIndex(where: \.isWhitespace) {
+            start = space + 1
+        }
+        func text(_ bounds: Range<Int>) -> String {
+            String(characters[bounds].map { $0.isNewline ? " " : $0 })
+        }
+        var hit = AttributedString(text(range[0] ..< range[1]))
+        hit.foregroundColor = HarnessPalette.text
+        return AttributedString((start > 0 ? "\u{2026}" : "") + text(start ..< range[0]))
+            + hit
+            + AttributedString(text(range[1] ..< characters.count))
     }
 }

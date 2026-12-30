@@ -114,6 +114,44 @@ final class ConversationSearchTests: XCTestCase {
         XCTAssertTrue(results.isEmpty)
     }
 
+    func testListSearchFindsWordsInsideADictation() async throws {
+        try writeConversation(id: "titled", title: "Heater quotes", createdAt: 100)
+        try writeConversation(id: "inside", title: "Morning thoughts", createdAt: 200)
+        try writeConversation(id: "other", title: "Groceries", createdAt: 300)
+        let long = String(repeating: "so I was thinking about it ", count: 6) + "and the heater\nis broken again"
+        try writeMessages(
+            conversationId: "inside",
+            messages: [MessageRecord(role: "user", content: long, timestamp: 200, model: nil)]
+        )
+        let items = [("other", "Groceries", 300), ("inside", "Morning thoughts", 200), ("titled", "Heater quotes", 100)]
+            .map { ConversationListItem(id: $0.0, title: $0.1, createdAt: Int64($0.2), hasAssistantReply: false, hasMessages: true) }
+
+        let matches = try await ConversationListSearchIndex().search(in: tempDir, query: "heater")
+        let rows = ConversationListSearchRow.rows(query: "heater", conversations: items, matches: matches)
+
+        XCTAssertEqual(rows.map(\.id), ["titled", "inside"])
+        XCTAssertNil(rows[0].excerpt)
+        let excerpt = String(try XCTUnwrap(rows[1].excerpt).characters)
+        XCTAssertTrue(excerpt.hasPrefix("\u{2026}"))
+        XCTAssertTrue(excerpt.contains("and the heater"))
+        XCTAssertFalse(excerpt.contains("\n"))
+        XCTAssertLessThan(try XCTUnwrap(excerpt.range(of: "heater")).lowerBound.utf16Offset(in: excerpt), 35)
+    }
+
+    func testListSearchReadsAgainAfterReset() async throws {
+        try writeConversation(id: "conv_a", title: "Notes", createdAt: 100)
+        let index = ConversationListSearchIndex()
+        let before = try await index.search(in: tempDir, query: "boiler")
+        XCTAssertTrue(before.isEmpty)
+        try writeMessages(
+            conversationId: "conv_a",
+            messages: [MessageRecord(role: "user", content: "call about the boiler", timestamp: 100, model: nil)]
+        )
+        await index.reset()
+        let after = try await index.search(in: tempDir, query: "boiler")
+        XCTAssertEqual(after.map(\.id), ["conv_a"])
+    }
+
     private func writeConversation(
         id: String,
         title: String,

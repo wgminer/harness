@@ -30,6 +30,10 @@ struct ConversationListView: View {
     @State private var showNewPromptSheet = false
     @State private var dictateAfterNewPromptCloses = false
     @State private var searchQuery = ""
+    @State private var searchIndex = ConversationListSearchIndex()
+    @State private var messageMatches: [ConversationSearchResult] = []
+    /// The query `messageMatches` answers; until it catches up, "No results" would be premature.
+    @State private var searchedQuery = ""
     @State private var visibleLimit = ConversationListWindow.pageSize
     @State private var conversationToRename: ConversationListItem?
     @State private var renameDraft = ""
@@ -41,14 +45,37 @@ struct ConversationListView: View {
         self.onSelect = onSelect
     }
 
-    private var isSearching: Bool {
-        !searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    private var trimmedQuery: String {
+        searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    private var filteredConversations: [ConversationListItem] {
-        let query = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !query.isEmpty else { return store.conversations }
-        return store.conversations.filter { $0.displayTitle.localizedCaseInsensitiveContains(query) }
+    private var isSearching: Bool { !trimmedQuery.isEmpty }
+
+    private var listRows: [ConversationListSearchRow] {
+        guard isSearching else {
+            return store.conversations.map { ConversationListSearchRow(item: $0, excerpt: nil) }
+        }
+        return ConversationListSearchRow.rows(
+            query: trimmedQuery,
+            conversations: store.conversations,
+            matches: messageMatches
+        )
+    }
+
+    private func searchMessages(for query: String) async {
+        guard !query.isEmpty else {
+            messageMatches = []
+            searchedQuery = ""
+            await searchIndex.reset()
+            return
+        }
+        // Wait out fast typing.
+        try? await Task.sleep(for: .milliseconds(150))
+        guard !Task.isCancelled else { return }
+        let matches = (try? await searchIndex.search(in: app.localDataDir, query: query)) ?? []
+        guard !Task.isCancelled else { return }
+        messageMatches = matches
+        searchedQuery = query
     }
 
     var body: some View {
@@ -56,6 +83,12 @@ struct ConversationListView: View {
         .refreshable {
             await app.performSync()
             Self.hapticForSyncOutcome(configured: R2SettingsStore.isConfigured, kind: app.syncStatus.kind)
+        }
+        .task(id: trimmedQuery) {
+            await searchMessages(for: trimmedQuery)
+        }
+        .onChange(of: store.conversations) {
+            Task { await searchIndex.reset() }
         }
         .navigationTitle("Harness")
         .navigationBarTitleDisplayMode(.inline)
@@ -155,7 +188,7 @@ struct ConversationListView: View {
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
             } else {
-                conversationRows(filtered: filteredConversations)
+                conversationRows(filtered: listRows)
             }
         }
         .listStyle(.plain)
@@ -164,15 +197,17 @@ struct ConversationListView: View {
 
     /// Takes the filtered list once per render instead of re-filtering for each use.
     @ViewBuilder
-    private func conversationRows(filtered: [ConversationListItem]) -> some View {
+    private func conversationRows(filtered: [ConversationListSearchRow]) -> some View {
         let visible = ConversationListWindow.visibleItems(filtered, limit: visibleLimit, searching: isSearching)
         if filtered.isEmpty {
-            ContentUnavailableView.search(text: searchQuery)
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
+            if searchedQuery == trimmedQuery {
+                ContentUnavailableView.search(text: searchQuery)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+            }
         } else {
-            ForEach(visible) { item in
-                conversationRow(item)
+            ForEach(visible) { row in
+                conversationRow(row.item, excerpt: row.excerpt)
             }
             if ConversationListWindow.showsMoreControl(
                 totalCount: filtered.count,
@@ -246,11 +281,11 @@ struct ConversationListView: View {
     }
 
     @ViewBuilder
-    private func conversationRow(_ item: ConversationListItem) -> some View {
+    private func conversationRow(_ item: ConversationListItem, excerpt: AttributedString?) -> some View {
         Button {
             onSelect(item.id)
         } label: {
-            ConversationRow(item: item)
+            ConversationRow(item: item, excerpt: excerpt)
         }
         .listRowBackground(HarnessPalette.background)
         .listRowSeparatorTint(HarnessPalette.separator)
@@ -281,16 +316,25 @@ struct ConversationListView: View {
 
 private struct ConversationRow: View {
     let item: ConversationListItem
+    let excerpt: AttributedString?
 
     var body: some View {
-        Text(item.displayTitle)
-            .font(.body)
-            .foregroundStyle(HarnessPalette.text)
-            .lineLimit(1)
-            .truncationMode(.tail)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, 14)
-            .contentShape(Rectangle())
+        VStack(alignment: .leading, spacing: 4) {
+            Text(item.displayTitle)
+                .font(.body)
+                .foregroundStyle(HarnessPalette.text)
+                .lineLimit(1)
+                .truncationMode(.tail)
+            if let excerpt {
+                Text(excerpt)
+                    .font(.subheadline)
+                    .foregroundStyle(HarnessPalette.textMuted)
+                    .lineLimit(2)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 14)
+        .contentShape(Rectangle())
     }
 }
 
