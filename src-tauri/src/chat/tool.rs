@@ -1,4 +1,5 @@
 use serde_json::{json, Value};
+use tokio_util::sync::CancellationToken;
 
 use crate::chat::assistant_tools::{execute_assistant_tool, is_assistant_tool_name};
 
@@ -11,11 +12,12 @@ impl ChatController {
         name: &str,
         args: Value,
         conversation_id: &str,
+        cancel: &CancellationToken,
     ) -> Result<String, String> {
         let skip_tool_panel_update = should_skip_note_stream_tool_panel(name, &args);
 
         let result = if is_assistant_tool_name(name) {
-            execute_assistant_tool(&self.state, name, args, Some(conversation_id))
+            execute_assistant_tool(&self.state, name, args, Some(conversation_id), cancel)
                 .await
                 .map_err(|e| e.to_string())?
         } else {

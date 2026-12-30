@@ -141,7 +141,7 @@ struct ToolCallsCardView: View {
         case .partial, .failed:
             stateSymbol("exclamationmark.circle", HarnessPalette.textStrong)
         case .stopped:
-            stateSymbol("stop.circle", HarnessPalette.textMuted)
+            stateSymbol("stop.fill", HarnessPalette.textMuted)
         }
     }
 

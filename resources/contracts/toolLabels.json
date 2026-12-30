@@ -22,5 +22,26 @@
     "note_save": "Saved note",
     "note_delete": "Deleted note",
     "set_chat_mode": "Switched mode"
+  },
+  "failed": {
+    "memory_search_conversations": "Couldn’t search chats and notes",
+    "get_datetime": "Couldn’t check the time",
+    "web_search": "Web search failed",
+    "todoist_list_projects": "Couldn’t check Todoist projects",
+    "todoist_list_tasks": "Couldn’t check Todoist tasks",
+    "todoist_add_tasks": "Nothing was added to Todoist",
+    "note_list": "Couldn’t list notes",
+    "note_create": "Couldn’t create the note",
+    "note_read": "Couldn’t read the note",
+    "note_save": "Couldn’t save the note",
+    "note_delete": "Couldn’t delete the note"
+  },
+  "stopped": {
+    "memory_search_conversations": "Stopped searching chats and notes",
+    "get_datetime": "Stopped checking the time",
+    "web_search": "Stopped searching the web",
+    "todoist_list_projects": "Stopped checking Todoist",
+    "todoist_list_tasks": "Stopped checking Todoist",
+    "todoist_add_tasks": "Stopped adding to Todoist"
   }
 }

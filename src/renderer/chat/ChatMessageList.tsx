@@ -14,6 +14,8 @@ import {
 } from "./chatHelpers";
 import { InlineWriteupCard } from "./DocumentCard";
 import { ToolCallsCard } from "./ToolCallsCard";
+import { STOPPED_REPLY } from "./assistantStorageSync";
+import { toolCallOutcome } from "./toolCallOutcome";
 import { StreamingAssistantContent } from "./StreamingAssistantContent";
 import { PastedTextCard } from "./PastedTextCard";
 import { NoteExcerptCard } from "./NoteExcerptCard";
@@ -154,7 +156,17 @@ export function ChatMessageList({
 
           let assistantBubbleBody: ReactNode = null;
           if (m.role !== "user") {
-            if (useStreamingAssistant) {
+            if (m.content.trim() === STOPPED_REPLY) {
+              // A stopped tool row already says so.
+              if (!m.toolCalls?.some((call) => toolCallOutcome(call).state === "stopped")) {
+                assistantBubbleBody = (
+                  <div className="chat-stopped">
+                    <span className="stop-mark" aria-hidden />
+                    Stopped
+                  </div>
+                );
+              }
+            } else if (useStreamingAssistant) {
               assistantBubbleBody = (
                 <StreamingAssistantContent
                   content={m.content}

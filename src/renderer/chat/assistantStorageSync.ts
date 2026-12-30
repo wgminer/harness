@@ -7,6 +7,18 @@ export type AssistantSyncFields = {
   model?: string;
 };
 
+/** Saved in place of a reply that was stopped before any text. Matches `stream.rs`. */
+export const STOPPED_REPLY = "Stopped.";
+
+/**
+ * The stored reply to the latest user message, if there is one. A turn stopped before it
+ * produced anything saves no reply, and the assistant message above it answers an older one.
+ */
+export function latestReply<T extends { role: string }>(stored: T[]): T | null {
+  const last = stored.filter((m) => m.role === "user" || m.role === "assistant").at(-1);
+  return last?.role === "assistant" ? last : null;
+}
+
 /**
  * Merge stored assistant fields into the live bubble after stream end.
  * Never replace non-empty streamed content with a longer previous turn —

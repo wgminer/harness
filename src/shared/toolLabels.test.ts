@@ -18,12 +18,19 @@ describe("resources/contracts/toolLabels.json", () => {
     }
   });
 
+  it("has failed and stopped wording only for tools that have a label", () => {
+    for (const [name, wording] of [...Object.entries(contract.failed), ...Object.entries(contract.stopped)]) {
+      expect(Object.keys(contract.labels)).toContain(name);
+      expect(wording.trim().length).toBeGreaterThan(0);
+    }
+  });
+
   it("is the only place tool labels are written (desktop and iOS read the file)", () => {
     const desktop = read("src/renderer/chat/chatHelpers.tsx");
     const ios = read("ios/HarnessMobile/Chat/ToolCallLabels.swift");
     expect(desktop).toContain("resources/contracts/toolLabels.json");
     expect(ios).toContain('forResource: "toolLabels"');
-    for (const label of new Set(Object.values(contract.labels))) {
+    for (const label of new Set([...Object.values(contract.labels), ...Object.values(contract.failed), ...Object.values(contract.stopped)])) {
       expect(desktop).not.toContain(`"${label}"`);
       expect(ios).not.toContain(`"${label}"`);
     }

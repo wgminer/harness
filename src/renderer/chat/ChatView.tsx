@@ -14,9 +14,11 @@ import {
 import { shouldFocusChatInputAfterTurn } from "./chatInputFocusPolicy";
 import { shouldApplyTurnUpdate } from "./chatTurnFlow";
 import {
+  latestReply,
   mergeAssistantFromStorage,
   noteStaleStreamEndExpected,
   consumeStaleStreamEnd,
+  STOPPED_REPLY,
   type AssistantSyncFields,
 } from "./assistantStorageSync";
 import { scheduleAfterStreamEndSync } from "./streamEndScheduling";
@@ -181,6 +183,12 @@ export function ChatView({
 
   const completeTurn = useCallback((turnId: number, documentHasFocus = document.hasFocus()) => {
     if (activeTurnIdRef.current !== turnId) return;
+    if (streamAbortRef.current?.signal.aborted) {
+      const stoppedId = activeAssistantMessageIdRef.current;
+      setMessages((prev) =>
+        prev.map((m) => (m.id === stoppedId && !m.content.trim() ? { ...m, content: STOPPED_REPLY } : m))
+      );
+    }
     activeTurnIdRef.current = null;
     streamAbortRef.current = null;
     isStreamingRef.current = false;
@@ -198,7 +206,7 @@ export function ChatView({
   const syncAssistantFromStorage = useCallback(async (convId: string, assistantId: string | null) => {
     if (!assistantId) return;
     const list = await window.harness.memory.getMessages(convId);
-    const lastAssistant = [...list].reverse().find((m) => m.role === "assistant");
+    const lastAssistant = latestReply(list);
     if (!lastAssistant) return;
     const stored: AssistantSyncFields = {
       content: lastAssistant.content ?? "",

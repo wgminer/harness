@@ -5,6 +5,7 @@ use std::time::Duration;
 
 use reqwest::{Client, RequestBuilder};
 use serde_json::{json, Map, Value};
+use tokio_util::sync::CancellationToken;
 
 use crate::credentials::{get_credential, CredentialKey};
 
@@ -14,16 +15,28 @@ const DESCRIPTION_MAX_CHARS: usize = 280;
 const MAX_NEW_TASKS: usize = 50;
 const TIMEOUT: Duration = Duration::from_secs(30);
 
-pub async fn execute(name: &str, args: &Value) -> Value {
+pub async fn execute(name: &str, args: &Value, cancel: &CancellationToken) -> Value {
     let Some(token) = get_credential(CredentialKey::TodoistApiToken) else {
         return json!({ "error": "Todoist is not connected. Add an API token in System → Connections." });
     };
-    execute_at(API_BASE, token.trim(), name, args).await
+    execute_at(API_BASE, token.trim(), name, args, cancel).await
 }
 
-async fn execute_at(base: &str, token: &str, name: &str, args: &Value) -> Value {
+async fn execute_at(base: &str, token: &str, name: &str, args: &Value, cancel: &CancellationToken) -> Value {
     let client = Client::new();
-    let result = match name {
+    if name == "todoist_add_tasks" {
+        return add_tasks(&client, base, token, args, cancel)
+            .await
+            .unwrap_or_else(|error| json!({ "error": error }));
+    }
+    tokio::select! {
+        found = look_up(&client, base, token, name, args) => found.unwrap_or_else(|error| json!({ "error": error })),
+        _ = cancel.cancelled() => json!({ "stopped": true }),
+    }
+}
+
+async fn look_up(client: &Client, base: &str, token: &str, name: &str, args: &Value) -> Result<Value, String> {
+    match name {
         "todoist_list_projects" => {
             let request = client.get(format!("{base}/projects")).query(&[("limit", PAGE_LIMIT)]);
             send(request, token).await.map(|raw| list_payload(&raw, "projects", shape_project))
@@ -33,10 +46,8 @@ async fn execute_at(base: &str, token: &str, name: &str, args: &Value) -> Value 
             let request = client.get(format!("{base}{path}")).query(&query);
             send(request, token).await.map(|raw| list_payload(&raw, "tasks", shape_task))
         }
-        "todoist_add_tasks" => add_tasks(&client, base, token, args).await,
         _ => Err(format!("Unknown Todoist tool: {name}")),
-    };
-    result.unwrap_or_else(|error| json!({ "error": error }))
+    }
 }
 
 async fn send(request: RequestBuilder, token: &str) -> Result<Value, String> {
@@ -75,12 +86,33 @@ fn tasks_query(args: &Value) -> (&'static str, Vec<(&'static str, String)>) {
 }
 
 /// Each task is its own request, so one bad task does not lose the others.
-async fn add_tasks(client: &Client, base: &str, token: &str, args: &Value) -> Result<Value, String> {
+/// Adds tasks one at a time. Stop ends it between tasks; a task already on its way may still land.
+/// The payload has the same shape as `TodoistTool.swift` on iOS.
+async fn add_tasks(
+    client: &Client,
+    base: &str,
+    token: &str,
+    args: &Value,
+    cancel: &CancellationToken,
+) -> Result<Value, String> {
     let bodies = new_task_bodies(args)?;
     let mut created = Vec::new();
     let mut failed = Vec::new();
+    let mut not_added = Vec::new();
+    let mut unconfirmed = Vec::new();
     for body in bodies {
-        match send(client.post(format!("{base}/tasks")).json(&body), token).await {
+        if cancel.is_cancelled() {
+            not_added.push(json!({ "content": body["content"] }));
+            continue;
+        }
+        let sent = tokio::select! {
+            sent = send(client.post(format!("{base}/tasks")).json(&body), token) => sent,
+            _ = cancel.cancelled() => {
+                unconfirmed.push(json!({ "content": body["content"] }));
+                continue;
+            }
+        };
+        match sent {
             Ok(raw) => created.push(shape_task(&raw).unwrap_or_else(|| json!({ "content": body["content"] }))),
             Err(error) => failed.push(json!({ "content": body["content"], "error": error })),
         }
@@ -88,6 +120,15 @@ async fn add_tasks(client: &Client, base: &str, token: &str, args: &Value) -> Re
     let mut out = json!({ "created": created });
     if !failed.is_empty() {
         out["failed"] = json!(failed);
+    }
+    if !not_added.is_empty() || !unconfirmed.is_empty() {
+        out["stopped"] = json!(true);
+    }
+    if !not_added.is_empty() {
+        out["notAdded"] = json!(not_added);
+    }
+    if !unconfirmed.is_empty() {
+        out["unconfirmed"] = json!(unconfirmed);
     }
     Ok(out)
 }
@@ -239,8 +280,36 @@ mod tests {
             }
         });
         let args = json!({ "tasks": [{ "content": "Bad" }, { "content": "Good" }] });
-        let out = execute_at(&base, "test-token", "todoist_add_tasks", &args).await;
+        let out = execute_at(&base, "test-token", "todoist_add_tasks", &args, &CancellationToken::new()).await;
         assert_eq!(out["created"], json!([{ "id": "7", "content": "Good" }]));
         assert_eq!(out["failed"], json!([{ "content": "Bad", "error": "Todoist error (400): Invalid date" }]));
+    }
+
+    #[tokio::test]
+    async fn stop_leaves_the_rest_of_the_tasks_unsent() {
+        // Accepts the first task and never answers, so Stop lands while it is on its way.
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let cancel = CancellationToken::new();
+        let stop = cancel.clone();
+        let server = tokio::spawn(async move {
+            let (socket, _) = listener.accept().await.unwrap();
+            stop.cancel();
+            let another = tokio::time::timeout(Duration::from_millis(300), listener.accept()).await;
+            drop(socket);
+            another.is_ok()
+        });
+        let args = json!({ "tasks": [{ "content": "First" }, { "content": "Second" }] });
+        let out = execute_at(&base, "test-token", "todoist_add_tasks", &args, &cancel).await;
+        assert_eq!(
+            out,
+            json!({
+                "created": [],
+                "stopped": true,
+                "unconfirmed": [{ "content": "First" }],
+                "notAdded": [{ "content": "Second" }],
+            })
+        );
+        assert!(!server.await.unwrap(), "a second task was sent after Stop");
     }
 }

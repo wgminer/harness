@@ -1027,9 +1027,49 @@ html[data-appearance="light"] .message-user-card__toggle {
   padding: 2px 0;
 }
 
+.tool-card-row--partial,
+.tool-card-row--failed,
+.tool-card-row--stopped {
+  align-items: flex-start;
+}
+
 .tool-card-icon {
   display: inline-flex;
+  align-items: center;
   flex-shrink: 0;
+  height: var(--space-5);
+}
+
+.tool-card-row--partial .tool-card-label,
+.tool-card-row--failed .tool-card-label {
+  color: var(--fg);
+}
+
+.tool-card-row--partial .tool-card-icon,
+.tool-card-row--failed .tool-card-icon {
+  color: var(--warning-fg);
+}
+
+.tool-card-label .tool-card-detail {
+  display: block;
+  color: var(--fg-muted);
+}
+
+/* A filled square: the outlined one reads as an empty checkbox. */
+.stop-mark {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  margin: 0 2px;
+  border-radius: 1px;
+  background: currentColor;
+}
+
+.chat-stopped {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--fg-muted);
 }
 
 .tool-card-note-link {

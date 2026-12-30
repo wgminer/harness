@@ -151,7 +151,11 @@ export function codeToolCall({ toolName, payload }: CodeToolCall): ToolCallDispl
   const subject = (command ?? pattern ?? path ?? "").trim().split("\n")[0];
   const short = subject.length > MAX_SUBJECT_CHARS ? `${subject.slice(0, MAX_SUBJECT_CHARS - 1)}…` : subject;
   // The done verb groups rows in a collapsed summary: "Read (3), Edited (2)".
-  return { toolName: verbs[0], label: `${verbs[isError ? 1 : 0]} ${short || "files"}` };
+  return {
+    toolName: verbs[0],
+    label: `${verbs[isError ? 1 : 0]} ${short || "files"}`,
+    ...(isError ? { failed: true } : {}),
+  };
 }
 
 export function displayMessages(session: CodeSession): Message[] {

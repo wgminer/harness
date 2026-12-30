@@ -1,15 +1,22 @@
 import { Fragment } from "react";
-import { ChevronRight, Image as ImageIcon, MessageCircle, Mic, StickyNote } from "../ui/icons";
+import {
+  Check,
+  ChevronRight,
+  CircleAlert,
+  Image as ImageIcon,
+  MessageCircle,
+  Mic,
+  StickyNote,
+} from "../ui/icons";
 import {
   type ToolCallDisplay,
   TOOL_CALLS_COMPRESS_THRESHOLD,
   mergedSearchHits,
   noteIdFromCreateToolCall,
   summarizeToolCalls,
-  toolCallLabel,
-  toolIcon,
   type MemorySearchHit,
 } from "./chatHelpers";
+import { toolCallOutcome, type ToolCallState } from "./toolCallOutcome";
 
 interface ToolCallsCardProps {
   toolCalls: ToolCallDisplay[];
@@ -100,6 +107,18 @@ function MemorySearchHitsList({
   );
 }
 
+function stateIcon(state: ToolCallState) {
+  switch (state) {
+    case "partial":
+    case "failed":
+      return <CircleAlert size={12} aria-hidden />;
+    case "stopped":
+      return <span className="stop-mark" aria-hidden />;
+    default:
+      return <Check size={12} aria-hidden />;
+  }
+}
+
 function ToolCallRow({
   call,
   onOpenNote,
@@ -108,22 +127,25 @@ function ToolCallRow({
   onOpenNote?: (noteId: string) => void;
 }) {
   const noteId = noteIdFromCreateToolCall(call);
-  const label = toolCallLabel(call);
+  const { state, title, detail } = toolCallOutcome(call);
 
   return (
-    <div className="tool-card-row">
-      <span className="tool-card-icon">{toolIcon()}</span>
-      {noteId && onOpenNote ? (
+    <div className={`tool-card-row tool-card-row--${state}`}>
+      <span className="tool-card-icon">{stateIcon(state)}</span>
+      {state === "done" && noteId && onOpenNote ? (
         <button
           type="button"
           className="tool-card-note-link"
           onClick={() => onOpenNote(noteId)}
           title="Open note"
         >
-          {label}
+          {title}
         </button>
       ) : (
-        <span className="tool-card-label">{label}</span>
+        <span className="tool-card-label">
+          {title}
+          {detail ? <span className="tool-card-detail">{detail}</span> : null}
+        </span>
       )}
     </div>
   );
@@ -138,7 +160,8 @@ export function ToolCallsCard({
   onOpenImage,
 }: ToolCallsCardProps) {
   const searchHits = mergedSearchHits(toolCalls);
-  const collapsible = toolCalls.length >= TOOL_CALLS_COMPRESS_THRESHOLD || searchHits.length > 0;
+  const folded = toolCalls.filter((call) => toolCallOutcome(call).canFold);
+  const collapsible = folded.length >= TOOL_CALLS_COMPRESS_THRESHOLD || searchHits.length > 0;
 
   if (!collapsible) {
     return (
@@ -153,8 +176,8 @@ export function ToolCallsCard({
   // Searches share one result list, placed under the last of them. When nothing else ran, the
   // summary already names them, so their rows are dropped.
   const isSearch = (call: ToolCallDisplay) => call.toolName === "memory_search_conversations";
-  const onlySearches = searchHits.length > 0 && toolCalls.every(isSearch);
-  const lastSearchIndex = toolCalls.map(isSearch).lastIndexOf(true);
+  const onlySearches = searchHits.length > 0 && folded.every(isSearch);
+  const lastSearchIndex = folded.map(isSearch).lastIndexOf(true);
 
   return (
     <div className="tool-card">
@@ -164,12 +187,12 @@ export function ToolCallsCard({
         onClick={onToggleExpanded}
         aria-expanded={expanded}
       >
-        {summarizeToolCalls(toolCalls)}
+        {summarizeToolCalls(folded)}
         <ChevronRight size={12} className="tool-card-chevron" aria-hidden />
       </button>
       {expanded && (
         <div className="tool-card-body">
-          {toolCalls.map((call, j) => (
+          {folded.map((call, j) => (
             <Fragment key={j}>
               {!onlySearches && <ToolCallRow call={call} onOpenNote={onOpenNote} />}
               {j === lastSearchIndex && searchHits.length > 0 && (
@@ -184,6 +207,11 @@ export function ToolCallsCard({
           ))}
         </div>
       )}
+      {toolCalls
+        .filter((call) => !folded.includes(call))
+        .map((call, j) => (
+          <ToolCallRow key={j} call={call} onOpenNote={onOpenNote} />
+        ))}
     </div>
   );
 }

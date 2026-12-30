@@ -73,6 +73,7 @@ import {
   TextAa,
   Trash,
   TreeStructure,
+  WarningCircle,
   Wrench as PhWrench,
   X as PhX,
   type Icon as PhosphorIcon,
@@ -122,6 +123,7 @@ export const ChevronLeft = icon(CaretLeft);
 export const ChevronRight = icon(CaretRight);
 export const ChevronUp = icon(CaretUp);
 export const Circle = icon(PhCircle);
+export const CircleAlert = icon(WarningCircle);
 export const CircleCheck = icon(CheckCircle);
 export const ClipboardCopy = icon(PhCopy);
 export const Cloud = icon(PhCloud);

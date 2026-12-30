@@ -3,18 +3,26 @@ import Foundation
 enum ToolCallLabels {
     static let compressThreshold = 2
 
-    /// Display labels from bundled `resources/contracts/toolLabels.json`, shared with desktop.
-    private static let labels: [String: String] = {
+    /// Wording from bundled `resources/contracts/toolLabels.json`, shared with desktop.
+    private static let contract: [String: [String: String]] = {
         guard let url = Bundle.main.url(forResource: "toolLabels", withExtension: "json"),
               let data = try? Data(contentsOf: url),
-              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let labels = json["labels"] as? [String: String]
+              let json = try? JSONDecoder().decode([String: [String: String]].self, from: data)
         else {
             assertionFailure("resources/contracts/toolLabels.json failed to load or parse from the app bundle")
             return [:]
         }
-        return labels
+        return json
     }()
+    private static let labels = contract["labels"] ?? [:]
+
+    static func failedLabel(for toolName: String) -> String {
+        contract["failed"]?[toolName] ?? "\(label(for: toolName)) failed"
+    }
+
+    static func stoppedLabel(for toolName: String) -> String {
+        contract["stopped"]?[toolName] ?? "Stopped"
+    }
 
     static func label(for toolName: String) -> String {
         labels[toolName] ?? fallbackLabel(for: toolName)
@@ -71,7 +79,7 @@ struct ToolCallOutcome: Equatable {
                 let count = (payload["tasks"] as? [Any])?.count ?? 0
                 title = "Adding \(Self.tasks(count)) to Todoist"
             } else {
-                title = Self.wording[name]?.running ?? ToolCallLabels.label(for: name)
+                title = Self.running[name] ?? ToolCallLabels.label(for: name)
                 detail = query
             }
             return
@@ -90,19 +98,19 @@ struct ToolCallOutcome: Equatable {
                 title = "Stopped after adding \(added.count) of \(Self.tasks(total))"
                 detail = Self.addSummary(payload)
             } else {
-                title = Self.wording[name]?.stopped ?? "Stopped"
+                title = ToolCallLabels.stoppedLabel(for: name)
                 detail = query
             }
         } else if let error = Self.text(payload["error"]) {
             state = .failed
             canFold = false
-            title = Self.wording[name]?.failed ?? "\(ToolCallLabels.label(for: name)) failed"
+            title = ToolCallLabels.failedLabel(for: name)
             detail = error
         } else if isAdd, !failed.isEmpty {
             state = added.isEmpty ? .failed : .partial
             canFold = false
             title = added.isEmpty
-                ? "Nothing was added to Todoist"
+                ? ToolCallLabels.failedLabel(for: name)
                 : "Added \(added.count) of \(Self.tasks(total)) to Todoist"
             let reason = (payload["failed"] as? [[String: Any]])?.compactMap { Self.text($0["error"]) }.first
             detail = [Self.sentence("Not added", failed), reason].compactMap { $0 }.joined(separator: " ")
@@ -123,17 +131,12 @@ struct ToolCallOutcome: Equatable {
 
     private static let addTasks = "todoist_add_tasks"
 
-    private static let wording: [String: (running: String, failed: String, stopped: String)] = [
-        "memory_search_conversations": (
-            "Searching chats and notes", "Couldn’t search chats and notes", "Stopped searching chats and notes"
-        ),
-        "web_search": ("Searching the web", "Web search failed", "Stopped searching the web"),
-        "get_datetime": ("Checking date & time", "Couldn’t check the time", "Stopped checking the time"),
-        "todoist_list_projects": (
-            "Checking Todoist projects", "Couldn’t check Todoist projects", "Stopped checking Todoist"
-        ),
-        "todoist_list_tasks": ("Checking Todoist tasks", "Couldn’t check Todoist tasks", "Stopped checking Todoist"),
-        "todoist_add_tasks": ("Adding to Todoist", "Nothing was added to Todoist", "Stopped adding to Todoist"),
+    private static let running = [
+        "memory_search_conversations": "Searching chats and notes",
+        "web_search": "Searching the web",
+        "get_datetime": "Checking date & time",
+        "todoist_list_projects": "Checking Todoist projects",
+        "todoist_list_tasks": "Checking Todoist tasks",
     ]
 
     private static func addSummary(_ payload: [String: Any]) -> String? {

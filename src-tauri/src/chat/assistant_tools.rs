@@ -5,6 +5,7 @@ use chrono_tz::Tz;
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
+use tokio_util::sync::CancellationToken;
 
 use crate::credentials::resolve_tavily_api_key;
 use crate::state::AppState;
@@ -323,6 +324,7 @@ pub async fn execute_assistant_tool(
     name: &str,
     args: Value,
     exclude_conversation_id: Option<&str>,
+    cancel: &CancellationToken,
 ) -> Result<String, std::io::Error> {
     let payload: Value = match name {
         "memory_search_conversations" => serde_json::to_value(
@@ -330,12 +332,15 @@ pub async fn execute_assistant_tool(
         )?
         .into(),
         "get_datetime" => get_datetime(&args),
-        "web_search" => serde_json::to_value(fetch_web_search(&args).await)?.into(),
+        "web_search" => tokio::select! {
+            found = fetch_web_search(&args) => serde_json::to_value(found)?,
+            _ = cancel.cancelled() => json!({ "stopped": true }),
+        },
         "note_list" | "note_create" | "note_read" | "note_save" | "note_delete" => {
             execute_note_tool(state, name, &args, exclude_conversation_id).await
         }
         "todoist_list_projects" | "todoist_list_tasks" | "todoist_add_tasks" => {
-            super::todoist::execute(name, &args).await
+            super::todoist::execute(name, &args, cancel).await
         }
         _ => json!({ "error": format!("Unknown assistant tool: {name}") }),
     };

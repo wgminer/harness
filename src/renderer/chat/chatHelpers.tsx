@@ -47,6 +47,8 @@ export interface ToolCallDisplay {
   payload?: unknown;
   /** The row's text, when the caller already has the full sentence. */
   label?: string;
+  /** Set by a caller that supplies its own label. */
+  failed?: boolean;
 }
 
 export type InlineWriteupPayload = {
@@ -474,8 +476,15 @@ export function toolLabel(name: string): string {
   return TOOL_LABELS[name] ?? name.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 }
 
-export function toolIcon() {
-  return <Check size={12} aria-hidden />;
+/** What the row says when the tool failed. */
+export function toolFailedLabel(name: string): string {
+  const failed: Record<string, string> = toolLabelsContract.failed;
+  return failed[name] ?? `${toolLabel(name)} failed`;
+}
+
+export function toolStoppedLabel(name: string): string {
+  const stopped: Record<string, string> = toolLabelsContract.stopped;
+  return stopped[name] ?? "Stopped";
 }
 
 export function CopyButton({

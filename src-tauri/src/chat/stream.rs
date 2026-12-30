@@ -191,12 +191,14 @@ impl ChatController {
                     let controller = controller.clone();
                     let conversation_id = conversation_id_owned.clone();
                     let tool_calls_cb = tool_calls_cb.clone();
+                    let cancel = turn.cancel.clone();
                     move |name, args| {
                         let controller = controller.clone();
                         let conversation_id = conversation_id.clone();
                         let tool_calls_cb = tool_calls_cb.clone();
+                        let cancel = cancel.clone();
                         async move {
-                            match controller.execute_tool(&name, args, &conversation_id).await
+                            match controller.execute_tool(&name, args, &conversation_id, &cancel).await
                             {
                                 Ok(result) => {
                                     if let Some(payload) = super::tool::tool_record_payload(&name, &result) {
@@ -238,7 +240,11 @@ impl ChatController {
             self.emit_note_stream_close(conversation_id, &stream.note_id);
         }
 
-        let captured_content = stream_result.as_ref().ok().cloned().unwrap_or_default();
+        // A stopped or failed reply keeps the text already on screen.
+        let captured_content = match &stream_result {
+            Ok(content) => content.clone(),
+            Err(_) => turn.content.lock().unwrap().clone(),
+        };
         let reasoning = std::mem::take(&mut *turn.reasoning.lock().unwrap());
         let reasoning = (!reasoning.trim().is_empty()).then_some(reasoning);
         if let Some(ref stream) = stream_state {
@@ -308,7 +314,13 @@ impl ChatController {
                             format!("Something went wrong: {err}")
                         }
                     } else {
-                        message_content_for_turn(None, &tool_calls_this_turn, &captured_content)
+                        let text =
+                            message_content_for_turn(None, &tool_calls_this_turn, &captured_content);
+                        if is_abort {
+                            text
+                        } else {
+                            format!("{text}\n\nSomething went wrong: {err}")
+                        }
                     };
                     append_message(
                         &self.state,

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  latestReply,
   mergeAssistantFromStorage,
   noteStaleStreamEndExpected,
   consumeStaleStreamEnd,
@@ -64,6 +65,20 @@ describe("mergeAssistantFromStorage", () => {
         { content: "Hello", model: "m" }
       )
     ).toBeNull();
+  });
+});
+
+describe("latestReply", () => {
+  const asked = { role: "user", content: "And the deposit?" };
+  const older = { role: "assistant", content: "It runs through June." };
+
+  it("ignores an older answer when the latest question has none", () => {
+    expect(latestReply([{ role: "user", content: "The lease?" }, older, asked])).toBeNull();
+  });
+
+  it("returns the answer to the latest question", () => {
+    const reply = { role: "assistant", content: "One month." };
+    expect(latestReply([older, asked, reply])).toBe(reply);
   });
 });
 
