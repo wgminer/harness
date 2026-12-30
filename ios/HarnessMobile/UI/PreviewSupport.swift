@@ -62,8 +62,7 @@ enum PreviewSupport {
                 sessionKind: "chat",
                 hasAssistantReply: true,
                 hasMessages: true,
-                titleSource: nil,
-                dictationReplyAction: nil
+                titleSource: nil
             ),
             secondConversationId: ConversationMeta(
                 title: nil,
@@ -71,8 +70,7 @@ enum PreviewSupport {
                 sessionKind: "chat",
                 hasAssistantReply: false,
                 hasMessages: true,
-                titleSource: nil,
-                dictationReplyAction: nil
+                titleSource: nil
             ),
         ]
         let convPath = LocalDataLayout.fileURL(in: app.localDataDir, relativePath: LocalDataLayout.conversationsFile)

@@ -34,8 +34,6 @@ struct ChatThreadView: View {
     @State private var conversationTitle = "Chat"
     @State private var streamingContent = ""
     @State private var lastLiveEdgeFollowAt = Date.distantPast
-    @State private var dictationReplyAction: String?
-    @State private var dictationReplyActionLoading = false
     @FocusState private var isChatInputFocused: Bool
 
     private let autofocusChatInput: Bool
@@ -61,13 +59,6 @@ struct ChatThreadView: View {
             && messages.first?.messageRole == .user
             && !isStreamingThisThread
             && !isAwaitingFirstToken
-    }
-
-    private var showReplyActions: Bool {
-        guard isDictationSession, let last = messages.last else { return false }
-        return last.messageRole == .user
-            && !isStreamingThisThread
-            && streamingMessageTimestamp == nil
     }
 
     var body: some View {
@@ -184,23 +175,6 @@ struct ChatThreadView: View {
                         )
                         .equatable()
                         .id(rowId(for: msg))
-                    }
-
-                    if showReplyActions {
-                        DictationReplyStrip(
-                            label: DictationSuggestedPrompts.displayLabel(
-                                for: dictationReplyAction ?? DictationSuggestedPrompts.runAction
-                            ),
-                            loading: dictationReplyActionLoading || dictationReplyAction == nil,
-                            disabled: isStreamingThisThread,
-                            onSelect: {
-                                Task { await handleDictationStripSelect() }
-                            }
-                        )
-                        .id("dictation-reply-strip")
-                        .task(id: conversationId) {
-                            await loadDictationReplyActionIfNeeded()
-                        }
                     }
 
                     if streamingMessageTimestamp != nil {
@@ -490,26 +464,6 @@ struct ChatThreadView: View {
             finishStreaming()
             await reloadMessages()
         }
-    }
-
-    private func loadDictationReplyActionIfNeeded() async {
-        guard showReplyActions else { return }
-        if let cached = try? app.store.loadConversationMeta(conversationId: conversationId)?
-            .dictationReplyAction?.trimmingCharacters(in: .whitespacesAndNewlines), !cached.isEmpty {
-            dictationReplyAction = DictationSuggestedPrompts.clampAction(cached)
-            dictationReplyActionLoading = false
-            return
-        }
-        dictationReplyActionLoading = true
-        let action = await chatService.ensureDictationReplyAction(conversationId: conversationId)
-        guard !Task.isCancelled else { return }
-        dictationReplyAction = action
-        dictationReplyActionLoading = false
-    }
-
-    private func handleDictationStripSelect() async {
-        let action = DictationSuggestedPrompts.clampAction(dictationReplyAction ?? DictationSuggestedPrompts.runAction)
-        if action == DictationSuggestedPrompts.runAction { await generateReply() } else { await send(text: action) }
     }
 
     private func followLiveEdgeIfPinned(animated: Bool) {

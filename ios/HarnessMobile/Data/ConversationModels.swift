@@ -101,15 +101,13 @@ struct ConversationMeta: Equatable {
     var hasAssistantReply: Bool?
     var hasMessages: Bool?
     var titleSource: String?
-    /// `run` or a vocab word (Summarize / Distill / Breakdown).
-    var dictationReplyAction: String?
     /// Fields this app does not model (desktop `chatMode`, `codingScope`, import flags, ...).
     /// Kept so phone saves do not drop them.
     var extra: [String: JSONValue] = [:]
 
     static let knownKeys: Set<String> = [
         "title", "createdAt", "sessionKind", "hasAssistantReply", "hasMessages",
-        "titleSource", "dictationReplyAction",
+        "titleSource",
     ]
 
     /// Parses desktop `conversations.json` entries, tolerating missing or numeric `createdAt`.
@@ -122,7 +120,6 @@ struct ConversationMeta: Equatable {
         let titleSource = dict["titleSource"] as? String
         let hasAssistantReply = dict["hasAssistantReply"] as? Bool
         let hasMessages = dict["hasMessages"] as? Bool
-        let dictationReplyAction = dict["dictationReplyAction"] as? String
         return ConversationMeta(
             title: title,
             createdAt: createdAt,
@@ -130,7 +127,6 @@ struct ConversationMeta: Equatable {
             hasAssistantReply: hasAssistantReply,
             hasMessages: hasMessages,
             titleSource: titleSource,
-            dictationReplyAction: dictationReplyAction,
             extra: dict
                 .filter { !knownKeys.contains($0.key) }
                 .mapValues { JSONValue(from: $0) }
@@ -170,7 +166,6 @@ extension ConversationMeta: Codable {
         hasAssistantReply = try container.decodeIfPresent(Bool.self, forKey: AnyKey("hasAssistantReply"))
         hasMessages = try container.decodeIfPresent(Bool.self, forKey: AnyKey("hasMessages"))
         titleSource = try container.decodeIfPresent(String.self, forKey: AnyKey("titleSource"))
-        dictationReplyAction = try container.decodeIfPresent(String.self, forKey: AnyKey("dictationReplyAction"))
         var extra: [String: JSONValue] = [:]
         for key in container.allKeys where !Self.knownKeys.contains(key.stringValue) {
             extra[key.stringValue] = try container.decode(JSONValue.self, forKey: key)
@@ -189,7 +184,6 @@ extension ConversationMeta: Codable {
         try container.encodeIfPresent(hasAssistantReply, forKey: AnyKey("hasAssistantReply"))
         try container.encodeIfPresent(hasMessages, forKey: AnyKey("hasMessages"))
         try container.encodeIfPresent(titleSource, forKey: AnyKey("titleSource"))
-        try container.encodeIfPresent(dictationReplyAction, forKey: AnyKey("dictationReplyAction"))
     }
 }
 

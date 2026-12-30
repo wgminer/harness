@@ -245,8 +245,7 @@ final class ConversationStore: ObservableObject {
             sessionKind: "chat",
             hasAssistantReply: nil,
             hasMessages: nil,
-            titleSource: nil,
-            dictationReplyAction: nil
+            titleSource: nil
         )
         try updateMap { $0[id] = meta }
         try saveMessages(conversationId: id, messages: [])
@@ -267,8 +266,7 @@ final class ConversationStore: ObservableObject {
             sessionKind: "dictation",
             hasAssistantReply: false,
             hasMessages: true,
-            titleSource: "auto",
-            dictationReplyAction: nil
+            titleSource: "auto"
         )
         try updateMap { $0[id] = meta }
         let record = MessageRecord(
@@ -292,21 +290,16 @@ final class ConversationStore: ObservableObject {
     func patchConversationMeta(
         conversationId: String,
         title: String? = nil,
-        titleSource: String? = nil,
-        dictationReplyAction: String? = nil
+        titleSource: String? = nil
     ) throws {
         guard var meta = try loadConversationMapRaw()[conversationId] else { return }
-        if dictationReplyAction == nil, meta.titleSource == "user" || meta.titleSource == "imported" {
+        if meta.titleSource == "user" || meta.titleSource == "imported" {
             return
         }
         if let title {
-            if meta.titleSource == "user" || meta.titleSource == "imported" { return }
             meta.title = title
         }
         if let titleSource { meta.titleSource = titleSource }
-        if let dictationReplyAction {
-            meta.dictationReplyAction = dictationReplyAction
-        }
         let updated = meta
         try updateMap { $0[conversationId] = updated }
         upsertSidebarItem(

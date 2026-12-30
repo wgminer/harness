@@ -310,27 +310,6 @@ final class ChatService: ObservableObject {
         }
     }
 
-    func ensureDictationReplyAction(conversationId: String) async -> String {
-        refreshClient()
-        if let cached = try? store.loadConversationMeta(conversationId: conversationId)?
-            .dictationReplyAction?.trimmingCharacters(in: .whitespacesAndNewlines), !cached.isEmpty {
-            return DictationSuggestedPrompts.clampAction(cached)
-        }
-        let transcript = MessageRecord.dictationTranscript(
-            (try? store.loadMessages(conversationId: conversationId)) ?? []
-        )
-        let action: String
-        if let client {
-            action = (try? await client.classifyDictationReplyAction(transcript: transcript))
-                ?? DictationSuggestedPrompts.runAction
-        } else {
-            action = DictationSuggestedPrompts.runAction
-        }
-        let clamped = DictationSuggestedPrompts.clampAction(action)
-        try? store.patchConversationMeta(conversationId: conversationId, dictationReplyAction: clamped)
-        return clamped
-    }
-
     func stop() {
         userStoppedStream = true
         (streamingClient ?? client)?.cancel()
