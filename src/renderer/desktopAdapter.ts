@@ -139,14 +139,13 @@ export function createHarnessAdapter(): HarnessAPI {
         invoke(cmd("chat:polishLastUser"), { conversationId }),
       generateReply: (conversationId: string) =>
         invoke(cmd("chat:generateReply"), { conversationId }),
-      stop: () => invoke(cmd("chat:stop")),
-      getActiveTurn: () =>
-        invoke<{
-          conversationId: string | null;
-          hasActiveStream: boolean;
-          content: string;
-          reasoning?: string;
-        }>(cmd("chat:getActiveTurn")),
+      stop: (conversationId: string) => invoke(cmd("chat:stop"), { conversationId }),
+      getActiveTurn: (conversationId: string) =>
+        invoke(cmd("chat:getActiveTurn"), { conversationId }),
+      onActiveTurnsChanged: (cb) =>
+        subscribe<{ conversationIds: string[] }>("chat:activeTurnsChanged", (p) =>
+          cb(p.conversationIds),
+        ),
       getContextPreview: (conversationId?: string | null) =>
         invoke<ContextPreview>(cmd("chat:getContextPreview"), {
           conversationId: conversationId ?? null,

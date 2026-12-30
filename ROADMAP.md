@@ -1,6 +1,6 @@
 # Harness Roadmap
 
-**Now:** desktop **0.11.1**. One big bet is active: voice writing. Everything else is chores or Frozen.
+**Now:** desktop **0.11.1**. Two big bets are active: voice writing and code sessions. Everything else is chores or Frozen.
 
 When considering work, ask: *does it serve one of the outcomes below, or does it belong in Frozen?*
 
@@ -28,7 +28,13 @@ Harness is a voice tool first: dictate, tidy the transcript, and clarify it into
 
 Plan and slices: [docs/projects/voice-writing.md](docs/projects/voice-writing.md).
 
-Removed on 2026-11-22 to keep that focus: tasks, memory injection (`memory_set` and the injected key list), Grill mode, and the coding agent. Their data files stay on disk. The old designs are in [coding-agent-v2.md](docs/projects/coding-agent-v2.md) and [sleep-memory.md](docs/projects/sleep-memory.md).
+Removed on 2026-11-22 to keep that focus: tasks, memory injection (`memory_set` and the injected key list), and Grill mode. Their data files stay on disk. The old memory design is in [sleep-memory.md](docs/projects/sleep-memory.md).
+
+### Code sessions `[O2][O4]`
+
+Run several coding agents at once, each with its own model and folder: files on the left, chat in the center, a preview of the work on the right. The first coding agent was removed on 2026-11-22; this one came back on 2026-12-30, on Pi and inside a sandbox.
+
+How it works and what is left: [docs/projects/code-sessions.md](docs/projects/code-sessions.md). The earlier design is in [coding-agent-v2.md](docs/projects/coding-agent-v2.md).
 
 ---
 

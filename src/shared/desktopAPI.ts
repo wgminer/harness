@@ -229,14 +229,11 @@ export interface HarnessAPI {
     /** Replace last user message with polish instruction + same text, then stream. */
     polishLastUser: (conversationId: string) => Promise<void>;
     generateReply: (conversationId: string) => Promise<void>;
-    stop: () => Promise<void>;
-    /** The reply still streaming, for rehydrating the chat after a remount. */
-    getActiveTurn: () => Promise<{
-      conversationId: string | null;
-      hasActiveStream: boolean;
-      content: string;
-      reasoning?: string;
-    }>;
+    stop: (conversationId: string) => Promise<void>;
+    /** The reply still being written in a conversation, for picking it up when it is reopened. */
+    getActiveTurn: (conversationId: string) => Promise<{ content: string; reasoning?: string } | null>;
+    /** Every conversation with a reply in progress, sent whenever that changes. */
+    onActiveTurnsChanged: (cb: (conversationIds: string[]) => void) => () => void;
     getContextPreview: (conversationId?: string | null) => Promise<ContextPreview>;
     onStreamChunk: (cb: (conversationId: string, chunk: string) => void) => () => void;
     /** Reasoning summary text for the in-flight assistant reply. */

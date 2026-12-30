@@ -15,6 +15,7 @@ import { CodeSessionView } from "./code/CodeSessionView";
 import { CodeTitlebarActions } from "./code/CodeTitlebarActions";
 import { useCodeLayout } from "./code/useCodeLayout";
 import { useCodeSessions } from "./code/useCodeSessions";
+import { useActiveChatTurns } from "./chat/useActiveChatTurns";
 import { isTauriRuntime } from "./browser/isTauriRuntime";
 import { SetupNoticeModal } from "./setup/SetupNoticeModal";
 import { DictationPill } from "./recording/DictationPill";
@@ -64,6 +65,7 @@ export default function App() {
   const layout = useLayoutOptions();
   const { appVersion, updateStatus, startUpdate } = useUpdater();
   const titles = useConversationTitles();
+  const activeChatTurns = useActiveChatTurns();
   const chats = useConversations(titles);
   const notesLib = useNotesLibrary({ setView, openNoteInStickyWindow });
   const imagesLib = useImageLibrary({ setView });
@@ -471,6 +473,7 @@ export default function App() {
           onSelectCodeSession={openCodeSession}
           onCodeSessionDelete={deleteCodeSession}
           activeChatProcessing={activeChatProcessing}
+          activeChatTurns={activeChatTurns}
           processingImageIds={imagesLib.processingImageIds}
           titleGenInFlight={titles.titleGenInFlight}
           titleAwaitingIds={titles.titleAwaitingIds}

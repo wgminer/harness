@@ -42,12 +42,11 @@ pub async fn chat_get_context_preview(
 }
 
 #[command(rename_all = "camelCase")]
-pub async fn chat_stop(chat: State<'_, ChatController>) -> Result<(), String> {
-    chat.stop().await;
-    Ok(())
+pub fn chat_stop(chat: State<'_, ChatController>, conversation_id: String) {
+    chat.stop(&conversation_id);
 }
 
 #[command(rename_all = "camelCase")]
-pub async fn chat_get_active_turn(chat: State<'_, ChatController>) -> Result<Value, String> {
-    Ok(chat.get_active_turn().await)
+pub fn chat_get_active_turn(chat: State<'_, ChatController>, conversation_id: String) -> Value {
+    chat.get_active_turn(&conversation_id)
 }

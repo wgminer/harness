@@ -170,8 +170,9 @@ pub(super) struct PiTurn<'a> {
     pub sandbox: &'a Sandbox,
     pub session_id: &'a str,
     pub prompt: &'a str,
-    /// Pi's `provider/model`.
-    pub model: String,
+    /// Pi's name for the provider. Without it, Pi may match the model to another one.
+    pub provider: &'static str,
+    pub model: &'a str,
     pub key_env: &'static str,
     pub api_key: String,
 }
@@ -188,7 +189,7 @@ pub(super) async fn run_turn(
         .arg("--session-dir")
         .arg(run_dir.join("sessions"))
         .args(["--session-id", turn.session_id])
-        .args(["--model", &turn.model])
+        .args(["--provider", turn.provider, "--model", turn.model])
         .env("PI_CODING_AGENT_DIR", run_dir.join("agent"))
         .env("PI_SKIP_VERSION_CHECK", "1")
         .env("PI_TELEMETRY", "0")

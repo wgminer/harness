@@ -224,9 +224,6 @@ export function ChatView({
     if (priorAbort && !priorAbort.signal.aborted) {
       priorAbort.abort();
     }
-    if (sendingRef.current) {
-      void window.harness.chat.stop().catch(() => {});
-    }
     if (supersedingInFlight) {
       pendingStaleStreamEndsRef.current = noteStaleStreamEndExpected(
         pendingStaleStreamEndsRef.current
@@ -332,7 +329,7 @@ export function ChatView({
         streamAbortRef.current?.abort();
         streamAbortRef.current = null;
         activeTurnIdRef.current = null;
-        void window.harness.chat.stop().catch(() => {});
+        pendingStaleStreamEndsRef.current = 0;
         setMessages([]);
         activeAssistantMessageIdRef.current = null;
         isStreamingRef.current = false;
@@ -360,7 +357,7 @@ export function ChatView({
       streamAbortRef.current?.abort();
       streamAbortRef.current = null;
       activeTurnIdRef.current = null;
-      void window.harness.chat.stop().catch(() => {});
+      pendingStaleStreamEndsRef.current = 0;
     }
 
     resetChatInputRef.current();
@@ -383,20 +380,14 @@ export function ChatView({
     const conversationId = effectiveConversationId;
     let cancelled = false;
     void (async () => {
-      const [list, activeTurn] = await Promise.all([
-        window.harness.memory.getMessages(conversationId),
-        window.harness.chat.getActiveTurn().catch(() => null),
-      ]);
+      // In this order, a reply that finishes in between shows up in the messages.
+      const activeTurn = await window.harness.chat.getActiveTurn(conversationId).catch(() => null);
+      const list = await window.harness.memory.getMessages(conversationId);
       if (cancelled) return;
 
       const history = historyMessages(list);
 
-      const pendingForThis =
-        activeTurn &&
-        activeTurn.conversationId === conversationId &&
-        activeTurn.hasActiveStream;
-
-      if (pendingForThis) {
+      if (activeTurn && history[history.length - 1]?.role !== "assistant") {
         const nextTurnId = turnIdRef.current + 1;
         turnIdRef.current = nextTurnId;
         activeTurnIdRef.current = nextTurnId;
@@ -582,7 +573,6 @@ export function ChatView({
       streamAbortRef.current?.abort();
       streamAbortRef.current = null;
       activeTurnIdRef.current = null;
-      void window.harness.chat.stop().catch(() => {});
     };
   }, []);
 
@@ -833,11 +823,12 @@ export function ChatView({
     onSend: () => void chatInput.send(),
     onStop: () => {
       const turnId = activeTurnIdRef.current;
-      if (turnId == null || isStopping) return;
+      const stoppingId = conversationIdRef.current;
+      if (turnId == null || isStopping || !stoppingId) return;
       setIsStopping(true);
       streamAbortRef.current?.abort();
       void window.harness.chat
-        .stop()
+        .stop(stoppingId)
         .catch(() => {})
         .finally(() => {
           window.setTimeout(() => {

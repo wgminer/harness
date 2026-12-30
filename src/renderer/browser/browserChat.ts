@@ -184,7 +184,10 @@ function lastStoredUserContent(
 }
 
 export function createBrowserChat(store: BrowserStore) {
-  let abort: AbortController | null = null;
+  /** Replies in progress, by conversation id. */
+  const turns = new Map<string, { abort: AbortController; content: string }>();
+  const announceTurns = () =>
+    emitBrowserEvent("chat:activeTurnsChanged", { conversationIds: [...turns.keys()] });
 
   const refineTitle = async (conversationId: string) => {
     const conv = store.conversation(conversationId);
@@ -210,14 +213,17 @@ export function createBrowserChat(store: BrowserStore) {
   };
 
   const streamAssistant = async (conversationId: string, extraUser?: string[]) => {
-    abort?.abort();
-    abort = new AbortController();
-    const signal = abort.signal;
+    turns.get(conversationId)?.abort.abort();
+    const turn = { abort: new AbortController(), content: "" };
+    turns.set(conversationId, turn);
+    announceTurns();
+    const { signal } = turn.abort;
     const { messages } = buildChatRequestMessages(store, conversationId, extraUser);
     const apiKey = store.secrets().openaiApiKey.trim();
     const model = apiKey ? browserChatModel() : BROWSER_DUMMY_MODEL;
     let content = "";
     const onChunk = (chunk: string) => {
+      turn.content += chunk;
       emitBrowserEvent("chat:streamChunk", { conversationId, chunk });
     };
     try {
@@ -258,8 +264,11 @@ export function createBrowserChat(store: BrowserStore) {
         });
       }
     } finally {
+      if (turns.get(conversationId) === turn) {
+        turns.delete(conversationId);
+        announceTurns();
+      }
       emitBrowserEvent("chat:streamEnd", { conversationId });
-      if (abort?.signal === signal) abort = null;
     }
     void refineTitle(conversationId);
   };
@@ -282,9 +291,12 @@ export function createBrowserChat(store: BrowserStore) {
       void refineTitle(conversationId);
       await streamAssistant(conversationId);
     },
-    async stop(): Promise<void> {
-      abort?.abort();
-      abort = null;
+    async stop(conversationId: string): Promise<void> {
+      turns.get(conversationId)?.abort.abort();
+    },
+    async getActiveTurn(conversationId: string): Promise<{ content: string } | null> {
+      const turn = turns.get(conversationId);
+      return turn ? { content: turn.content } : null;
     },
   };
 }

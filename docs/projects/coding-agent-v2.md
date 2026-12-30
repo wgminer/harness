@@ -1,6 +1,6 @@
 # Coding agent v2
 
-Active project on the [roadmap](../../ROADMAP.md). Serves O2/O4, and O3 through slice 5. Promoted from Frozen "Agent mode with human-in-the-loop". Audit and design: [coding-agent-audit.html](../research/coding-agent-audit.html).
+Superseded by [code sessions](code-sessions.md). Serves O2/O4, and O3 through slice 5. Promoted from Frozen "Agent mode with human-in-the-loop". Audit and design: [coding-agent-audit.html](../research/coding-agent-audit.html).
 
 Make Harness good enough to replace Claude Code for daily coding. Keep the agent Pi-minimal (read / edit / write / bash, short prompt, loop runs until the model stops calling tools) so most gains come from better models.
 

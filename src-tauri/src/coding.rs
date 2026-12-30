@@ -337,7 +337,8 @@ impl CodeController {
                 sandbox: &sandbox,
                 session_id: &session.id,
                 prompt: &prompt,
-                model: format!("{provider}/{}", session.model),
+                provider,
+                model: &session.model,
                 key_env,
                 api_key,
             };
@@ -406,14 +407,19 @@ fn write_agent_config(sandbox: &Sandbox, home: &Path) -> Result<(), String> {
     let agent = sandbox.run_dir.join("agent");
     let _ = std::fs::remove_dir_all(&agent);
     // Pi's own list can trail Harness's, and an id it does not know fails the turn.
-    let models = json!({ "providers": { "anthropic": { "models": [{
-        "id": "claude-fable-5-2",
-        "name": "Claude Fable 5.2",
-        "reasoning": true,
-        "input": ["text", "image"],
-        "contextWindow": 1_000_000,
-        "maxTokens": 128_000
-    }] } } });
+    let model = |id: &str, max_tokens: u32| {
+        json!({ "models": [{
+            "id": id,
+            "reasoning": true,
+            "input": ["text", "image"],
+            "contextWindow": 1_000_000,
+            "maxTokens": max_tokens
+        }] })
+    };
+    let models = json!({ "providers": {
+        "anthropic": model("claude-fable-5-2", 128_000),
+        "google": model("gemini-pro-latest", 65_536),
+    } });
     let write = || -> std::io::Result<()> {
         std::fs::create_dir_all(&agent)?;
         std::fs::write(agent.join("AGENTS.md"), workspace::personal_rules(home) + AGENT_NOTE)?;

@@ -31,6 +31,7 @@ A **surface** is a specific part of the app — typically a UI screen or focused
 | **Message** | One turn (`user` / `assistant` / `system`) plus optional attachments, tool calls, model, timestamp. |
 | **Note** | Markdown document in the notes store; editable in the writing surface; can receive AI edit proposals. |
 | **Image** | Image library / attachment object, distinct from notes. |
+| **Code session** | One coding agent with one model and one folder (its workspace). Stays on the Mac it was made on. |
 
 ## Chat & cognition
 

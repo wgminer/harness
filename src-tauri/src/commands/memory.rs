@@ -3,6 +3,7 @@
 use serde_json::Value;
 use tauri::{command, AppHandle, State};
 
+use crate::chat::ChatController;
 use crate::memory::chat_import::{
     confirm_claude_import, import_from_chatgpt_folder, preview_claude_import, ClaudeImportPreview,
     ImportResult,
@@ -41,8 +42,10 @@ pub async fn memory_list_conversations(state: State<'_, AppState>) -> Result<Val
 #[command(rename_all = "camelCase")]
 pub async fn memory_delete_conversation(
     state: State<'_, AppState>,
+    chat: State<'_, ChatController>,
     conversation_id: String,
 ) -> Result<(), String> {
+    chat.stop_and_wait(&conversation_id).await;
     delete_conversation(&state, &conversation_id)
         .await
         .map_err(map_err)

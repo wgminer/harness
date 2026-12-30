@@ -239,12 +239,12 @@ export function createBrowserAdapter(): HarnessAPI {
       send: (conversationId, content) => chat.send(conversationId, content),
       polishLastUser: (conversationId) => chat.polishLastUser(conversationId),
       generateReply: (conversationId) => chat.generateReply(conversationId),
-      stop: () => chat.stop(),
-      getActiveTurn: async () => ({
-        conversationId: null,
-        hasActiveStream: false,
-        content: "",
-      }),
+      stop: chat.stop,
+      getActiveTurn: chat.getActiveTurn,
+      onActiveTurnsChanged: (cb) =>
+        onBrowserEvent<{ conversationIds: string[] }>("chat:activeTurnsChanged", (p) =>
+          cb(p.conversationIds),
+        ),
       getContextPreview: async (conversationId) => browserContextPreview(store, conversationId),
       onStreamChunk: (cb) =>
         onBrowserEvent<{ conversationId: string; chunk: string }>("chat:streamChunk", (p) =>

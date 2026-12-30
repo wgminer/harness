@@ -1,10 +1,12 @@
 pub mod assistant_tools;
 pub mod system_prompt;
 
-use std::sync::Arc;
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
-use tauri::AppHandle;
-use tokio::sync::Mutex;
+use serde_json::json;
+use tauri::{AppHandle, Emitter};
 use tokio_util::sync::CancellationToken;
 
 use crate::state::AppState;
@@ -20,30 +22,78 @@ pub use turn::{
 
 use stream::NoteStreamState;
 
+/// One reply being written. Several conversations can have one at once.
+#[derive(Default)]
+pub(crate) struct ActiveTurn {
+    pub(crate) cancel: CancellationToken,
+    pub(crate) note_stream: Mutex<Option<NoteStreamState>>,
+    /// UI-visible assistant text so far (for remount rehydrate).
+    pub(crate) content: Mutex<String>,
+    /// Reasoning summary so far; saved with the assistant message.
+    pub(crate) reasoning: Mutex<String>,
+}
+
 #[derive(Clone)]
 pub struct ChatController {
     pub(crate) app: AppHandle,
     pub(crate) state: AppState,
-    pub(crate) cancel_token: Arc<Mutex<Option<CancellationToken>>>,
-    pub(crate) note_stream: Arc<std::sync::Mutex<Option<NoteStreamState>>>,
-    /// Conversation id for the in-flight assistant stream, if any.
-    pub(crate) active_stream_conversation: Arc<Mutex<Option<String>>>,
-    /// UI-visible assistant text accumulated for the active stream (for remount rehydrate).
-    pub(crate) active_stream_content: Arc<Mutex<String>>,
-    /// Reasoning summary accumulated for the active stream; saved with the assistant message.
-    pub(crate) active_stream_reasoning: Arc<std::sync::Mutex<String>>,
+    /// Replies in progress, by conversation id.
+    turns: Arc<Mutex<HashMap<String, Arc<ActiveTurn>>>>,
 }
+
+/// How long a deleted conversation's reply gets to wind down.
+const STOP_WAIT: Duration = Duration::from_secs(3);
 
 impl ChatController {
     pub fn new(app: AppHandle, state: AppState) -> Self {
-        Self {
-            app,
-            state,
-            cancel_token: Arc::new(Mutex::new(None)),
-            note_stream: Arc::new(std::sync::Mutex::new(None)),
-            active_stream_conversation: Arc::new(Mutex::new(None)),
-            active_stream_content: Arc::new(Mutex::new(String::new())),
-            active_stream_reasoning: Arc::new(std::sync::Mutex::new(String::new())),
+        Self { app, state, turns: Arc::default() }
+    }
+
+    pub(crate) fn turn(&self, conversation_id: &str) -> Option<Arc<ActiveTurn>> {
+        self.turns.lock().unwrap().get(conversation_id).cloned()
+    }
+
+    /// Starts tracking a reply. A conversation has one at a time, so an earlier one is stopped.
+    pub(crate) fn begin_turn(&self, conversation_id: &str) -> Arc<ActiveTurn> {
+        let turn = Arc::new(ActiveTurn::default());
+        let mut turns = self.turns.lock().unwrap();
+        if let Some(earlier) = turns.insert(conversation_id.to_string(), turn.clone()) {
+            earlier.cancel.cancel();
         }
+        self.emit_active_turns(&turns);
+        turn
+    }
+
+    /// Leaves a newer reply in the same conversation alone.
+    pub(crate) fn end_turn(&self, conversation_id: &str, turn: &Arc<ActiveTurn>) {
+        let mut turns = self.turns.lock().unwrap();
+        if turns.get(conversation_id).is_some_and(|current| Arc::ptr_eq(current, turn)) {
+            turns.remove(conversation_id);
+            self.emit_active_turns(&turns);
+        }
+    }
+
+    fn emit_active_turns(&self, turns: &HashMap<String, Arc<ActiveTurn>>) {
+        let ids: Vec<&String> = turns.keys().collect();
+        let _ = self
+            .app
+            .emit("chat-active-turns-changed", json!({ "conversationIds": ids }));
+    }
+
+    pub fn stop(&self, conversation_id: &str) {
+        if let Some(turn) = self.turn(conversation_id) {
+            turn.cancel.cancel();
+        }
+    }
+
+    /// Stops a reply and waits for it to finish saving, so a delete can't be undone by it.
+    pub async fn stop_and_wait(&self, conversation_id: &str) {
+        self.stop(conversation_id);
+        let _ = tokio::time::timeout(STOP_WAIT, async {
+            while self.turn(conversation_id).is_some() {
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await;
     }
 }

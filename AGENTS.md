@@ -44,8 +44,8 @@ If code cannot share a file (logic mirrors), add a **parity test** that reads th
 
 ## Code layout
 
-- **Renderer (`src/renderer/`)** is grouped by feature: `chat/`, `notes/`, `tasks/`, `images/`, `search/`, `sidebar/`, `recording/`, `setup/`, `settings/`. Shared primitives live in `ui/`, shared hooks in `hooks/`. Each feature keeps its components, CSS, hooks, and tests together. `App.tsx` composes per-feature hooks (`useConversations`, `useNotesLibrary`, `useImageLibrary`, `useSetupState`, ...) — add new state to the owning hook, not to `App`.
-- **Rust (`src-tauri/src/`)** groups domains as a parent file plus a folder of children (same as `chat.rs` + `chat/`): `recording`, `memory`, `sync`, `notes`, `chat`, `images`. Tauri command handlers live in `commands/<domain>.rs`; process-wide state is `state.rs`.
+- **Renderer (`src/renderer/`)** is grouped by feature: `chat/`, `notes/`, `tasks/`, `images/`, `search/`, `sidebar/`, `recording/`, `code/`, `setup/`, `settings/`. Shared primitives live in `ui/`, shared hooks in `hooks/`. Each feature keeps its components, CSS, hooks, and tests together. `App.tsx` composes per-feature hooks (`useConversations`, `useNotesLibrary`, `useImageLibrary`, `useSetupState`, ...) — add new state to the owning hook, not to `App`.
+- **Rust (`src-tauri/src/`)** groups domains as a parent file plus a folder of children (same as `chat.rs` + `chat/`): `recording`, `memory`, `sync`, `notes`, `chat`, `images`, `coding`. Tauri command handlers live in `commands/<domain>.rs`; process-wide state is `state.rs`.
 - **Keep files small.** Don't grow a component or module past ~800 lines. If a change would push it over, first split it in its own slice: move state into the feature's hook, or pull out a subcomponent or child module. `ChatView.tsx`, `WritingSurfaceView.tsx`, and `ImageCanvasView.tsx` are already over; shrink them when you touch them, don't add to them.
 
 ## Where new things go

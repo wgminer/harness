@@ -56,6 +56,8 @@ interface SidebarProps {
   onSelectCodeSession?: (id: string) => void;
   onCodeSessionDelete?: (id: string) => void;
   activeChatProcessing: boolean;
+  /** Conversations with a reply in progress, on screen or not. */
+  activeChatTurns: ReadonlySet<string>;
   /** Image ids currently generating/adjusting — show sidebar spinner. */
   processingImageIds?: Record<string, true>;
   titleGenInFlight: Record<string, number>;
@@ -89,6 +91,7 @@ export function Sidebar({
   onSelectCodeSession,
   onCodeSessionDelete,
   activeChatProcessing,
+  activeChatTurns,
   processingImageIds = {},
   titleGenInFlight,
   titleAwaitingIds,
@@ -332,7 +335,8 @@ export function Sidebar({
         (titleGenInFlight[c.id] ?? 0) > 0 || !!titleAwaitingIds[c.id];
       const titlePending = isConversationTitlePending(c.title, titleGenerating);
       const chatStreaming =
-        view === "chat" && conversationId === c.id && activeChatProcessing;
+        activeChatTurns.has(c.id) ||
+        (view === "chat" && conversationId === c.id && activeChatProcessing);
       const iconKind = conversationSidebarIconKind(c);
       return (
         <li
@@ -382,6 +386,7 @@ export function Sidebar({
     },
     [
       activeChatProcessing,
+      activeChatTurns,
       activeCodeSessionId,
       activeImageId,
       activeNoteId,

@@ -4,7 +4,6 @@ use std::time::Duration;
 use serde_json::{json, Value};
 use tauri::Emitter;
 use tokio::sync::Mutex;
-use tokio_util::sync::CancellationToken;
 
 use crate::memory::title::schedule_conversation_title_refinement;
 use crate::llm::{ChatClient, ModelTier, Provider};
@@ -19,7 +18,7 @@ use super::tool::{
     finalize_tool_calls_with_note_stream, finalize_tool_calls_with_note_stream_metadata,
     message_content_for_turn, strip_note_content_from_tool_calls,
 };
-use super::ChatController;
+use super::{ActiveTurn, ChatController};
 
 /// Saved when a turn finishes with no text and no tool results, so it never looks stuck.
 const EMPTY_REPLY_TEXT: &str = "The model returned an empty reply. Try sending that again.";
@@ -36,15 +35,6 @@ pub(crate) struct NoteStreamState {
 }
 
 impl ChatController {
-    pub async fn stop(&self) {
-        {
-            let guard = self.cancel_token.lock().await;
-            if let Some(token) = guard.as_ref() {
-                token.cancel();
-            }
-        }
-    }
-
     /// The model a turn runs on; Pi coding turns and e2e runs use OpenAI's.
     pub(crate) fn chat_model_label(provider: Option<&Provider>) -> String {
         provider
@@ -67,11 +57,11 @@ impl ChatController {
         );
     }
 
-    pub(crate) fn emit_reasoning_chunk(&self, conversation_id: &str, chunk: &str) {
+    fn emit_reasoning_chunk(&self, turn: &ActiveTurn, conversation_id: &str, chunk: &str) {
         if chunk.is_empty() {
             return;
         }
-        self.active_stream_reasoning.lock().unwrap().push_str(chunk);
+        turn.reasoning.lock().unwrap().push_str(chunk);
         let _ = self.app.emit(
             "chat-stream-reasoning",
             json!({ "conversationId": conversation_id, "chunk": chunk }),
@@ -141,46 +131,31 @@ impl ChatController {
     }
 
     /// Route streamed text to the chat bubble or active note stream UI.
-    fn emit_ui_text_chunk(&self, conversation_id: &str, chunk: &str) {
+    fn emit_ui_text_chunk(&self, turn: &ActiveTurn, conversation_id: &str, chunk: &str) {
         if chunk.is_empty() {
             return;
         }
-        let guard = self.note_stream.lock().unwrap();
-        if let Some(stream) = guard.as_ref() {
+        if let Some(stream) = turn.note_stream.lock().unwrap().as_mut() {
             if stream.routing_active {
-                let note_id = stream.note_id.clone();
-                drop(guard);
-                self.emit_note_stream_chunk(conversation_id, &note_id, chunk);
+                stream.body.push_str(chunk);
+                self.emit_note_stream_chunk(conversation_id, &stream.note_id, chunk);
                 return;
             }
         }
-        drop(guard);
         // Keep a copy for remount rehydrate.
-        if let Ok(mut content) = self.active_stream_content.try_lock() {
-            content.push_str(chunk);
-        }
+        turn.content.lock().unwrap().push_str(chunk);
         self.emit_stream_chunk(conversation_id, chunk);
     }
 
-    pub async fn get_active_turn(&self) -> Value {
-        let live_cid = self.active_stream_conversation.lock().await.clone();
-        if let Some(cid) = live_cid {
-            let content = self.active_stream_content.lock().await.clone();
-            let reasoning = self.active_stream_reasoning.lock().unwrap().clone();
-            return json!({
-                "conversationId": cid,
-                "hasActiveStream": true,
-                "content": content,
-                "reasoning": reasoning,
-            });
+    /// The reply still being written in a conversation, or null.
+    pub fn get_active_turn(&self, conversation_id: &str) -> Value {
+        match self.turn(conversation_id) {
+            Some(turn) => json!({
+                "content": turn.content.lock().unwrap().clone(),
+                "reasoning": turn.reasoning.lock().unwrap().clone(),
+            }),
+            None => Value::Null,
         }
-
-
-        json!({
-            "conversationId": null,
-            "hasActiveStream": false,
-            "content": "",
-        })
     }
 
     pub(crate) async fn stream_assistant_reply(
@@ -194,27 +169,12 @@ impl ChatController {
 
         let provider = Provider::for_task(crate::llm::Task::Chat).await?;
 
-        let cancel = CancellationToken::new();
-        {
-            let mut guard = self.cancel_token.lock().await;
-            *guard = Some(cancel.clone());
-        }
-        {
-            let mut guard = self.active_stream_conversation.lock().await;
-            *guard = Some(conversation_id.to_string());
-        }
-        {
-            let mut guard = self.active_stream_content.lock().await;
-            *guard = String::new();
-        }
-        *self.note_stream.lock().unwrap() = None;
-        self.active_stream_reasoning.lock().unwrap().clear();
-
         let model_label = Self::chat_model_label(Some(&provider));
 
         let tool_calls_this_turn = Arc::new(Mutex::new(Vec::<ToolCallRecord>::new()));
 
         let client = ChatClient::new(&provider).map_err(|e| e.to_string())?;
+        let turn = self.begin_turn(conversation_id);
         let conversation_id_owned = conversation_id.to_string();
         let controller = self.clone();
         let tool_calls_cb = tool_calls_this_turn.clone();
@@ -225,21 +185,8 @@ impl ChatController {
             .send_message_with_tools(
                 messages,
                 tools,
-                |chunk| {
-                    let mut guard = controller.note_stream.lock().unwrap();
-                    if let Some(stream) = guard.as_mut() {
-                        if stream.routing_active {
-                            stream.body.push_str(chunk);
-                            let note_id = stream.note_id.clone();
-                            drop(guard);
-                            controller.emit_note_stream_chunk(&conversation_id_owned, &note_id, chunk);
-                            return;
-                        }
-                    }
-                    drop(guard);
-                    controller.emit_ui_text_chunk(&conversation_id_owned, chunk);
-                },
-                |chunk| controller.emit_reasoning_chunk(&conversation_id_owned, chunk),
+                |chunk| controller.emit_ui_text_chunk(&turn, &conversation_id_owned, chunk),
+                |chunk| controller.emit_reasoning_chunk(&turn, &conversation_id_owned, chunk),
                 {
                     let controller = controller.clone();
                     let conversation_id = conversation_id_owned.clone();
@@ -265,34 +212,34 @@ impl ChatController {
                         }
                     }
                 },
-                &cancel,
+                &turn.cancel,
             )
             .await;
 
         let tool_records = tool_calls_this_turn.lock().await.clone();
-        self.finalize_assistant_stream(
-            conversation_id,
-            &model_label,
-            stream_result,
-            tool_records,
-        )
-        .await
+        let result = self
+            .finalize_assistant_stream(&turn, conversation_id, &model_label, stream_result, tool_records)
+            .await;
+        self.end_turn(conversation_id, &turn);
+        self.emit_stream_end(conversation_id);
+        result
     }
 
     async fn finalize_assistant_stream(
         &self,
+        turn: &ActiveTurn,
         conversation_id: &str,
         model_label: &str,
         stream_result: Result<String, crate::openai::OpenAIError>,
         mut tool_calls_this_turn: Vec<ToolCallRecord>,
     ) -> Result<(), String> {
-        let stream_state = self.note_stream.lock().unwrap().take();
+        let stream_state = turn.note_stream.lock().unwrap().take();
         if let Some(ref stream) = stream_state {
             self.emit_note_stream_close(conversation_id, &stream.note_id);
         }
 
         let captured_content = stream_result.as_ref().ok().cloned().unwrap_or_default();
-        let reasoning = std::mem::take(&mut *self.active_stream_reasoning.lock().unwrap());
+        let reasoning = std::mem::take(&mut *turn.reasoning.lock().unwrap());
         let reasoning = (!reasoning.trim().is_empty()).then_some(reasoning);
         if let Some(ref stream) = stream_state {
             if !stream.body.is_empty() {
@@ -399,8 +346,6 @@ impl ChatController {
                     .map_err(|e| e.to_string())?;
                     did_append_assistant = true;
                 }
-                self.emit_stream_end(conversation_id);
-                self.clear_active_stream_state().await;
                 if did_append_assistant {
                     schedule_conversation_title_refinement(
                         self.app.clone(),
@@ -415,9 +360,6 @@ impl ChatController {
             }
         }
 
-        self.emit_stream_end(conversation_id);
-        self.clear_active_stream_state().await;
-
         if did_append_assistant {
             schedule_conversation_title_refinement(
                 self.app.clone(),
@@ -429,38 +371,18 @@ impl ChatController {
         Ok(())
     }
 
-    async fn clear_active_stream_state(&self) {
-        {
-            let mut guard = self.cancel_token.lock().await;
-            *guard = None;
-        }
-        {
-            let mut guard = self.active_stream_conversation.lock().await;
-            *guard = None;
-        }
-        {
-            let mut guard = self.active_stream_content.lock().await;
-            *guard = String::new();
-        }
-        self.active_stream_reasoning.lock().unwrap().clear();
-    }
-
     async fn stream_e2e_reply(&self, conversation_id: &str) -> Result<(), String> {
         let model_label = Self::chat_model_label(None);
         let synthetic = HARNESS_E2E_ASSISTANT_REPLY;
         let stream_delay_ms = Self::harness_e2e_stream_delay_ms();
-        let cancel = CancellationToken::new();
-        {
-            let mut guard = self.cancel_token.lock().await;
-            *guard = Some(cancel.clone());
-        }
+        let turn = self.begin_turn(conversation_id);
         let mut emitted = String::new();
         if stream_delay_ms == 0 {
             emitted = synthetic.to_string();
             self.emit_stream_chunk(conversation_id, &emitted);
         } else {
             for chunk in split_into_word_chunks(synthetic) {
-                if cancel.is_cancelled() {
+                if turn.cancel.is_cancelled() {
                     break;
                 }
                 emitted.push_str(&chunk);
@@ -469,8 +391,9 @@ impl ChatController {
             }
         }
 
+        let mut saved = Ok(());
         if !emitted.is_empty() {
-            append_message(
+            saved = append_message(
                 &self.state,
                 conversation_id,
                 "assistant",
@@ -483,7 +406,7 @@ impl ChatController {
                 }),
             )
             .await
-            .map_err(|e| e.to_string())?;
+            .map_err(|e| e.to_string());
             schedule_conversation_title_refinement(
                 self.app.clone(),
                 self.state.clone(),
@@ -491,13 +414,9 @@ impl ChatController {
             );
         }
 
+        self.end_turn(conversation_id, &turn);
         self.emit_stream_end(conversation_id);
-
-        {
-            let mut guard = self.cancel_token.lock().await;
-            *guard = None;
-        }
-        Ok(())
+        saved
     }
 }
 
@@ -536,7 +455,10 @@ pub(crate) fn activate_note_stream_from_payload(
         return;
     }
 
-    let mut guard = controller.note_stream.lock().unwrap();
+    let Some(turn) = controller.turn(conversation_id) else {
+        return;
+    };
+    let mut guard = turn.note_stream.lock().unwrap();
     if guard.is_some() {
         return;
     }
