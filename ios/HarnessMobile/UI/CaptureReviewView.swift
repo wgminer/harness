@@ -20,17 +20,16 @@ struct CaptureReviewView: View {
         VStack(spacing: 0) {
             GeometryReader { viewport in
                 ScrollView {
-                    Text(transcript.isEmpty ? "No words were picked up." : transcript)
-                        .font(.body)
-                        .foregroundStyle(transcript.isEmpty ? HarnessPalette.textMuted : HarnessPalette.textStrong)
-                        .frame(maxWidth: 600, alignment: .leading)
-                        .frame(maxWidth: .infinity)
-                        .padding(.horizontal, 24)
-                        .padding(.vertical, 24)
-                        .contentShape(Rectangle())
+                    transcriptText
+                        .userMessageCardSurface()
                         .onTapGesture(perform: onOpen)
                         .accessibilityAddTraits(.isButton)
                         .accessibilityHint("Opens the transcript")
+                        .frame(maxWidth: 600)
+                        .frame(maxWidth: .infinity)
+                        // Same side inset as a message in a chat thread.
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 24)
                         // Centered like a dictation on desktop; a transcript taller than the space scrolls from the top.
                         .frame(minHeight: viewport.size.height)
                 }
@@ -40,6 +39,18 @@ struct CaptureReviewView: View {
             controls
                 .frame(height: CaptureShutter.diameter)
                 .padding(.bottom, CaptureShutter.bottomInset)
+        }
+    }
+
+    @ViewBuilder
+    private var transcriptText: some View {
+        if transcript.isEmpty {
+            Text("No words were picked up.")
+                .font(.body)
+                .foregroundStyle(HarnessPalette.textMuted)
+        } else {
+            Text(transcript)
+                .userMessageTextStyle()
         }
     }
 

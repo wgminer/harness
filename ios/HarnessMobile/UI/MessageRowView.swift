@@ -230,12 +230,7 @@ struct UserMessageCard: View {
                 }
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 13)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(HarnessPalette.surface)
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .userMessageCardSurface()
         .onTapGesture {
             guard !isExpanded && isOverflowing else { return }
             setExpanded(true)
@@ -265,9 +260,7 @@ struct UserMessageCard: View {
             HarnessMarkdownView(content: content)
         } else {
             Text(content)
-                .font(.body)
-                .lineSpacing(UserMessageCard.bodyLineSpacing)
-                .foregroundStyle(HarnessPalette.text)
+                .userMessageTextStyle()
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .textSelection(.enabled)
         }
@@ -278,6 +271,25 @@ struct UserMessageCard: View {
         withAnimation(.easeInOut(duration: 0.2)) {
             isExpanded = expanded
         }
+    }
+}
+
+/// The look of a user message, shared with the review screen's transcript.
+extension View {
+    func userMessageCardSurface() -> some View {
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        return padding(.horizontal, 16)
+            .padding(.vertical, 13)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(HarnessPalette.surface)
+            .clipShape(shape)
+            .contentShape(shape)
+    }
+
+    func userMessageTextStyle() -> some View {
+        font(.body)
+            .lineSpacing(UserMessageCard.bodyLineSpacing)
+            .foregroundStyle(HarnessPalette.text)
     }
 }
 
