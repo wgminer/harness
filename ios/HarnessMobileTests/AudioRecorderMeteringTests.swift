@@ -56,10 +56,19 @@ final class AudioRecorderMeteringTests: XCTestCase {
         let floor: Float = -50
         XCTAssertEqual(VoiceMetering.level(average: -43, floor: floor), 0)
         XCTAssertLessThan(VoiceMetering.level(average: -38, floor: floor), 0.1)
-        let talking = VoiceMetering.level(average: -30, floor: floor)
-        XCTAssertGreaterThan(talking, 0.3)
-        XCTAssertLessThan(talking, 1)
-        XCTAssertEqual(VoiceMetering.level(average: 0, floor: floor), 1)
+        XCTAssertGreaterThan(VoiceMetering.level(average: -30, floor: floor), 0.1)
+    }
+
+    func testCloseSpeechLandsMidHeightAndLoudSpeechKeepsHeadroom() {
+        let floor: Float = -55
+        let talking = VoiceMetering.level(average: -22, floor: floor)
+        XCTAssertGreaterThan(talking, 0.35)
+        XCTAssertLessThan(talking, 0.65)
+        let loud = VoiceMetering.level(average: -10, floor: floor)
+        let louder = VoiceMetering.level(average: -4, floor: floor)
+        XCTAssertGreaterThan(loud, talking)
+        XCTAssertGreaterThan(louder, loud)
+        XCTAssertLessThan(louder, 0.95)
     }
 
     func testVoiceBarsPushNewestFirst() {
