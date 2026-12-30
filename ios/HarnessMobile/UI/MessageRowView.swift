@@ -112,12 +112,13 @@ struct AssistantMessageView: View {
             if !toolCalls.isEmpty {
                 ToolCallsCardView(
                     toolCalls: toolCalls,
-                    isStreaming: isStreaming,
                     onOpenThread: onOpenThread
                 )
                 .transition(.opacity.combined(with: .offset(y: 8)))
             }
-            if !content.isEmpty || isStreaming {
+            if isStreaming, content.isEmpty, !toolCalls.contains(where: \.isRunning) {
+                ReplyingIndicatorView()
+            } else if !content.isEmpty || isStreaming {
                 Group {
                     if isStreaming {
                         StreamingMarkdownView(content: content)

@@ -2,8 +2,6 @@ import SwiftUI
 
 struct ToolCallsCardView: View {
     let toolCalls: [ToolCallRecord]
-    /// Live turn: older calls fold into the summary while the newest one stays visible.
-    var isStreaming = false
     var onOpenThread: ((String) -> Void)?
     @State private var expanded = false
 
@@ -14,45 +12,35 @@ struct ToolCallsCardView: View {
     )
 
     private var canCompress: Bool {
-        toolCalls.count >= ToolCallLabels.compressThreshold
+        items.filter(\.outcome.canFold).count >= ToolCallLabels.compressThreshold
     }
 
     private var compressed: Bool {
         canCompress && !expanded
     }
 
-    /// Stable per-position ids so a streamed call that updates in place keeps its row.
-    private var identifiedCalls: [(id: String, call: ToolCallRecord)] {
-        toolCalls.enumerated().map { index, call in ("\(index)-\(call.toolName)", call) }
+    /// Stable per-position ids so a call that finishes in place keeps its row.
+    private var items: [(id: String, call: ToolCallRecord, outcome: ToolCallOutcome)] {
+        toolCalls.enumerated().map { index, call in
+            ("\(index)-\(call.toolName)", call, ToolCallOutcome(call))
+        }
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if compressed {
+            if canCompress {
                 summaryRow(
-                    label: ToolCallLabels.summarize(toolCalls),
-                    chevron: "chevron.down",
-                    expanded: false,
-                    action: { withAnimation(Self.stackAnimation) { expanded = true } }
+                    label: compressed
+                        ? ToolCallLabels.summarize(items.filter(\.outcome.canFold).map(\.call))
+                        : "Hide",
+                    chevron: compressed ? "chevron.down" : "chevron.up",
+                    expanded: !compressed,
+                    action: { withAnimation(Self.stackAnimation) { expanded.toggle() } }
                 )
-                if isStreaming, let latest = identifiedCalls.last {
-                    toolRow(latest.call)
-                        .id(latest.id)
-                        .transition(Self.rowTransition)
-                }
-            } else {
-                if canCompress {
-                    summaryRow(
-                        label: "Hide",
-                        chevron: "chevron.up",
-                        expanded: true,
-                        action: { withAnimation(Self.stackAnimation) { expanded = false } }
-                    )
-                }
-                ForEach(identifiedCalls, id: \.id) { item in
-                    toolRow(item.call)
-                        .transition(Self.rowTransition)
-                }
+            }
+            ForEach(items.filter { !compressed || !$0.outcome.canFold }, id: \.id) { item in
+                toolRow(item.call, outcome: item.outcome)
+                    .transition(Self.rowTransition)
             }
         }
         .padding(.horizontal, 12)
@@ -77,6 +65,7 @@ struct ToolCallsCardView: View {
                     .font(.subheadline)
                     .foregroundStyle(HarnessPalette.text)
                     .contentTransition(.numericText())
+                    .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: chevron)
                     .font(.caption.weight(.semibold))
@@ -89,16 +78,16 @@ struct ToolCallsCardView: View {
     }
 
     @ViewBuilder
-    private func toolRow(_ call: ToolCallRecord) -> some View {
-        if call.toolName == "memory_search_conversations" {
+    private func toolRow(_ call: ToolCallRecord, outcome: ToolCallOutcome) -> some View {
+        if call.toolName == "memory_search_conversations", outcome.state == .done {
             let hits = MemorySearchHit.array(from: call.payloadDictionary)
             if !hits.isEmpty {
                 searchToolRow(hits: hits)
             } else {
-                defaultToolRow(call)
+                defaultToolRow(outcome)
             }
         } else {
-            defaultToolRow(call)
+            defaultToolRow(outcome)
         }
     }
 
@@ -117,17 +106,50 @@ struct ToolCallsCardView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func defaultToolRow(_ call: ToolCallRecord) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: "checkmark")
-                .font(.caption)
-                .foregroundStyle(HarnessPalette.textMuted)
-            Text(ToolCallLabels.label(for: call.toolName))
-                .font(.subheadline)
-                .foregroundStyle(HarnessPalette.text)
-                .frame(maxWidth: .infinity, alignment: .leading)
+    private func defaultToolRow(_ outcome: ToolCallOutcome) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            stateIcon(outcome.state)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(outcome.title)
+                    .font(.subheadline)
+                    .foregroundStyle(HarnessPalette.text)
+                if let detail = outcome.detail {
+                    Text(detail)
+                        .font(.caption)
+                        .foregroundStyle(HarnessPalette.textMuted)
+                        .lineLimit(outcome.state == .running ? 1 : nil)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private func stateIcon(_ state: ToolCallOutcome.State) -> some View {
+        switch state {
+        case .running:
+            ProgressView()
+                .controlSize(.mini)
+                .tint(HarnessPalette.textMuted)
+                // A spinner has no baseline of its own; sit it on the title's.
+                .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 2 }
+                .accessibilityHidden(true)
+        case .done:
+            stateSymbol("checkmark", HarnessPalette.textMuted)
+        case .partial, .failed:
+            stateSymbol("exclamationmark.circle", HarnessPalette.textStrong)
+        case .stopped:
+            stateSymbol("stop.circle", HarnessPalette.textMuted)
+        }
+    }
+
+    private func stateSymbol(_ name: String, _ color: Color) -> some View {
+        Image(systemName: name)
+            .font(.caption)
+            .foregroundStyle(color)
+            .accessibilityHidden(true)
     }
 
     @ViewBuilder
@@ -188,13 +210,30 @@ struct ToolCallsCardView: View {
 }
 
 #Preview("Tool Calls") {
-    VStack(spacing: 12) {
-        ToolCallsCardView(
-            toolCalls: [
-                ToolCallRecord(toolName: "get_datetime", payload: ["timezone": "Asia/Tokyo"]),
-                ToolCallRecord(toolName: "web_search", payload: ["query": "Tokyo weather"]),
-            ]
-        )
+    let task = { (name: String) in ["content": name] }
+    let samples: [[ToolCallRecord]] = [
+        [ToolCallRecord(toolName: "web_search", payload: ["query": "Tokyo weather"], isRunning: true)],
+        [ToolCallRecord(toolName: "web_search", payload: ["query": "Tokyo weather", "error": "The request timed out."])],
+        [ToolCallRecord(toolName: "web_search", payload: ["query": "Tokyo weather", "stopped": true])],
+        [
+            ToolCallRecord(toolName: "todoist_list_projects", payload: ["projects": [Any]()]),
+            ToolCallRecord(toolName: "web_search", payload: ["results": [Any]()]),
+            ToolCallRecord(toolName: "todoist_add_tasks", payload: ["created": [task("Call Sam"), task("Buy milk")]]),
+        ],
+        [ToolCallRecord(toolName: "todoist_add_tasks", payload: [
+            "created": [task("Call Sam")],
+            "failed": [["content": "Buy milk", "error": "Todoist error (400): Invalid date"]],
+        ])],
+        [ToolCallRecord(toolName: "todoist_add_tasks", payload: [
+            "created": [task("Call Sam")], "unconfirmed": [task("Buy milk")], "notAdded": [task("Pay rent")],
+            "stopped": true,
+        ])],
+    ]
+    return ScrollView {
+        VStack(spacing: 12) {
+            ForEach(samples.indices, id: \.self) { ToolCallsCardView(toolCalls: samples[$0]) }
+        }
+        .padding()
     }
-    .padding()
+    .background(HarnessPalette.background)
 }

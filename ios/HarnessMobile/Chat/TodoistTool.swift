@@ -119,8 +119,14 @@ enum TodoistTool {
     ) async throws -> [String: Any] {
         var created: [[String: Any]] = []
         var failed: [[String: Any]] = []
+        var notAdded: [[String: Any]] = []
+        var unconfirmed: [[String: Any]] = []
         for body in try newTaskBodies(args) {
             let content = body["content"] ?? ""
+            if Task.isCancelled {
+                notAdded.append(["content": content])
+                continue
+            }
             do {
                 var request = URLRequest(url: URL(string: apiBase + "/tasks")!)
                 request.httpMethod = "POST"
@@ -128,12 +134,18 @@ enum TodoistTool {
                 request.httpBody = try JSONSerialization.data(withJSONObject: body)
                 let raw = try await send(request, token: token, session: session)
                 created.append(shapeTask(raw) ?? ["content": content])
+            } catch where Task.isCancelled {
+                // Already on its way when the user pressed Stop, so Todoist may have it.
+                unconfirmed.append(["content": content])
             } catch {
                 failed.append(["content": content, "error": error.localizedDescription])
             }
         }
         var out: [String: Any] = ["created": created]
         if !failed.isEmpty { out["failed"] = failed }
+        if !notAdded.isEmpty { out["notAdded"] = notAdded }
+        if !unconfirmed.isEmpty { out["unconfirmed"] = unconfirmed }
+        if !notAdded.isEmpty || !unconfirmed.isEmpty { out["stopped"] = true }
         return out
     }
 

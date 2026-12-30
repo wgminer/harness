@@ -67,6 +67,37 @@ final class TodoistToolTests: XCTestCase {
         )
     }
 
+    /// Stop lands while the second of three tasks is on its way.
+    func testStoppingReportsWhatWasAndWasNotAdded() async {
+        let secondSent = expectation(description: "second task sent")
+        StubProtocol.respond = { _, body in
+            guard body.contains("Two") else { return (200, #"{"id":"1","content":"One"}"#) }
+            secondSent.fulfill()
+            Thread.sleep(forTimeInterval: 0.3)
+            return (200, #"{"id":"2","content":"Two"}"#)
+        }
+        let work = Task {
+            await TodoistTool.execute(
+                name: "todoist_add_tasks",
+                args: ["tasks": [["content": "One"], ["content": "Two"], ["content": "Three"]]],
+                token: "test-token",
+                session: StubProtocol.session
+            )
+        }
+        await fulfillment(of: [secondSent], timeout: 5)
+        work.cancel()
+        let out = await work.value
+        XCTAssertEqual((out["created"] as? [[String: Any]])?.compactMap { $0["content"] as? String }, ["One"])
+        XCTAssertEqual(out["unconfirmed"] as? [[String: String]], [["content": "Two"]])
+        XCTAssertEqual(out["notAdded"] as? [[String: String]], [["content": "Three"]])
+        XCTAssertNil(out["failed"])
+
+        let outcome = ToolCallOutcome(ToolCallRecord(toolName: "todoist_add_tasks", payload: out))
+        XCTAssertEqual(outcome.state, .stopped)
+        XCTAssertEqual(outcome.title, "Stopped after adding 1 of 3 tasks")
+        XCTAssertEqual(outcome.detail, "Added: One. Not added: Three. May have been added: Two.")
+    }
+
     @MainActor
     func testSavingATokenOffersTheTools() throws {
         try XCTSkipIf(KeychainStore.hasTodoistToken, "Leaves a real token on this device alone")

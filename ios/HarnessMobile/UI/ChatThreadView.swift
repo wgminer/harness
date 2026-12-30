@@ -356,7 +356,7 @@ struct ChatThreadView: View {
         if streamingMessageTimestamp == nil {
             streamingMessageTimestamp = Int64(Date().timeIntervalSince1970 * 1000)
         }
-        if let index = streamingToolCalls.firstIndex(where: { $0.toolName == call.toolName }) {
+        if let index = streamingToolCalls.firstIndex(where: { $0.callId == call.callId }) {
             streamingToolCalls[index] = call
         } else {
             streamingToolCalls.append(call)

@@ -85,6 +85,14 @@ struct ToolCallRecord: Codable, Equatable, Identifiable {
     var id: String { toolName + "-" + (payloadFingerprint ?? "") }
     let toolName: String
     let payload: JSONValue?
+    /// Ties a live row's start to its finish. Neither this nor `isRunning` is saved.
+    private(set) var callId: String?
+    /// The tool has not returned yet; `payload` holds its arguments.
+    private(set) var isRunning = false
+
+    private enum CodingKeys: String, CodingKey {
+        case toolName, payload
+    }
 
     private var payloadFingerprint: String? {
         guard let payload else { return nil }
@@ -92,13 +100,28 @@ struct ToolCallRecord: Codable, Equatable, Identifiable {
         return data.flatMap { String(data: $0, encoding: .utf8) }
     }
 
-    init(toolName: String, payload: Any?) {
+    init(toolName: String, payload: Any?, callId: String? = nil, isRunning: Bool = false) {
         self.toolName = toolName
+        self.callId = callId
+        self.isRunning = isRunning
         if let payload {
             self.payload = JSONValue(from: payload)
         } else {
             self.payload = nil
         }
+    }
+
+    /// Saved on calls whose reply was stopped or failed before it finished.
+    private static let cutOffKey = "replyCutOff"
+
+    var isCutOff: Bool {
+        payloadDictionary?[Self.cutOffKey] as? Bool == true
+    }
+
+    var markedCutOff: ToolCallRecord {
+        var payload = payloadDictionary ?? [:]
+        payload[Self.cutOffKey] = true
+        return ToolCallRecord(toolName: toolName, payload: payload)
     }
 
     var payloadDictionary: [String: Any]? {
