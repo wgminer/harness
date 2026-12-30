@@ -118,6 +118,7 @@ struct AssistantMessageView: View {
             }
             if isStreaming, content.isEmpty, !toolCalls.contains(where: \.isRunning) {
                 ReplyingIndicatorView()
+                    .padding(.horizontal, 10)
             } else if !content.isEmpty || isStreaming {
                 Group {
                     if isStreaming {
