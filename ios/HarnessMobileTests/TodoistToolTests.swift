@@ -68,6 +68,21 @@ final class TodoistToolTests: XCTestCase {
     }
 
     @MainActor
+    func testSavingATokenOffersTheTools() throws {
+        try XCTSkipIf(KeychainStore.hasTodoistToken, "Leaves a real token on this device alone")
+        defer { try? KeychainStore.saveTodoistToken("") }
+        let names = {
+            Set(AssistantToolDefinitions.openAITools(in: FileManager.default.temporaryDirectory).compactMap {
+                ($0["function"] as? [String: Any])?["name"] as? String
+            })
+        }
+        XCTAssertFalse(names().contains("todoist_add_tasks"))
+        try KeychainStore.saveTodoistToken(" test-token ")
+        XCTAssertEqual(KeychainStore.loadTodoistToken(), "test-token")
+        XCTAssertTrue(names().contains("todoist_add_tasks"))
+    }
+
+    @MainActor
     func testToolsAndPromptFollowTheToken() {
         let dir = FileManager.default.temporaryDirectory
         let offered = { (on: Bool) in
@@ -79,7 +94,9 @@ final class TodoistToolTests: XCTestCase {
         XCTAssertTrue(offered(false).isDisjoint(with: ChatToolDefinitions.todoistToolNames))
 
         let base = SystemPromptSettings.defaults.ios
-        XCTAssertFalse(SystemPromptSettings.iosPrompt(base: base, includeWebSearch: true).contains("todoist"))
+        let disconnected = SystemPromptSettings.iosPrompt(base: base, includeWebSearch: true)
+        XCTAssertFalse(disconnected.contains("todoist_"))
+        XCTAssertTrue(disconnected.contains("Settings > Todoist"))
         let prompt = SystemPromptSettings.iosPrompt(base: base, includeWebSearch: true, includeTodoist: true)
         for name in ChatToolDefinitions.todoistToolNames {
             XCTAssertTrue(prompt.contains(name))
