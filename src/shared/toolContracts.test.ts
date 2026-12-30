@@ -58,12 +58,15 @@ describe("resources/contracts/tools.json", () => {
     }
   });
 
-  it("contains the tools iOS also loads (search, web search, datetime)", () => {
+  it("contains the tools iOS also loads (search, web search, datetime, Todoist)", () => {
     const names = new Set(readToolDefinitions().map((d) => d.function.name));
     for (const expected of [
       "memory_search_conversations",
       "web_search",
       "get_datetime",
+      "todoist_list_projects",
+      "todoist_list_tasks",
+      "todoist_add_tasks",
     ]) {
       expect(names.has(expected), `missing shared (also-iOS) tool: ${expected}`).toBe(true);
     }

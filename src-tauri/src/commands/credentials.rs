@@ -37,6 +37,11 @@ pub fn credentials_set_tavily_api_key(value: String) -> Result<(), String> {
 }
 
 #[command(rename_all = "camelCase")]
+pub fn credentials_set_todoist_api_token(value: String) -> Result<(), String> {
+    set_credential(CredentialKey::TodoistApiToken, &value).map_err(map_err)
+}
+
+#[command(rename_all = "camelCase")]
 pub fn credentials_set_r2_secret_access_key(value: String) -> Result<(), String> {
     set_credential(CredentialKey::R2SecretAccessKey, &value).map_err(map_err)
 }

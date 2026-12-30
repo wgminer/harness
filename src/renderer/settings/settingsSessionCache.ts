@@ -19,6 +19,7 @@ import type { SettingsTabId } from "./settingsNavConfig";
 /** Secrets the settings form edits; model provider keys are in useModelSettings. */
 export type CachedSettingsSecrets = {
   tavilyApiKey: string;
+  todoistApiToken: string;
   r2SecretAccessKey: string;
 };
 

@@ -47,6 +47,9 @@ pub fn is_assistant_tool_name(name: &str) -> bool {
         "memory_search_conversations"
             | "get_datetime"
             | "web_search"
+            | "todoist_list_projects"
+            | "todoist_list_tasks"
+            | "todoist_add_tasks"
             | "note_list"
             | "note_create"
             | "note_read"
@@ -330,6 +333,9 @@ pub async fn execute_assistant_tool(
         "web_search" => serde_json::to_value(fetch_web_search(&args).await)?.into(),
         "note_list" | "note_create" | "note_read" | "note_save" | "note_delete" => {
             execute_note_tool(state, name, &args, exclude_conversation_id).await
+        }
+        "todoist_list_projects" | "todoist_list_tasks" | "todoist_add_tasks" => {
+            super::todoist::execute(name, &args).await
         }
         _ => json!({ "error": format!("Unknown assistant tool: {name}") }),
     };

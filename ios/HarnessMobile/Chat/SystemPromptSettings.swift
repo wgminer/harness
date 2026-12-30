@@ -9,17 +9,23 @@ struct SystemPromptSettings: Equatable {
 
     static let defaults = SystemPromptSettings.loadContractDefaults()
 
-    func staticPrompt(for platform: Platform, includeWebSearch: Bool = false) -> String {
+    func staticPrompt(for platform: Platform, includeWebSearch: Bool = false, includeTodoist: Bool = false) -> String {
         let overlay: String
         if platform == .ios {
-            overlay = Self.iosPrompt(base: ios, includeWebSearch: includeWebSearch)
+            overlay = Self.iosPrompt(base: ios, includeWebSearch: includeWebSearch, includeTodoist: includeTodoist)
         } else {
             overlay = desktop
         }
         return "\(shared)\n\n\(overlay)"
     }
 
-    static func iosPrompt(base: String, includeWebSearch: Bool) -> String {
+    static func iosPrompt(base: String, includeWebSearch: Bool, includeTodoist: Bool = false) -> String {
+        let prompt = withWebSearch(base: base, includeWebSearch: includeWebSearch)
+        guard includeTodoist else { return prompt }
+        return prompt + "\nTodoist is connected: todoist_list_projects, todoist_list_tasks, and todoist_add_tasks read and add the user's tasks."
+    }
+
+    private static func withWebSearch(base: String, includeWebSearch: Bool) -> String {
         guard includeWebSearch else { return base }
         if base.contains("web_search") { return base }
         // Add web_search to the contract's tool list; if the list wording changes,
@@ -35,9 +41,10 @@ struct SystemPromptSettings: Equatable {
         recentConversationsBlock: String,
         temporalContext: String,
         platform: Platform = .ios,
-        includeWebSearch: Bool = false
+        includeWebSearch: Bool = false,
+        includeTodoist: Bool = false
     ) -> String {
-        var system = staticPrompt(for: platform, includeWebSearch: includeWebSearch)
+        var system = staticPrompt(for: platform, includeWebSearch: includeWebSearch, includeTodoist: includeTodoist)
         if !recentConversationsBlock.isEmpty {
             system += "\n\n" + recentConversationsBlock
         }

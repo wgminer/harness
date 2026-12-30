@@ -294,11 +294,14 @@ mod tests {
             "memory_search_conversations",
             "web_search",
             "get_datetime",
+            "todoist_list_projects",
+            "todoist_list_tasks",
+            "todoist_add_tasks",
         ] {
             assert!(names.contains(&expected), "missing shared (also-iOS) tool: {expected}");
         }
 
-        assert_eq!(names.len(), 8, "unexpected tool count — update this test if tools.json changed intentionally");
+        assert_eq!(names.len(), 11, "unexpected tool count — update this test if tools.json changed intentionally");
     }
 }
 

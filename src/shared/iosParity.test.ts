@@ -55,8 +55,15 @@ describe("iOS parity with desktop", () => {
       expect(contractNames.has(name), `iOS tool missing from tools.json: ${name}`).toBe(true);
       expect(systemPrompt.ios, `iOS prompt does not mention ${name}`).toContain(name);
     }
-    // web_search is added to the iOS prompt at runtime when a Tavily key is present.
-    const offered = new Set([...iosTools, "web_search"]);
+    // web_search and the Todoist tools join the iOS prompt at runtime when their key is saved.
+    const todoistTools = swiftStringSet(
+      read("ios/HarnessMobile/Chat/ChatToolDefinitions.swift"),
+      "todoistToolNames",
+    );
+    for (const name of todoistTools) {
+      expect(contractNames.has(name), `iOS tool missing from tools.json: ${name}`).toBe(true);
+    }
+    const offered = new Set([...iosTools, "web_search", ...todoistTools]);
     for (const name of contractNames) {
       if (offered.has(name)) continue;
       expect(systemPrompt.ios, `iOS prompt names a tool iOS cannot run: ${name}`).not.toContain(name);

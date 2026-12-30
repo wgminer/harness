@@ -115,6 +115,7 @@ pub fn run() {
             commands::credentials::credentials_get_secrets_for_settings,
             commands::credentials::credentials_set_provider_api_key,
             commands::credentials::credentials_set_tavily_api_key,
+            commands::credentials::credentials_set_todoist_api_token,
             commands::credentials::credentials_set_r2_secret_access_key,
             commands::external_button::external_button_get_status,
             commands::external_button::external_button_configure,

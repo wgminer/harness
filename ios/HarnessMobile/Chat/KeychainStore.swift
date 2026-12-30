@@ -5,6 +5,7 @@ enum KeychainStore {
     private static let service = "com.harness.mobile"
     private static let openAIAccount = "openai-api-key"
     private static let r2SecretAccount = "r2-secret-access-key"
+    private static let todoistTokenAccount = "todoist-api-token"
     private static let importedSettingsKeyFlag = HarnessStorageKeys.importedOpenAIKeyFromSync
 
     static var hasImportedOpenAIKeyFromSync: Bool {
@@ -34,6 +35,24 @@ enum KeychainStore {
 
     static func deleteR2SecretAccessKey() {
         deleteGeneric(account: r2SecretAccount)
+    }
+
+    static var hasTodoistToken: Bool {
+        !(loadTodoistToken() ?? "").isEmpty
+    }
+
+    static func loadTodoistToken() -> String? {
+        loadGeneric(account: todoistTokenAccount)
+    }
+
+    /// Saves the token, or removes it when the value is blank.
+    static func saveTodoistToken(_ token: String) throws {
+        let trimmed = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            deleteGeneric(account: todoistTokenAccount)
+        } else {
+            try saveGeneric(account: todoistTokenAccount, value: trimmed)
+        }
     }
 
     private static func loadGeneric(account: String) -> String? {

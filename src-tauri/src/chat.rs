@@ -10,6 +10,7 @@ use tokio_util::sync::CancellationToken;
 use crate::state::AppState;
 
 mod stream;
+mod todoist;
 mod tool;
 mod turn;
 

@@ -72,6 +72,8 @@ export const SETTINGS_NAV: Array<{
       "lm studio",
       "tavily",
       "web search",
+      "todoist",
+      "tasks",
       "google",
       "connection",
     ],

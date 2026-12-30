@@ -56,7 +56,7 @@ export function SettingsView({
     pollRecordingStatus: activeTab === "voice" || activeTab === "status",
   });
   const {
-    tavilyApiKey, setTavilyApiKey,
+    tavilyApiKey, setTavilyApiKey, todoistApiToken, setTodoistApiToken,
     r2SecretAccessKey, setR2SecretAccessKey, r2AccountId, setR2AccountId, r2Bucket, setR2Bucket,
     r2Prefix, setR2Prefix, r2AccessKeyId, setR2AccessKeyId,
     cleanupEnabled, setCleanupEnabled, cleanupPrompt, setCleanupPrompt,
@@ -173,6 +173,8 @@ export function SettingsView({
             <ConnectionsSettingsTab
               tavilyApiKey={tavilyApiKey}
               setTavilyApiKey={setTavilyApiKey}
+              todoistApiToken={todoistApiToken}
+              setTodoistApiToken={setTodoistApiToken}
               persistSettings={persistSettings}
               secretsLoaded={secretsLoaded}
               onModelSaved={onSettingsChanged}

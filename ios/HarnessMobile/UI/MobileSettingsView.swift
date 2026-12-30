@@ -21,6 +21,7 @@ struct MobileSettingsView: View {
         Form {
             syncSection
             dictationSection
+            TodoistSettingsSection()
             recordingsSection
             DiagnosticsSettingsSection()
         }

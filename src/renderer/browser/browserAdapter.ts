@@ -112,6 +112,7 @@ export function createBrowserAdapter(): HarnessAPI {
       getStatus: async () => ({
         providerKeys: mapProviderKeys(browserProviderKeys(store), (key) => key.trim().length > 0),
         hasTavilyApiKey: store.secrets().tavilyApiKey.trim().length > 0,
+        hasTodoistApiToken: store.secrets().todoistApiToken.trim().length > 0,
         hasR2SecretAccessKey: false,
         encryptionAvailable: false,
         // The browser shell only streams from OpenAI (or dummy replies).
@@ -122,6 +123,7 @@ export function createBrowserAdapter(): HarnessAPI {
       getSecretsForSettings: async () => ({
         providerApiKeys: browserProviderKeys(store),
         tavilyApiKey: store.secrets().tavilyApiKey,
+        todoistApiToken: store.secrets().todoistApiToken,
         r2SecretAccessKey: store.secrets().r2SecretAccessKey,
       }),
       setProviderApiKey: async (provider, value) => {
@@ -129,6 +131,9 @@ export function createBrowserAdapter(): HarnessAPI {
       },
       setTavilyApiKey: async (value) => {
         store.setSecret("tavilyApiKey", value.trim());
+      },
+      setTodoistApiToken: async (value) => {
+        store.setSecret("todoistApiToken", value.trim());
       },
       setR2SecretAccessKey: async () => {},
     },

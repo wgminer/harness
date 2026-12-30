@@ -18,7 +18,7 @@ export interface UsageStats {
 }
 
 export interface SystemStatus {
-  keys: { openai: boolean; tavily: boolean; google: boolean; chatReady: boolean; chatProvider: ChatProviderId } | null;
+  keys: { openai: boolean; tavily: boolean; todoist: boolean; google: boolean; chatReady: boolean; chatProvider: ChatProviderId } | null;
   microphone: MicPermission | null;
   accessibilityTrusted: boolean | null;
   speechModel: SpeechModelStatus["state"] | null;
@@ -78,6 +78,7 @@ export function useSystemStatus({ isMac }: { isMac: boolean }) {
         keys: {
           openai: s.providerKeys.openai,
           tavily: s.hasTavilyApiKey,
+          todoist: s.hasTodoistApiToken,
           google: s.providerKeys.google,
           chatReady: s.chatModelReady,
           chatProvider: s.chatProvider,

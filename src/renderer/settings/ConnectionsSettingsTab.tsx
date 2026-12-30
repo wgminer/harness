@@ -119,6 +119,8 @@ function ProviderKeyRow({
 export interface ConnectionsSettingsTabProps {
   tavilyApiKey: string;
   setTavilyApiKey: (value: string) => void;
+  todoistApiToken: string;
+  setTodoistApiToken: (value: string) => void;
   persistSettings: () => Promise<boolean>;
   secretsLoaded: boolean;
   /** After the provider or its settings save, so setup state can refresh. */
@@ -128,6 +130,8 @@ export interface ConnectionsSettingsTabProps {
 export function ConnectionsSettingsTab({
   tavilyApiKey,
   setTavilyApiKey,
+  todoistApiToken,
+  setTodoistApiToken,
   persistSettings,
   secretsLoaded,
   onModelSaved,
@@ -164,6 +168,16 @@ export function ConnectionsSettingsTab({
           keyUrl="https://tavily.com"
           value={tavilyApiKey}
           onChange={setTavilyApiKey}
+          onCommit={commit}
+          secretsLoaded={secretsLoaded}
+        />
+        <ProviderKeyRow
+          id="todoist"
+          name="Todoist"
+          description="Read and add tasks from chat"
+          keyUrl="https://app.todoist.com/app/settings/integrations"
+          value={todoistApiToken}
+          onChange={setTodoistApiToken}
           onCommit={commit}
           secretsLoaded={secretsLoaded}
         />

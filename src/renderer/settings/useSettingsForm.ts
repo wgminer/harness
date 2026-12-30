@@ -36,6 +36,7 @@ const SAVED_TOAST_VISIBLE_MS = 3000;
 
 type PersistedFormState = {
   tavilyApiKey: string;
+  todoistApiToken: string;
   r2SecretAccessKey: string;
   autoSend: boolean;
   globalFnHotkey: boolean;
@@ -115,6 +116,7 @@ export function useSettingsForm({
     initialNonSecret?.openToComposeOnLaunch ?? D.chat!.openToComposeOnLaunch,
   );
   const [tavilyApiKey, setTavilyApiKey] = useState(initialSecrets?.tavilyApiKey ?? "");
+  const [todoistApiToken, setTodoistApiToken] = useState(initialSecrets?.todoistApiToken ?? "");
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
   const [r2AccountId, setR2AccountId] = useState(initialNonSecret?.r2AccountId ?? D.sync!.accountId);
   const [r2Bucket, setR2Bucket] = useState(initialNonSecret?.r2Bucket ?? D.sync!.bucket);
@@ -159,6 +161,7 @@ export function useSettingsForm({
   const getFormSnapshot = useCallback(
     (overrides?: Partial<PersistedFormState>): PersistedFormState => ({
       tavilyApiKey,
+      todoistApiToken,
       r2SecretAccessKey,
       autoSend,
       globalFnHotkey,
@@ -180,6 +183,7 @@ export function useSettingsForm({
     }),
     [
       tavilyApiKey,
+      todoistApiToken,
       r2SecretAccessKey,
       autoSend,
       globalFnHotkey,
@@ -211,10 +215,12 @@ export function useSettingsForm({
   const applySecretsToForm = useCallback((secrets: CachedSettingsSecrets) => {
     skipAutosaveRef.current = true;
     setTavilyApiKey(secrets.tavilyApiKey);
+    setTodoistApiToken(secrets.todoistApiToken);
     setR2SecretAccessKey(secrets.r2SecretAccessKey);
     lastPersistedRef.current = serializeFormState(
       getFormSnapshotRef.current({
         tavilyApiKey: secrets.tavilyApiKey,
+        todoistApiToken: secrets.todoistApiToken,
         r2SecretAccessKey: secrets.r2SecretAccessKey,
       }),
     );
@@ -237,6 +243,7 @@ export function useSettingsForm({
       const nonSecret = nonSecretHydrationFromSettings(S);
       const hydrated: PersistedFormState = {
         tavilyApiKey: secrets?.tavilyApiKey ?? "",
+        todoistApiToken: secrets?.todoistApiToken ?? "",
         r2SecretAccessKey: secrets?.r2SecretAccessKey ?? "",
         autoSend: nonSecret.autoSend,
         globalFnHotkey: nonSecret.globalFnHotkey,
@@ -257,6 +264,7 @@ export function useSettingsForm({
       };
       if (secrets) {
         setTavilyApiKey(hydrated.tavilyApiKey);
+        setTodoistApiToken(hydrated.todoistApiToken);
         setR2SecretAccessKey(hydrated.r2SecretAccessKey);
         secretsLoadedRef.current = true;
         setSecretsLoaded(true);
@@ -394,6 +402,9 @@ export function useSettingsForm({
       if (next.tavilyApiKey !== (prev.tavilyApiKey ?? "")) {
         await window.harness.credentials.setTavilyApiKey(next.tavilyApiKey.trim());
       }
+      if (next.todoistApiToken !== (prev.todoistApiToken ?? "")) {
+        await window.harness.credentials.setTodoistApiToken(next.todoistApiToken.trim());
+      }
       if (next.r2SecretAccessKey !== (prev.r2SecretAccessKey ?? "")) {
         await window.harness.credentials.setR2SecretAccessKey(next.r2SecretAccessKey.trim());
       }
@@ -436,6 +447,7 @@ export function useSettingsForm({
       if (secretsLoadedRef.current) {
         setCachedSecrets({
           tavilyApiKey: next.tavilyApiKey,
+          todoistApiToken: next.todoistApiToken,
           r2SecretAccessKey: next.r2SecretAccessKey,
         });
       }
@@ -492,7 +504,7 @@ export function useSettingsForm({
     }, SECRETS_SAVE_DEBOUNCE_MS);
 
     return () => clearTimeout(timer);
-  }, [tavilyApiKey, r2SecretAccessKey, persistSettings]);
+  }, [tavilyApiKey, todoistApiToken, r2SecretAccessKey, persistSettings]);
 
   useEffect(() => {
     if (!settingsHydratedRef.current) return;
@@ -544,6 +556,7 @@ export function useSettingsForm({
 
   return {
     tavilyApiKey, setTavilyApiKey,
+    todoistApiToken, setTodoistApiToken,
     r2SecretAccessKey, setR2SecretAccessKey,
     r2AccountId, setR2AccountId,
     r2Bucket, setR2Bucket,

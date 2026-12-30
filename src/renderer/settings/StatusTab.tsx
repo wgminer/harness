@@ -160,6 +160,7 @@ function statusTiles(
 
   const tools = [
     { name: "Web search", on: keys?.tavily === true },
+    { name: "Todoist", on: keys?.todoist === true },
     { name: "Images", on: Boolean(keys?.google || keys?.openai) },
   ];
   const onTools = tools.filter((t) => t.on).map((t) => t.name);

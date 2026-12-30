@@ -1,0 +1,119 @@
+import XCTest
+@testable import HarnessMobile
+
+final class TodoistToolTests: XCTestCase {
+    override func tearDown() {
+        StubProtocol.respond = nil
+    }
+
+    func testWithoutTokenReturnsError() async {
+        let out = await TodoistTool.execute(name: "todoist_list_tasks", args: [:], token: nil)
+        XCTAssertTrue((out["error"] as? String ?? "").contains("not connected"))
+    }
+
+    func testShapesTasksAndFlagsMorePages() throws {
+        let out = TodoistTool.listPayload([
+            "results": [
+                ["id": "1", "content": "Ship it", "description": String(repeating: "x", count: 300),
+                 "priority": 4, "labels": [String](), "due": ["date": "2026-08-02", "string": "today"], "extra": 1],
+                ["content": "no id"],
+            ],
+            "next_cursor": "abc",
+        ], key: "tasks", shape: TodoistTool.shapeTask)
+        XCTAssertEqual(out["hasMore"] as? Bool, true)
+        let tasks = try XCTUnwrap(out["tasks"] as? [[String: Any]])
+        XCTAssertEqual(tasks.count, 1)
+        XCTAssertEqual((tasks[0]["description"] as? String)?.count, 281)
+        XCTAssertEqual(tasks[0]["due"] as? [String: String], ["date": "2026-08-02", "string": "today"])
+        XCTAssertNil(tasks[0]["labels"])
+        XCTAssertNil(tasks[0]["extra"])
+    }
+
+    func testFilterUsesFilterEndpoint() {
+        let filtered = TodoistTool.tasksQuery(["filter": "today | overdue", "project_id": "p1"])
+        XCTAssertEqual(filtered.path, "/tasks/filter")
+        XCTAssertEqual(filtered.query["query"], "today | overdue")
+        XCTAssertEqual(TodoistTool.tasksQuery(["project_id": "p1"]).path, "/tasks")
+    }
+
+    func testNewTasksAreCheckedBeforeAnyIsSent() throws {
+        XCTAssertThrowsError(try TodoistTool.newTaskBodies(["tasks": [[String: Any]]()]))
+        XCTAssertThrowsError(try TodoistTool.newTaskBodies(["tasks": [["content": "ok"], ["content": " "]]]))
+        let bodies = try TodoistTool.newTaskBodies([
+            "tasks": [["content": " Call Sam ", "due_string": "friday", "project_id": "", "priority": 9]],
+        ])
+        XCTAssertEqual(
+            bodies as NSArray,
+            [["content": "Call Sam", "due_string": "friday", "priority": 4]] as NSArray
+        )
+    }
+
+    func testAddReportsCreatedAndFailedTasks() async {
+        StubProtocol.respond = { request, body in
+            XCTAssertEqual(request.url?.path, "/api/v1/tasks")
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer test-token")
+            return body.contains("Bad") ? (400, #"{"error":"Invalid date"}"#) : (200, #"{"id":"7","content":"Good"}"#)
+        }
+        let out = await TodoistTool.execute(
+            name: "todoist_add_tasks",
+            args: ["tasks": [["content": "Bad"], ["content": "Good"]]],
+            token: "test-token",
+            session: StubProtocol.session
+        )
+        XCTAssertEqual((out["created"] as? [[String: Any]])?.first?["id"] as? String, "7")
+        XCTAssertEqual(
+            out["failed"] as? [[String: String]],
+            [["content": "Bad", "error": "Todoist error (400): Invalid date"]]
+        )
+    }
+
+    @MainActor
+    func testToolsAndPromptFollowTheToken() {
+        let dir = FileManager.default.temporaryDirectory
+        let offered = { (on: Bool) in
+            Set(AssistantToolDefinitions.openAITools(in: dir, includeTodoist: on).compactMap {
+                ($0["function"] as? [String: Any])?["name"] as? String
+            })
+        }
+        XCTAssertTrue(offered(true).isSuperset(of: ChatToolDefinitions.todoistToolNames))
+        XCTAssertTrue(offered(false).isDisjoint(with: ChatToolDefinitions.todoistToolNames))
+
+        let base = SystemPromptSettings.defaults.ios
+        XCTAssertFalse(SystemPromptSettings.iosPrompt(base: base, includeWebSearch: true).contains("todoist"))
+        let prompt = SystemPromptSettings.iosPrompt(base: base, includeWebSearch: true, includeTodoist: true)
+        for name in ChatToolDefinitions.todoistToolNames {
+            XCTAssertTrue(prompt.contains(name))
+        }
+    }
+}
+
+private final class StubProtocol: URLProtocol {
+    static var respond: ((URLRequest, String) -> (Int, String))?
+
+    static var session: URLSession {
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [StubProtocol.self]
+        return URLSession(configuration: config)
+    }
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+
+    override func startLoading() {
+        var body = Data()
+        if let stream = request.httpBodyStream {
+            stream.open()
+            var buffer = [UInt8](repeating: 0, count: 4096)
+            while case let count = stream.read(&buffer, maxLength: buffer.count), count > 0 {
+                body.append(contentsOf: buffer[0 ..< count])
+            }
+            stream.close()
+        }
+        let (status, reply) = Self.respond?(request, String(decoding: body, as: UTF8.self)) ?? (500, "{}")
+        let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(reply.utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+}

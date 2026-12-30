@@ -25,6 +25,12 @@ enum AssistantTools {
         case "web_search":
             let apiKey = try store.loadTavilyApiKey() ?? ""
             return encodeJSON(await WebSearchTool.result(args: args, apiKey: apiKey))
+        case "todoist_list_projects", "todoist_list_tasks", "todoist_add_tasks":
+            return encodeJSON(await TodoistTool.execute(
+                name: name,
+                args: args,
+                token: KeychainStore.loadTodoistToken()
+            ))
         default:
             return encodeJSON(["error": "Unknown assistant tool: \(name)"])
         }
@@ -204,10 +210,16 @@ enum AssistantToolDefinitions {
         ChatToolDefinitions.toolNames
     }
 
-    static func openAITools(in localDataDir: URL) -> [[String: Any]] {
+    static func openAITools(
+        in localDataDir: URL,
+        includeTodoist: Bool = KeychainStore.hasTodoistToken
+    ) -> [[String: Any]] {
         var tools = ChatToolDefinitions.baseOpenAITools
         if hasTavilyApiKey(in: localDataDir) {
             tools += ChatToolDefinitions.webSearchOpenAITool
+        }
+        if includeTodoist {
+            tools += ChatToolDefinitions.todoistOpenAITools
         }
         return tools
     }

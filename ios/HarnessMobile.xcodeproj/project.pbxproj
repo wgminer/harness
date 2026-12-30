@@ -27,6 +27,7 @@
 		1CF8B63FADD82002ED6DD1CA /* TranscriptGlossary.swift in Sources */ = {isa = PBXBuildFile; fileRef = CED30EC30001ED1C953FBF03 /* TranscriptGlossary.swift */; };
 		1EB8FDB999DA78035672F5E3 /* KeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 735F192909EFBDD686711560 /* KeychainStore.swift */; };
 		1EFD28660E2D9C49A9251014 /* MobileSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 323C3ABD7C267651D0E38D59 /* MobileSettingsView.swift */; };
+		70D0157000000000000000B2 /* TodoistSettingsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70D0157000000000000000A2 /* TodoistSettingsSection.swift */; };
 		249971D22AD461A2B0799C4A /* AssistantTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42B09DCC64C75A0E0DCDBDA9 /* AssistantTools.swift */; };
 		25D9D6233DF4A55EB80BC580 /* ChatInputCollapsePolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB7354BB06DF5586F496F2F4 /* ChatInputCollapsePolicyTests.swift */; };
 		2619F7D99910AF280C503FC9 /* ToolCallsCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A16E7956F5C6465B8EECCD /* ToolCallsCardView.swift */; };
@@ -79,6 +80,7 @@
 		790B7DD0B54714BD2F97636A /* AudioRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 765261EE8A48169A07C84552 /* AudioRecorder.swift */; };
 		7A11C4A228A569F2230230B6 /* ChatThreadView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07B902543D8716C83660DCB1 /* ChatThreadView.swift */; };
 		7AB9ACA6CC66996424051999 /* ToolResultJSONTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3CEE707D1D4D6B08ABF7405 /* ToolResultJSONTests.swift */; };
+		70D0157000000000000000B3 /* TodoistToolTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70D0157000000000000000A3 /* TodoistToolTests.swift */; };
 		7B28310EB93D34E6352ED9AB /* BundleCodec.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0AF1D9F3C9BB9FACBE6CDE /* BundleCodec.swift */; };
 		7B46CD1F078810100B9FA7F0 /* HarnessMobileRecordingLiveActivity.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7F6C077F37C364DAFBCBDC7A /* HarnessMobileRecordingLiveActivity.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		7BFD274FB09E2E10C8319899 /* ChatInputCollapsePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDBB2968B6BF1CFC6DA463D1 /* ChatInputCollapsePolicy.swift */; };
@@ -117,6 +119,7 @@
 		C0CDA05794C011D4D7DF5A46 /* ChatStreamBatchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E496E3972D3FA1A3547E0309 /* ChatStreamBatchTests.swift */; };
 		C2568876B7D44BED875BE253 /* HarnessCodeSyntaxHighlighter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94C72F982A289667D04ED106 /* HarnessCodeSyntaxHighlighter.swift */; };
 		C530FB6E8E671A9B9504F293 /* ToolCallLabels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27C909C5E1E162CA5EEA7EC4 /* ToolCallLabels.swift */; };
+		70D0157000000000000000B1 /* TodoistTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70D0157000000000000000A1 /* TodoistTool.swift */; };
 		C8BBA6AB9024EA02BF81ECD0 /* ChatScrollLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F5C6110C2CB2994B1A2BF92 /* ChatScrollLogic.swift */; };
 		C97786CC3CA855DC973C3FA8 /* NewPromptView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCF158BE0BA79A8B0916CCF8 /* NewPromptView.swift */; };
 		CF853378AA845CD80C7B1930 /* CaptureReviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAA9F0377F9237A6DA7769B5 /* CaptureReviewView.swift */; };
@@ -205,6 +208,7 @@
 		21D0CE51605069EA771540E8 /* HapticFeedback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HapticFeedback.swift; sourceTree = "<group>"; };
 		2639D64FEF69FF760A26EC89 /* DictationRecordingAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationRecordingAttributes.swift; sourceTree = "<group>"; };
 		27C909C5E1E162CA5EEA7EC4 /* ToolCallLabels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolCallLabels.swift; sourceTree = "<group>"; };
+		70D0157000000000000000A1 /* TodoistTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoistTool.swift; sourceTree = "<group>"; };
 		2A4D2A2493AA2A75269530AF /* systemPrompt.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = systemPrompt.json; sourceTree = "<group>"; };
 		2D363056999F761CCBCE3AC6 /* SyncMerge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncMerge.swift; sourceTree = "<group>"; };
 		2D93A774F93E9AAD621493C8 /* AssistantToolsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantToolsTests.swift; sourceTree = "<group>"; };
@@ -213,6 +217,7 @@
 		314A16A22E55364018036822 /* ConversationSearchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationSearchTests.swift; sourceTree = "<group>"; };
 		32065FA0D574656E1869E2A1 /* ConversationSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationSearch.swift; sourceTree = "<group>"; };
 		323C3ABD7C267651D0E38D59 /* MobileSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MobileSettingsView.swift; sourceTree = "<group>"; };
+		70D0157000000000000000A2 /* TodoistSettingsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoistSettingsSection.swift; sourceTree = "<group>"; };
 		3479C15C7A1F4AED06B7DC5E /* ChatImageNormalizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatImageNormalizer.swift; sourceTree = "<group>"; };
 		34CBE812DD59E5B40836635B /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		35F51CF22E15C7D534C9651A /* ConversationTitlePolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationTitlePolicy.swift; sourceTree = "<group>"; };
@@ -271,6 +276,7 @@
 		A1A707405489446956F32F0A /* SyncChangeSummaryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncChangeSummaryTests.swift; sourceTree = "<group>"; };
 		A2351E29292CD00EA870CB08 /* VoiceMemoTranscriptExtractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceMemoTranscriptExtractor.swift; sourceTree = "<group>"; };
 		A3CEE707D1D4D6B08ABF7405 /* ToolResultJSONTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolResultJSONTests.swift; sourceTree = "<group>"; };
+		70D0157000000000000000A3 /* TodoistToolTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoistToolTests.swift; sourceTree = "<group>"; };
 		A4E1299233D995333C97F759 /* PairingPayload.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairingPayload.swift; sourceTree = "<group>"; };
 		A7DF85CC84BF9A2F71123B70 /* DiagnosticsLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiagnosticsLog.swift; sourceTree = "<group>"; };
 		A82F9071646C9D795B6B85D9 /* ConversationStoreDeleteTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationStoreDeleteTests.swift; sourceTree = "<group>"; };
@@ -392,6 +398,7 @@
 				8CD23513D40A5639F674398C /* SharedToolDefinitions.swift */,
 				1B5DA4DA0DFCE13BE6C7D677 /* SystemPromptSettings.swift */,
 				27C909C5E1E162CA5EEA7EC4 /* ToolCallLabels.swift */,
+				70D0157000000000000000A1 /* TodoistTool.swift */,
 			);
 			path = Chat;
 			sourceTree = "<group>";
@@ -533,6 +540,7 @@
 				88E6573E37354B7074EB23BE /* SyncMergeTests.swift */,
 				08B0FCE2A6EE7BDD32D1893E /* SystemPromptContractTests.swift */,
 				A3CEE707D1D4D6B08ABF7405 /* ToolResultJSONTests.swift */,
+				70D0157000000000000000A3 /* TodoistToolTests.swift */,
 				6434DBF2141655CF1518480C /* TranscriptGlossaryTests.swift */,
 				F5D82D3C326D45826E585020 /* TranscriptionSettingsTests.swift */,
 				668824005DD57BE0B55D1FBD /* VoiceMemoTranscriptExtractorTests.swift */,
@@ -588,6 +596,7 @@
 				C0A9ADD822DFC19A3C629854 /* LiquidGlassSurface.swift */,
 				1617CC47432EDCBB5BEC7730 /* MessageRowView.swift */,
 				323C3ABD7C267651D0E38D59 /* MobileSettingsView.swift */,
+				70D0157000000000000000A2 /* TodoistSettingsSection.swift */,
 				AA1C8960CABF2A912F717BCB /* PairingCodeScannerView.swift */,
 				14859E7C56E1266044C8B120 /* PreviewSupport.swift */,
 				20B132FC0E08D6F1B4877524 /* SetupNoticeSheet.swift */,
@@ -796,6 +805,7 @@
 				87DA3C96886B81F17EE8CC43 /* SyncMergeTests.swift in Sources */,
 				5E588DD77325DA3239C1CAD4 /* SystemPromptContractTests.swift in Sources */,
 				7AB9ACA6CC66996424051999 /* ToolResultJSONTests.swift in Sources */,
+				70D0157000000000000000B3 /* TodoistToolTests.swift in Sources */,
 				82F7B4AAAC07F3A2FCD14B67 /* TranscriptGlossaryTests.swift in Sources */,
 				00A7CA9E5B06C0FCCEF3A522 /* TranscriptionSettingsTests.swift in Sources */,
 				E5618483E335664CF3ACDE8B /* VoiceMemoTranscriptExtractorTests.swift in Sources */,
@@ -859,6 +869,7 @@
 				123C6A2C1FC6A2CF01EC2854 /* LocalDataLayout.swift in Sources */,
 				54B6E1E65065203B5EB3C87E /* MessageRowView.swift in Sources */,
 				1EFD28660E2D9C49A9251014 /* MobileSettingsView.swift in Sources */,
+				70D0157000000000000000B2 /* TodoistSettingsSection.swift in Sources */,
 				50E34F040480679B7078587F /* OnDeviceTranscriber.swift in Sources */,
 				DFF4049D373E788583FC18DF /* OpenAIClient.swift in Sources */,
 				7FC26D044BDE3A0750AFC2A7 /* PairingCodeScannerView.swift in Sources */,
@@ -887,6 +898,7 @@
 				FC6DEB54B8660FCF64662C6D /* SystemPromptSettings.swift in Sources */,
 				852226E8BBEC82955EF0977E /* TagNormalization.swift in Sources */,
 				C530FB6E8E671A9B9504F293 /* ToolCallLabels.swift in Sources */,
+				70D0157000000000000000B1 /* TodoistTool.swift in Sources */,
 				6EDA55A2ACA698F7944F27C1 /* ToolCallRecord.swift in Sources */,
 				2619F7D99910AF280C503FC9 /* ToolCallsCardView.swift in Sources */,
 				1CF8B63FADD82002ED6DD1CA /* TranscriptGlossary.swift in Sources */,

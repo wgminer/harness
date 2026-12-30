@@ -99,7 +99,8 @@ final class ChatService: ObservableObject {
             recentConversationsBlock: recentConversationsBlock,
             temporalContext: ChatTemporalContext.temporalContextBlock(),
             platform: .ios,
-            includeWebSearch: includeWebSearch
+            includeWebSearch: includeWebSearch,
+            includeTodoist: KeychainStore.hasTodoistToken
         )
 
         var messages: [ChatCompletionMessage] = [ChatCompletionMessage(role: "system", content: system)]

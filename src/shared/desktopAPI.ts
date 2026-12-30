@@ -120,6 +120,7 @@ export interface HarnessAPI {
       /** Each hosted provider has a key, saved or from its environment variable. */
       providerKeys: Record<HostedProviderId, boolean>;
       hasTavilyApiKey: boolean;
+      hasTodoistApiToken: boolean;
       hasR2SecretAccessKey: boolean;
       encryptionAvailable: boolean;
       /** Provider picked in Settings > Model. */
@@ -133,10 +134,12 @@ export interface HarnessAPI {
       /** Saved keys only; one from the environment shows in getStatus, not here. */
       providerApiKeys: Record<HostedProviderId, string>;
       tavilyApiKey: string;
+      todoistApiToken: string;
       r2SecretAccessKey: string;
     }>;
     setProviderApiKey: (provider: HostedProviderId, value: string) => Promise<void>;
     setTavilyApiKey: (value: string) => Promise<void>;
+    setTodoistApiToken: (value: string) => Promise<void>;
     setR2SecretAccessKey: (value: string) => Promise<void>;
   };
   /** Voice PE centre button over the ESPHome API, standing in for Fn. */

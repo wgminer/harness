@@ -17,6 +17,7 @@ export type BrowserSecrets = {
   openaiApiKey: string;
   anthropicApiKey: string;
   tavilyApiKey: string;
+  todoistApiToken: string;
   r2SecretAccessKey: string;
   googleApiKey: string;
 };
@@ -45,6 +46,7 @@ const EMPTY_SECRETS: BrowserSecrets = {
   openaiApiKey: "",
   anthropicApiKey: "",
   tavilyApiKey: "",
+  todoistApiToken: "",
   r2SecretAccessKey: "",
   googleApiKey: "",
 };

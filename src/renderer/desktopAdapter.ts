@@ -71,6 +71,8 @@ export function createHarnessAdapter(): HarnessAPI {
         invoke(cmd("credentials:setProviderApiKey"), { provider, value }),
       setTavilyApiKey: (value: string) =>
         invoke(cmd("credentials:setTavilyApiKey"), { value }),
+      setTodoistApiToken: (value: string) =>
+        invoke(cmd("credentials:setTodoistApiToken"), { value }),
       setR2SecretAccessKey: (value: string) =>
         invoke(cmd("credentials:setR2SecretAccessKey"), { value }),
     },

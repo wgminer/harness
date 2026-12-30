@@ -147,5 +147,83 @@
         }
       }
     }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "todoist_list_projects",
+      "description": "List the user's Todoist projects (id and name). Use to find the project_id for a project the user names.",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "todoist_list_tasks",
+      "description": "List the user's active Todoist tasks. Returns up to 200; hasMore is true when there are others.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "filter": {
+            "type": "string",
+            "description": "Todoist filter query, e.g. \"today | overdue\", \"p1\", \"#Work\", \"search: dentist\". When set, project_id is ignored."
+          },
+          "project_id": {
+            "type": "string",
+            "description": "Only tasks in this project"
+          }
+        }
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "todoist_add_tasks",
+      "description": "Create tasks in the user's Todoist. Only call when the user asks to add, save, or send something to Todoist; otherwise offer the list in your reply. Send every task in one call. Do not retry tasks listed in created.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "tasks": {
+            "type": "array",
+            "description": "At most 50 tasks",
+            "items": {
+              "type": "object",
+              "properties": {
+                "content": {
+                  "type": "string",
+                  "description": "Task title, starting with a verb"
+                },
+                "description": {
+                  "type": "string",
+                  "description": "Detail the user gave that does not fit the title"
+                },
+                "due_string": {
+                  "type": "string",
+                  "description": "Due date in plain English, e.g. \"tomorrow at 3pm\". Only when the user gave one."
+                },
+                "priority": {
+                  "type": "integer",
+                  "description": "1 (normal) to 4 (urgent). Only when the user gave one. Todoist's own p1 is 4 here."
+                },
+                "project_id": {
+                  "type": "string",
+                  "description": "Project id from todoist_list_projects. Omit for the Inbox."
+                }
+              },
+              "required": [
+                "content"
+              ]
+            }
+          }
+        },
+        "required": [
+          "tasks"
+        ]
+      }
+    }
   }
 ]

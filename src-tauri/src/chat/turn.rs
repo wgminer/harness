@@ -318,6 +318,9 @@ const IOS_TOOL_NAMES: &[&str] = &[
     "memory_search_conversations",
     "get_datetime",
     "web_search",
+    "todoist_list_projects",
+    "todoist_list_tasks",
+    "todoist_add_tasks",
 ];
 
 pub(crate) fn format_temporal_context_block() -> String {

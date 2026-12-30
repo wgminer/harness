@@ -14,6 +14,7 @@ pub const SERVICE: &str = "com.harness.credentials";
 pub const KEY_OPENAI_API_KEY: &str = "openai.apiKey";
 pub const KEY_ANTHROPIC_API_KEY: &str = "anthropic.apiKey";
 pub const KEY_TAVILY_API_KEY: &str = "search.tavilyApiKey";
+pub const KEY_TODOIST_API_TOKEN: &str = "todoist.apiToken";
 pub const KEY_R2_SECRET_ACCESS_KEY: &str = "r2.secretAccessKey";
 pub const KEY_GOOGLE_API_KEY: &str = "google.apiKey";
 pub const KEY_EXTERNAL_BUTTON_KEY: &str = "externalButton.encryptionKey";
@@ -23,6 +24,7 @@ pub enum CredentialKey {
     OpenAiApiKey,
     AnthropicApiKey,
     TavilyApiKey,
+    TodoistApiToken,
     R2SecretAccessKey,
     GoogleApiKey,
     ExternalButtonKey,
@@ -34,6 +36,7 @@ impl CredentialKey {
             Self::OpenAiApiKey => KEY_OPENAI_API_KEY,
             Self::AnthropicApiKey => KEY_ANTHROPIC_API_KEY,
             Self::TavilyApiKey => KEY_TAVILY_API_KEY,
+            Self::TodoistApiToken => KEY_TODOIST_API_TOKEN,
             Self::R2SecretAccessKey => KEY_R2_SECRET_ACCESS_KEY,
             Self::GoogleApiKey => KEY_GOOGLE_API_KEY,
             Self::ExternalButtonKey => KEY_EXTERNAL_BUTTON_KEY,
@@ -45,6 +48,7 @@ impl CredentialKey {
             KEY_OPENAI_API_KEY => Some(Self::OpenAiApiKey),
             KEY_ANTHROPIC_API_KEY => Some(Self::AnthropicApiKey),
             KEY_TAVILY_API_KEY => Some(Self::TavilyApiKey),
+            KEY_TODOIST_API_TOKEN => Some(Self::TodoistApiToken),
             KEY_R2_SECRET_ACCESS_KEY => Some(Self::R2SecretAccessKey),
             KEY_GOOGLE_API_KEY => Some(Self::GoogleApiKey),
             KEY_EXTERNAL_BUTTON_KEY => Some(Self::ExternalButtonKey),
@@ -59,6 +63,7 @@ pub struct CredentialStatus {
     /// Hosted provider id → it has a key, saved or from the environment.
     pub provider_keys: BTreeMap<String, bool>,
     pub has_tavily_api_key: bool,
+    pub has_todoist_api_token: bool,
     pub has_r2_secret_access_key: bool,
     pub encryption_available: bool,
     /// The provider text calls use (`chatProviders.json` id).
@@ -75,6 +80,7 @@ pub struct SettingsSecrets {
     /// Hosted provider id → its saved key (not one from the environment).
     pub provider_api_keys: BTreeMap<String, String>,
     pub tavily_api_key: String,
+    pub todoist_api_token: String,
     pub r2_secret_access_key: String,
 }
 
@@ -127,6 +133,7 @@ fn migrate_keyring_to_file_once() {
             CredentialKey::OpenAiApiKey,
             CredentialKey::AnthropicApiKey,
             CredentialKey::TavilyApiKey,
+            CredentialKey::TodoistApiToken,
             CredentialKey::R2SecretAccessKey,
             CredentialKey::GoogleApiKey,
             CredentialKey::ExternalButtonKey,
@@ -246,6 +253,7 @@ pub async fn get_secrets_for_settings() -> SettingsSecrets {
             .map(|&kind| (kind.as_str().to_string(), saved_provider_api_key(kind).unwrap_or_default()))
             .collect(),
         tavily_api_key: get_credential(CredentialKey::TavilyApiKey).unwrap_or_default(),
+        todoist_api_token: get_credential(CredentialKey::TodoistApiToken).unwrap_or_default(),
         r2_secret_access_key: get_credential(CredentialKey::R2SecretAccessKey).unwrap_or_default(),
     }
 }
@@ -259,6 +267,7 @@ pub async fn get_credential_status() -> CredentialStatus {
             .map(|&kind| (kind.as_str().to_string(), !resolve_provider_api_key(kind).is_empty()))
             .collect(),
         has_tavily_api_key: !secrets.tavily_api_key.trim().is_empty(),
+        has_todoist_api_token: !secrets.todoist_api_token.trim().is_empty(),
         has_r2_secret_access_key: !secrets.r2_secret_access_key.trim().is_empty(),
         encryption_available: encryption_available(),
         chat_provider: chat.provider,
@@ -377,11 +386,13 @@ mod tests {
         let secrets = SettingsSecrets {
             provider_api_keys: [("claude".to_string(), "sk-ant-test".to_string())].into(),
             tavily_api_key: "tvly-test".into(),
+            todoist_api_token: "todoist-test".into(),
             r2_secret_access_key: "r2-test".into(),
         };
         let json = serde_json::to_value(secrets).expect("serialize");
         assert_eq!(json.pointer("/providerApiKeys/claude").and_then(|v| v.as_str()), Some("sk-ant-test"));
         assert_eq!(json.get("tavilyApiKey").and_then(|v| v.as_str()), Some("tvly-test"));
+        assert_eq!(json.get("todoistApiToken").and_then(|v| v.as_str()), Some("todoist-test"));
         assert_eq!(
             json.get("r2SecretAccessKey").and_then(|v| v.as_str()),
             Some("r2-test")
