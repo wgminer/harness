@@ -81,7 +81,7 @@ Drop the long “Mac Settings → General → Show Sync QR” path from the intr
 | Element | Draft |
 | --- | --- |
 | Section header | `Dictation` |
-| Toggle 1 | `Send after dictation` |
+| Toggle 1 | `Record when the app opens` |
 | Toggle 2 | `Clean up transcripts` |
 
 **Not on phone**
@@ -89,7 +89,7 @@ Drop the long “Mac Settings → General → Show Sync QR” path from the intr
 - Cleanup prompt editor
 - Preferred spellings list
 
-Those stay on Mac and sync down. Phone only flips the two switches (writes `recording.autoSend` and `transcription.cleanup.enabled`).
+Those stay on Mac and sync down. `Record when the app opens` stays on the phone. `Clean up transcripts` syncs (writes `transcription.cleanup.enabled`).
 
 ---
 
@@ -137,6 +137,7 @@ Checklist so we don’t put these back:
 - [x] Test Connection
 - [x] Advanced R2 fields (Account ID, Bucket, Prefix, keys, Save)
 - [x] Import Voice Memo
+- [x] Send after dictation (desktop only; it did nothing on the phone)
 - [x] Play / Stop in Settings
 - [x] Retranscribe
 - [x] Memory editors

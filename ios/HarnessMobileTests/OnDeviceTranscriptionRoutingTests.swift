@@ -22,16 +22,4 @@ final class OnDeviceTranscriptionRoutingTests: XCTestCase {
         let text = String(repeating: "word ", count: 6)
         XCTAssertFalse(OnDeviceTranscriber.looksTruncated(text, duration: 30))
     }
-
-    func testDefaultEngineIsOnDeviceNeverWhisper() {
-        XCTAssertEqual(TranscriptionRouting.defaultEngine(), .onDevice)
-        XCTAssertNotEqual(TranscriptionRouting.defaultEngine(), .whisper)
-    }
-
-    func testWhisperAvailabilityRequiresNonEmptyKey() {
-        XCTAssertFalse(TranscriptionRouting.whisperAvailable(apiKey: nil))
-        XCTAssertFalse(TranscriptionRouting.whisperAvailable(apiKey: ""))
-        XCTAssertFalse(TranscriptionRouting.whisperAvailable(apiKey: "   "))
-        XCTAssertTrue(TranscriptionRouting.whisperAvailable(apiKey: "sk-test"))
-    }
 }

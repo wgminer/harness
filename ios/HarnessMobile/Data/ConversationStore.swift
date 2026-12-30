@@ -373,18 +373,6 @@ final class ConversationStore: ObservableObject {
         return key
     }
 
-    func loadSettingsOpenAIKey() throws -> String? {
-        let path = LocalDataLayout.fileURL(in: localDataDir, relativePath: LocalDataLayout.settingsFile)
-        guard FileManager.default.fileExists(atPath: path.path) else { return nil }
-        let data = try LocalDataLayout.readRegularFileData(at: path)
-        guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let openai = json["openai"] as? [String: Any],
-              let key = openai["apiKey"] as? String,
-              !key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        else { return nil }
-        return key
-    }
-
     /// `contentChanged` is false for a no-op sync, where the saved baseline is still current
     /// and re-reading every messages file to rebuild it would be wasted work.
     func markSynced(revision: String, contentChanged: Bool = true) {

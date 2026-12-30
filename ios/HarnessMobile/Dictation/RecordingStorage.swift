@@ -29,17 +29,6 @@ enum RecordingStorage {
         return dir.appendingPathComponent("rec_\(Int64(Date().timeIntervalSince1970 * 1000)).\(ext)")
     }
 
-    /// Copy an imported voice memo into local recordings storage.
-    static func importRecording(from sourceURL: URL) throws -> URL {
-        let ext = sourceURL.pathExtension.isEmpty ? "m4a" : sourceURL.pathExtension
-        let destination = try newRecordingURL(extension: ext)
-        if FileManager.default.fileExists(atPath: destination.path) {
-            try FileManager.default.removeItem(at: destination)
-        }
-        try FileManager.default.copyItem(at: sourceURL, to: destination)
-        return destination
-    }
-
     static func listRecordings(limit: Int? = nil) throws -> [VoiceRecording] {
         let dir = try recordingsDirectory()
         let urls = try FileManager.default.contentsOfDirectory(

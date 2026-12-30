@@ -3,9 +3,7 @@ import Foundation
 enum OpenAIEndpoint {
     static let chatCompletions = URL(string: "https://api.openai.com/v1/chat/completions")!
     static let responses = URL(string: "https://api.openai.com/v1/responses")!
-    static let audioTranscriptions = URL(string: "https://api.openai.com/v1/audio/transcriptions")!
     static let titleTimeout: TimeInterval = 10
-    static let whisperTimeout: TimeInterval = 120
 
     /// Cleanup rewrites the whole transcript, so long dictations need longer than the base.
     /// Keep in sync with Rust `recording::cleanup_timeout`: 8s + 1s per 300 chars, capped at 120s.
@@ -25,8 +23,6 @@ enum OpenAIModel {
     /// Keep in sync with `src/shared/openaiModels.ts` (`OPENAI_DICTATION_SUGGEST_MODEL` / title).
     /// Keep in sync with `src/shared/openaiModels.ts` (`OPENAI_TRANSCRIPT_CLEANUP_MODEL`).
     static let transcriptCleanup = "gpt-6-luna"
-    /// OpenAI cloud transcription (fallback when on-device speech is unavailable).
-    static let whisper = "gpt-transcribe"
 }
 
 struct ChatCompletionContentPart {
@@ -350,43 +346,6 @@ final class OpenAIClient {
             .replacingOccurrences(of: #"["'`]"#, with: "", options: .regularExpression)
             .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
             .trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    func transcribeAudio(at url: URL) async throws -> String {
-        let boundary = "Boundary-\(UUID().uuidString)"
-        var request = URLRequest(url: OpenAIEndpoint.audioTranscriptions)
-        request.httpMethod = "POST"
-        request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
-        request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
-        request.timeoutInterval = OpenAIEndpoint.whisperTimeout
-
-        let fileData = try Data(contentsOf: url)
-        let filename = url.lastPathComponent
-        var body = Data()
-        func appendField(name: String, value: String) {
-            body.append("--\(boundary)\r\n".data(using: .utf8)!)
-            body.append("Content-Disposition: form-data; name=\"\(name)\"\r\n\r\n".data(using: .utf8)!)
-            body.append("\(value)\r\n".data(using: .utf8)!)
-        }
-        appendField(name: "model", value: OpenAIModel.whisper)
-        body.append("--\(boundary)\r\n".data(using: .utf8)!)
-        body.append("Content-Disposition: form-data; name=\"file\"; filename=\"\(filename)\"\r\n".data(using: .utf8)!)
-        body.append("Content-Type: audio/m4a\r\n\r\n".data(using: .utf8)!)
-        body.append(fileData)
-        body.append("\r\n".data(using: .utf8)!)
-        body.append("--\(boundary)--\r\n".data(using: .utf8)!)
-        request.httpBody = body
-
-        let (data, response) = try await URLSession.shared.data(for: request)
-        guard let http = response as? HTTPURLResponse, (200 ..< 300).contains(http.statusCode) else {
-            throw OpenAIError.httpFailure
-        }
-        guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let text = json["text"] as? String
-        else {
-            throw OpenAIError.httpFailure
-        }
-        return text
     }
 
     func cleanupTranscript(text: String, userInstructions: String) async throws -> String {

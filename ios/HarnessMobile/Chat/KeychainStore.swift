@@ -6,12 +6,6 @@ enum KeychainStore {
     private static let openAIAccount = "openai-api-key"
     private static let r2SecretAccount = "r2-secret-access-key"
     private static let todoistTokenAccount = "todoist-api-token"
-    private static let importedSettingsKeyFlag = HarnessStorageKeys.importedOpenAIKeyFromSync
-
-    static var hasImportedOpenAIKeyFromSync: Bool {
-        get { UserDefaults.standard.bool(forKey: importedSettingsKeyFlag) }
-        set { UserDefaults.standard.set(newValue, forKey: importedSettingsKeyFlag) }
-    }
 
     static func loadAPIKey() -> String? {
         loadGeneric(account: openAIAccount)

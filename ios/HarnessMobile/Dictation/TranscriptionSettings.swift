@@ -6,12 +6,10 @@ struct TranscriptionCleanupSettings: Equatable {
 }
 
 struct TranscriptionSettings: Equatable {
-    var autoSend: Bool
     var cleanup: TranscriptionCleanupSettings
     var glossary: [String]
 
     static let defaults = TranscriptionSettings(
-        autoSend: true,
         cleanup: TranscriptionCleanupSettings(
             enabled: false,
             prompt: TranscriptCleanupContract.defaults.defaultPrompt
@@ -33,11 +31,6 @@ struct TranscriptionSettings: Equatable {
     static func parse(_ json: [String: Any]) -> TranscriptionSettings {
         var settings = TranscriptionSettings.defaults
 
-        if let recording = json["recording"] as? [String: Any],
-           let autoSend = recording["autoSend"] as? Bool {
-            settings.autoSend = autoSend
-        }
-
         if let transcription = json["transcription"] as? [String: Any] {
             if let cleanup = transcription["cleanup"] as? [String: Any] {
                 if let enabled = cleanup["enabled"] as? Bool {
@@ -54,12 +47,8 @@ struct TranscriptionSettings: Equatable {
         return settings
     }
 
-    /// Writes only `recording.autoSend` and `transcription.cleanup.enabled`, preserving other settings keys.
-    static func updatePhoneToggles(
-        autoSend: Bool,
-        cleanupEnabled: Bool,
-        in localDataDir: URL
-    ) throws {
+    /// Writes only `transcription.cleanup.enabled`, preserving other settings keys.
+    static func setCleanupEnabled(_ cleanupEnabled: Bool, in localDataDir: URL) throws {
         try LocalDataLayout.ensureDirectories(at: localDataDir)
         let path = LocalDataLayout.fileURL(in: localDataDir, relativePath: LocalDataLayout.settingsFile)
 
@@ -69,10 +58,6 @@ struct TranscriptionSettings: Equatable {
            let existing = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
             root = existing
         }
-
-        var recording = root["recording"] as? [String: Any] ?? [:]
-        recording["autoSend"] = autoSend
-        root["recording"] = recording
 
         var transcription = root["transcription"] as? [String: Any] ?? [:]
         var cleanup = transcription["cleanup"] as? [String: Any] ?? [:]

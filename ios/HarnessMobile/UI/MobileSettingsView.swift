@@ -8,7 +8,6 @@ struct MobileSettingsView: View {
     @State private var showSyncPairing = false
     @State private var shareRecording: ShareableRecording?
     @State private var recordings: [VoiceRecording] = []
-    @State private var autoSend = TranscriptionSettings.defaults.autoSend
     @State private var cleanupEnabled = TranscriptionSettings.defaults.cleanup.enabled
     @State private var recordOnLaunch = AppModel.recordOnLaunch
 
@@ -117,22 +116,12 @@ struct MobileSettingsView: View {
                 )
             )
             Toggle(
-                "Send after dictation",
-                isOn: Binding(
-                    get: { autoSend },
-                    set: { newValue in
-                        autoSend = newValue
-                        persistDictationToggles(autoSend: newValue, cleanupEnabled: cleanupEnabled)
-                    }
-                )
-            )
-            Toggle(
                 "Clean up transcripts",
                 isOn: Binding(
                     get: { cleanupEnabled },
                     set: { newValue in
                         cleanupEnabled = newValue
-                        persistDictationToggles(autoSend: autoSend, cleanupEnabled: newValue)
+                        persistCleanupEnabled(newValue)
                     }
                 )
             )
@@ -211,17 +200,12 @@ struct MobileSettingsView: View {
 
     private func reloadDictationToggles() {
         let settings = TranscriptionSettings.load(from: app.localDataDir)
-        autoSend = settings.autoSend
         cleanupEnabled = settings.cleanup.enabled
     }
 
-    private func persistDictationToggles(autoSend: Bool, cleanupEnabled: Bool) {
+    private func persistCleanupEnabled(_ enabled: Bool) {
         do {
-            try TranscriptionSettings.updatePhoneToggles(
-                autoSend: autoSend,
-                cleanupEnabled: cleanupEnabled,
-                in: app.localDataDir
-            )
+            try TranscriptionSettings.setCleanupEnabled(enabled, in: app.localDataDir)
             app.scheduleSyncAfterLocalChange()
             Task { await store.refreshPendingSyncState() }
         } catch {

@@ -508,16 +508,6 @@ final class AppModel: ObservableObject {
         chatRouter?.clearIfThread(id: id)
     }
 
-    func importAPIKeyFromSyncedSettings() throws -> Bool {
-        guard !KeychainStore.hasImportedOpenAIKeyFromSync else { return false }
-        guard let key = try store.loadSettingsOpenAIKey() else { return false }
-        try KeychainStore.saveAPIKey(key)
-        KeychainStore.hasImportedOpenAIKeyFromSync = true
-        chatService.refreshClient()
-        needsAPIKey = false
-        return true
-    }
-
     func saveAPIKey(_ key: String) throws {
         try KeychainStore.saveAPIKey(key)
         chatService.refreshClient()

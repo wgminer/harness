@@ -235,10 +235,6 @@ struct DictationRecordingSheet: View {
         Task { await recordingSession.endRecordingSession() }
     }
 
-    private var canUseWhisper: Bool {
-        savedAudioURL != nil && app.dictationService.hasWhisperAPIKey
-    }
-
     private func failedContent(_ failure: DictationFailure) -> some View {
         let hasRecording = savedAudioURL != nil
         return VStack(spacing: 28) {
@@ -281,11 +277,6 @@ struct DictationRecordingSheet: View {
                 } else if hasRecording {
                     FailedActionButton("Try again", role: .primary) {
                         Task { await retryTranscription() }
-                    }
-                    if canUseWhisper {
-                        FailedActionButton("Use Whisper") {
-                            Task { await transcribeWithWhisper() }
-                        }
                     }
                 }
             }
@@ -409,34 +400,19 @@ struct DictationRecordingSheet: View {
             return
         }
         phase = .processing
-        await transcribeSavedAudio(reusing: savedAudioURL, engine: .onDevice)
+        await transcribeSavedAudio(reusing: savedAudioURL)
     }
 
-    private func transcribeWithWhisper() async {
-        guard let savedAudioURL else { return }
-        phase = .processing
-        await transcribeSavedAudio(reusing: savedAudioURL, engine: .whisper)
-    }
-
-    private func transcribeSavedAudio(
-        reusing url: URL? = nil,
-        engine: TranscriptionEngine = .onDevice
-    ) async {
+    private func transcribeSavedAudio(reusing url: URL? = nil) async {
         guard let audioURL = url ?? savedAudioURL else {
             phase = .failed(DictationFailure(title: "Recording wasn't saved", detail: nil))
             return
         }
         let generation = operationGeneration
-        DiagnosticsLog.mark("dictation.transcribe.\(engine == .whisper ? "whisper" : "onDevice")")
+        DiagnosticsLog.mark("dictation.transcribe")
 
         do {
-            let transcript: String
-            switch engine {
-            case .onDevice:
-                transcript = try await app.dictationService.transcribeRecording(at: audioURL)
-            case .whisper:
-                transcript = try await app.dictationService.transcribeRecordingWithWhisper(at: audioURL)
-            }
+            let transcript = try await app.dictationService.transcribeRecording(at: audioURL)
             // Cancel / dismiss while transcribing must not commit a conversation afterwards.
             guard generation == operationGeneration else {
                 return
