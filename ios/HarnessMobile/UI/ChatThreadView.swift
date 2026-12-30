@@ -167,7 +167,10 @@ struct ChatThreadView: View {
                             message: msg,
                             localDataDir: app.localDataDir,
                             isStreaming: false,
-                            onOpenThread: { id in app.openThread(id: id) }
+                            onOpenThread: { id in app.openThread(id: id) },
+                            onAsk: msg.id == messages.last?.id && !isStreamingThisThread
+                                ? { text in Task { await send(text: text) } }
+                                : nil
                         )
                         .equatable()
                         .id(rowId(for: msg))

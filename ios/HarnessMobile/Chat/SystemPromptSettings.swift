@@ -19,10 +19,14 @@ struct SystemPromptSettings: Equatable {
         return "\(shared)\n\n\(overlay)"
     }
 
+    /// Opens the Todoist token settings when tapped in a reply on the phone.
+    static let todoistSettingsURL = URL(string: "harness://settings/todoist")!
+
     static func iosPrompt(base: String, includeWebSearch: Bool, includeTodoist: Bool = false) -> String {
         let prompt = withWebSearch(base: base, includeWebSearch: includeWebSearch)
         guard includeTodoist else {
-            return prompt + "\nTodoist is not connected. If the user asks for it, say to add an API token in Settings > Todoist on this phone."
+            return prompt + "\nTodoist is not connected. If the user asks for it, say to add an API token in Settings > Todoist on this phone, "
+                + "and end with this link on its own line: [Open Todoist settings](\(todoistSettingsURL.absoluteString))"
         }
         return prompt + "\nTodoist is connected: todoist_list_projects, todoist_list_tasks, and todoist_add_tasks read and add the user's tasks."
     }

@@ -128,6 +128,7 @@ final class TodoistToolTests: XCTestCase {
         let disconnected = SystemPromptSettings.iosPrompt(base: base, includeWebSearch: true)
         XCTAssertFalse(disconnected.contains("todoist_"))
         XCTAssertTrue(disconnected.contains("Settings > Todoist"))
+        XCTAssertTrue(disconnected.contains("(harness://settings/todoist)"))
         let prompt = SystemPromptSettings.iosPrompt(base: base, includeWebSearch: true, includeTodoist: true)
         for name in ChatToolDefinitions.todoistToolNames {
             XCTAssertTrue(prompt.contains(name))

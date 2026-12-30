@@ -7,6 +7,8 @@ struct MessageRowView: View, Equatable {
     var localDataDir: URL?
     var isStreaming = false
     var onOpenThread: ((String) -> Void)?
+    /// Sends a message from a "Try again" button. Only the newest reply offers one.
+    var onAsk: ((String) -> Void)?
     @State private var isExpanded = false
     @State private var attachmentImages: [UIImage] = []
 
@@ -14,6 +16,7 @@ struct MessageRowView: View, Equatable {
         lhs.message == rhs.message
             && lhs.isStreaming == rhs.isStreaming
             && lhs.localDataDir == rhs.localDataDir
+            && (lhs.onAsk == nil) == (rhs.onAsk == nil)
     }
 
     var body: some View {
@@ -24,7 +27,8 @@ struct MessageRowView: View, Equatable {
                     content: ChatDisplayText.forDisplay(ChatTemporalContext.stripSentAtPrefix(message.content)),
                     isStreaming: isStreaming,
                     toolCalls: message.toolCalls ?? [],
-                    onOpenThread: onOpenThread
+                    onOpenThread: onOpenThread,
+                    onAsk: onAsk
                 )
             case .user:
                 UserMessageCard(
@@ -106,17 +110,22 @@ struct AssistantMessageView: View {
     var isStreaming = false
     var toolCalls: [ToolCallRecord]
     var onOpenThread: ((String) -> Void)?
+    var onAsk: ((String) -> Void)?
+    @State private var showTodoistSettings = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if !toolCalls.isEmpty {
+        let shownCalls = ToolCallsCardView.visible(toolCalls)
+        VStack(alignment: .leading, spacing: 6) {
+            if !shownCalls.isEmpty {
                 ToolCallsCardView(
-                    toolCalls: toolCalls,
-                    onOpenThread: onOpenThread
+                    toolCalls: shownCalls,
+                    onOpenThread: onOpenThread,
+                    onAsk: onAsk,
+                    onOpenTodoistSettings: { showTodoistSettings = true }
                 )
                 .transition(.opacity.combined(with: .offset(y: 8)))
             }
-            if isStreaming, content.isEmpty, !toolCalls.contains(where: \.isRunning) {
+            if isStreaming, content.isEmpty, !shownCalls.contains(where: \.isRunning) {
                 ReplyingIndicatorView()
                     .padding(.horizontal, 10)
             } else if !content.isEmpty || isStreaming {
@@ -137,6 +146,10 @@ struct AssistantMessageView: View {
                 // Replies have no card, so they step in from the edge on their own.
                 .padding(.horizontal, 10)
                 .environment(\.openURL, OpenURLAction { url in
+                    if url == SystemPromptSettings.todoistSettingsURL {
+                        showTodoistSettings = true
+                        return .handled
+                    }
                     if let ref = ConversationSearch.parseLibraryHref(url.absoluteString)
                         ?? ConversationSearch.parseLibraryHref(url.path),
                        ref.target == .conversation
@@ -149,7 +162,8 @@ struct AssistantMessageView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .animation(.snappy(duration: 0.3), value: toolCalls.isEmpty)
+        .animation(.snappy(duration: 0.3), value: shownCalls.isEmpty)
+        .sheet(isPresented: $showTodoistSettings) { TodoistSettingsSheet() }
     }
 }
 
