@@ -132,7 +132,7 @@ private struct ConversationListIsolation: View, Equatable {
     }
 
     var body: some View {
-        ConversationListView(app: app, onClose: { app.chatRouter?.listOpen = false }) { conversationId in
+        ConversationListView(app: app) { conversationId in
             app.openThread(id: conversationId)
         }
     }

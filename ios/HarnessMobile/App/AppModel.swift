@@ -439,7 +439,7 @@ final class AppModel: ObservableObject {
 
     private let syncGate = SerialSyncGate()
 
-    /// Serializes overlapping triggers (pull-to-refresh, foreground, debounced edits)
+    /// Serializes overlapping triggers (Sync now, foreground, debounced edits)
     /// so two syncs never merge into the same local files at once.
     /// `arriving` syncs run under a new capture, which writes nothing until it finishes.
     func performSync(forcePull: Bool = false, arriving: Bool = false) async {

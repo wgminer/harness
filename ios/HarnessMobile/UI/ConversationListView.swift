@@ -25,13 +25,10 @@ struct ConversationListView: View {
     let app: AppModel
     @ObservedObject private var store: ConversationStore
     let onSelect: (String) -> Void
-    let onClose: () -> Void
 
     @State private var createError: String?
     @State private var showNewPromptSheet = false
     @State private var dictateAfterNewPromptCloses = false
-    @State private var isPulling = false
-    @State private var isClosing = false
     @State private var searchQuery = ""
     @State private var searchIndex = ConversationListSearchIndex()
     @State private var messageMatches: [ConversationSearchResult] = []
@@ -42,11 +39,10 @@ struct ConversationListView: View {
     @State private var renameDraft = ""
     @State private var showRenameAlert = false
 
-    init(app: AppModel, onClose: @escaping () -> Void = {}, onSelect: @escaping (String) -> Void) {
+    init(app: AppModel, onSelect: @escaping (String) -> Void) {
         self.app = app
         self.store = app.store
         self.onSelect = onSelect
-        self.onClose = onClose
     }
 
     private var trimmedQuery: String {
@@ -84,15 +80,6 @@ struct ConversationListView: View {
 
     var body: some View {
         conversationList
-        .refreshable {
-            // Refresh starts mid-pull. Wait for the finger, since a longer pull closes the list instead.
-            while isPulling, !isClosing, !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(50))
-            }
-            guard !isClosing, !Task.isCancelled else { return }
-            await app.performSync()
-            Self.hapticForSyncOutcome(configured: R2SettingsStore.isConfigured, kind: app.syncStatus.kind)
-        }
         .task(id: trimmedQuery) {
             await searchMessages(for: trimmedQuery)
         }
@@ -151,12 +138,6 @@ struct ConversationListView: View {
         }
     }
 
-    private func close() {
-        isClosing = true
-        HapticFeedback.light()
-        onClose()
-    }
-
     private var conversationList: some View {
         List {
             if !store.conversations.isEmpty {
@@ -180,7 +161,6 @@ struct ConversationListView: View {
                         Capsule()
                             .fill(HarnessPalette.surface)
                     )
-                    .onLongPull(isPulling: $isPulling, perform: close)
                     // Equal air above and below the search field.
                     .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
                     .listRowSeparator(.hidden)
@@ -272,19 +252,6 @@ struct ConversationListView: View {
             try app.deleteConversation(id: id)
         } catch {
             createError = error.localizedDescription
-        }
-    }
-
-    private static func hapticForSyncOutcome(configured: Bool, kind: SyncStatusSnapshot.Kind) {
-        guard configured else {
-            HapticFeedback.warning()
-            return
-        }
-        switch kind {
-        case .error:
-            HapticFeedback.error()
-        case .idle:
-            HapticFeedback.success()
         }
     }
 

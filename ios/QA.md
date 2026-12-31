@@ -31,5 +31,5 @@ Short manual checklist after iOS stability changes. Run on a physical device whe
 - [ ] Pull Control Center and dismiss — UI should not hitch on a full sync
 - [ ] Cold launch with R2 configured — sync runs after the list appears (toolbar spinner)
 - [ ] Background the app, wait, return — sync runs again; list stays responsive
-- [ ] Pull-to-refresh still syncs
+- [ ] Pulling down on the conversation list moves or closes the sheet and never syncs; Settings **Sync now** still syncs
 - [ ] Conversations pulled from desktop show an accent dot / fading halo until opened

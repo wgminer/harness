@@ -62,7 +62,7 @@ Simulator builds often work without a paid team; device builds require your own 
 | Step | Where |
 |------|--------|
 | Chat on phone | Harness Mobile |
-| Cold launch, pull-to-refresh, Settings **Sync now**, or return from background | Phone pulls/pushes content-addressed `bundle-<hash>.json.gz` + `manifest.json` via R2 |
+| Cold launch, Settings **Sync now**, or return from background | Phone pulls/pushes content-addressed `bundle-<hash>.json.gz` + `manifest.json` via R2 |
 | **Sync now** | Desktop Harness → System → Accounts |
 
 Backgrounding the app **flushes chat input drafts** and allows an in-flight sync to finish via a short background task. It does **not** start a new sync by itself. Dictation uses the `audio` background mode so lock/home during a take can keep capture alive.

@@ -1,21 +1,6 @@
 import XCTest
 @testable import HarnessMobile
 
-final class LongPullTrackerTests: XCTestCase {
-    func testFiresOncePastTheThresholdAndCountsOnlyTravelPastTheTop() {
-        var tracker = LongPullTracker()
-        // Scrolling back up to the top does not count toward the pull.
-        XCTAssertFalse(tracker.update(fingerY: 400, isPastTop: false))
-        XCTAssertFalse(tracker.update(fingerY: 410, isPastTop: true))
-        XCTAssertTrue(tracker.isPulling)
-        XCTAssertFalse(tracker.update(fingerY: 409 + LongPullTracker.threshold, isPastTop: true))
-        XCTAssertTrue(tracker.update(fingerY: 410 + LongPullTracker.threshold, isPastTop: true))
-        XCTAssertFalse(tracker.update(fingerY: 500 + LongPullTracker.threshold, isPastTop: true))
-        tracker.end()
-        XCTAssertFalse(tracker.isPulling)
-    }
-}
-
 final class ConversationListWindowTests: XCTestCase {
     func testDefaultsMatchDesktopSidebarWindow() {
         XCTAssertEqual(ConversationListWindow.pageSize, 25)
