@@ -187,9 +187,12 @@ fn opened_path(file: &std::fs::File) -> Option<PathBuf> {
     Some(PathBuf::from(std::ffi::OsString::from_vec(buffer)))
 }
 
+/// The app only ships on macOS; this keeps the check real in CI, which runs on Linux.
 #[cfg(not(target_os = "macos"))]
-fn opened_path(_file: &std::fs::File) -> Option<PathBuf> {
-    None
+fn opened_path(file: &std::fs::File) -> Option<PathBuf> {
+    use std::os::fd::AsRawFd;
+
+    std::fs::read_link(format!("/proc/self/fd/{}", file.as_raw_fd())).ok()
 }
 
 /// A file for the preview and its content type.
