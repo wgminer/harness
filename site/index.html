@@ -6,10 +6,10 @@
     <title>Harness</title>
     <meta
       name="description"
-      content="I've never been a great typist, so I built my own dictation app for Mac and iPhone. I use it every day to dictate messages and prompts, and to take notes. Free and open source."
+      content="I've never been great at typing, so I built my own dictation app for Mac and iPhone. I use it every day to dictate messages and prompts, and to take notes. Free and open source."
     />
     <meta property="og:title" content="Harness" />
-    <meta property="og:description" content="I've never been a great typist, so I built my own dictation app for Mac and iPhone." />
+    <meta property="og:description" content="I've never been great at typing, so I built my own dictation app for Mac and iPhone." />
     <meta property="og:image" content="https://williamminer.com/harness/assets/library.png" />
     <meta property="og:url" content="https://williamminer.com/harness/" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -61,18 +61,10 @@
       </figure>
 
       <p>
-        I love computers, but I've never been a great typist. So when voice
+        I love computers, but I've never been great at typing. So when voice
         transcription got good, I tried all the apps out there. Still
         frustrated, I committed to building my own. After many stops and
         starts, that became Harness, my own dictation app for Mac and iPhone.
-      </p>
-
-      <p>
-        I use it every day to catch short ideas, and I trust it to capture long
-        monologues. It's a thin personal layer between me and the text I put
-        into my computer. The biggest itches to scratch were avoiding vendor
-        lock-in and recurring subscriptions, and getting the ergonomics exactly
-        right.
       </p>
 
       <p>
@@ -82,23 +74,33 @@
         <a href="https://github.com/wgminer/harness">read the source</a>.
       </p>
 
-      <h2>Voice to text</h2>
       <p>
-        The app has a simple, foolproof workflow for capturing and transcribing
-        voice. NVIDIA's Parakeet speech model runs locally on the Mac, so it
-        works offline.
+        I use it every day to catch short ideas, dictate messages and prompts,
+        and record long monologues. It's a lightweight layer that gets my ideas
+        into text without the inadequacy of my own fingers. Along the way, it
+        also helps me avoid vendor lock-in, recurring subscriptions, and the
+        frustration of someone else's UI choices.
       </p>
 
+      <h2>Voice to text</h2>
       <p>
-        Press Fn, talk, and press it again to paste text at the cursor. An
-        optional cleanup pass fixes spelling and formatting, with a prompt I
+        I use the Fn key to toggle listening. I click it once to start, then
+        again to process the recording and paste the text where the cursor is.
+        An optional cleanup pass fixes spelling and formatting, with a prompt I
         can edit.
       </p>
 
       <p>
+        While I talk, the app streams the audio to NVIDIA's Parakeet speech
+        model, which runs right on my Mac. When I stop, it saves the whole take
+        as a WAV file on my computer before it finishes the transcript.
+      </p>
+
+      <p>
         My main frustration with other tools was losing takes to dropped
-        connections or glitches. Harness saves the audio first, so if
-        transcription fails, the recording is still there to run again.
+        connections or glitches. Here, recording and transcription are all
+        local, so there's no network error that can lose a take. If something
+        else goes wrong, the WAV file is still there to run again.
       </p>
 
       <figure>
@@ -117,7 +119,7 @@
         <figcaption>Recording, transcribing, cleaning up, and sending a take.</figcaption>
       </figure>
 
-      <h2 id="phone">On the go</h2>
+      <h2 id="phone">iPhone voice recorder</h2>
       <p>
         On mobile, the app is even more geared toward audio capture. It's
         designed to collect long rambles while I'm on a walk and organize them
@@ -163,11 +165,17 @@
         <figcaption>A weekly note with decisions and open questions.</figcaption>
       </figure>
 
-      <h2>Test harness (lowercase)</h2>
+      <h2>AI test harness</h2>
       <p>
         Finally, Harness is a place where I'm trying new technologies and UI
         patterns for building and working with AI. The version on my computer
         is kind of my evolving sketchpad for different ways of working.
+      </p>
+
+      <p>
+        This has been a fun project. Please
+        <a href="https://williamminer.com">reach out</a> if you have any
+        questions or would like to contribute.
       </p>
 
       <footer class="post__footer">
