@@ -23,6 +23,11 @@ body::after {
   visibility: hidden;
 }
 
+/* The browser shell's Dev list isn't in the desktop app. */
+.sidebar-group:has([data-testid^="sidebar-dev-"]) {
+  display: none;
+}
+
 /* Exploration jigs are dev chrome too. */
 .rim-jig,
 .rim-jig-tab {

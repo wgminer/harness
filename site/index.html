@@ -46,8 +46,8 @@
 
       <figure class="hero">
         <video
-          src="./assets/hero.mp4?v=4"
-          poster="./assets/hero-poster.jpg?v=4"
+          src="./assets/hero.mp4?v=5"
+          poster="./assets/hero-poster.jpg?v=5"
           width="1800"
           height="1126"
           autoplay
@@ -55,7 +55,7 @@
           loop
           playsinline
           preload="metadata"
-          aria-label="A desktop with Mail, a terminal running a coding agent, and Harness. Two emails are answered by voice: each time, pressing Fn turns the menu bar icon red while the reply is spoken, and it is pasted at the cursor. A click brings the terminal forward, where a longer request for the agent is dictated the same way. A click then brings Harness forward, where that last take has a suggested prompt, Breakdown. Clicking it streams the request back as a short list of steps."
+          aria-label="A desktop with Mail, a terminal running a coding agent, and Harness. Two emails are answered by voice: each time, pressing Fn turns the menu bar icon red while the reply is spoken, and it is pasted at the cursor. A click brings the terminal forward, where a longer request for the agent is dictated the same way. A click then brings Harness forward, where that last take is open. Clicking Ask in chat streams the request back as a short list of steps."
         ></video>
         <figcaption>Answering two emails and briefing a coding agent by voice.</figcaption>
       </figure>
@@ -105,8 +105,8 @@
 
       <figure>
         <video
-          src="./assets/dictation.mp4?v=4"
-          poster="./assets/dictation-poster.jpg?v=4"
+          src="./assets/dictation.mp4?v=5"
+          poster="./assets/dictation-poster.jpg?v=5"
           width="1560"
           height="1170"
           autoplay
@@ -129,14 +129,14 @@
       <figure class="phones">
         <div class="phones__row">
           <img
-            src="./assets/phone-home.png"
-            alt="The iPhone app's home screen: a single white circle on black, with a small menu button at the bottom."
+            src="./assets/phone-home.png?v=2"
+            alt="The iPhone app's home screen: a single white circle on black, with a small arrow at the bottom."
             width="804"
             height="1748"
             loading="lazy"
           />
-          <div class="phone-take" role="img" aria-label="The iPhone app while recording: a running timer at the top, a stack of ridge lines that rise with the voice, and a stop button.">
-            <img src="./assets/phone-recording.png?v=3" alt="" width="804" height="1748" loading="lazy" />
+          <div class="phone-take" role="img" aria-label="The iPhone app while recording: a running timer at the top, a row of bars that rise with the voice, and a stop button.">
+            <img src="./assets/phone-recording.png?v=4" alt="" width="804" height="1748" loading="lazy" />
             <span class="phone-take__timer">0:07.0</span>
             <canvas class="phone-take__waves"></canvas>
           </div>
@@ -156,7 +156,7 @@
 
       <figure>
         <img
-          src="./assets/notes.png?v=4"
+          src="./assets/notes.png?v=5"
           alt="A Markdown note titled Week of September 14, with decisions and open questions, beside the library."
           width="2080"
           height="1560"
@@ -245,9 +245,8 @@
         });
       })();
 
-      // The phone take, live: the iOS ridgeline (ios/HarnessMobile/UI/JoyDivisionWaveformView.swift,
-      // with the settings RidgelineWaveform gives it) fed speech-like levels, plus a running timer.
-      // Drawn only while the phone is on screen.
+      // The phone take, live: the iOS voice bars (ios/HarnessMobile/UI/CaptureVisualizer.swift)
+      // fed speech-like levels, plus a running timer. Drawn only while the phone is on screen.
       (() => {
         const take = document.querySelector(".phone-take");
         const canvas = take?.querySelector("canvas");
@@ -264,13 +263,13 @@
           const syllables = 1 + Math.floor(random() * 3);
           for (let i = 0; i < syllables; i++) {
             const len = 120 + random() * 140;
-            bursts.push({ start: t, end: t + len, peak: 0.035 + random() * 0.06 });
+            bursts.push({ start: t, end: t + len, peak: 0.25 + random() * 0.6 });
             t += len + 30 + random() * 50;
           }
           t += 120 + random() * 260;
         }
         const levelAt = (ms) => {
-          let level = 0.004;
+          let level = 0;
           for (const b of bursts) {
             if (ms < b.start || ms > b.end) continue;
             level = Math.max(level, b.peak * Math.sin((Math.PI * (ms - b.start)) / (b.end - b.start)));
@@ -278,140 +277,62 @@
           return level;
         };
 
-        // --- Same constants and shaping as the iOS view ---
-        const ROWS = 36;
-        const POINTS = 34;
-        const PUSH_INTERVAL_MS = 45;
-        const IDLE_AMPLITUDE = 0.045;
-        const IDLE_THRESHOLD = 0.1;
-        // iOS reads levels already normalized to 0..1; these speech levels are raw mic peaks.
-        const LEVEL_GAIN = 10;
-        const PEAK_ROW_MULTIPLES = 7.5;
-        /** The ridgeline's frame on iOS, in points; the stroke scales with it. */
-        const FRAME_WIDTH_PT = 265;
-        const MAX_PROFILE_VALUE = 1.55;
-        const STROKE_PAD = 2;
-        const hash01 = (s, i) => {
-          let z = (Math.imul(s ^ i, 0x9e3779b9) >>> 0) + 0x7f4a7c15;
-          z = Math.imul(z ^ (z >>> 16), 0x85ebca6b) >>> 0;
-          z = Math.imul(z ^ (z >>> 13), 0xc2b2ae35) >>> 0;
-          return ((z ^ (z >>> 16)) >>> 0) / 0x100000000;
-        };
-        const valueNoise = (t, s, smooth) => {
-          const i0 = Math.floor(t);
-          const f = t - i0;
-          const u = smooth ? f * f * (3 - 2 * f) : f;
-          const a = hash01(s, i0);
-          return a + (hash01(s, i0 + 1) - a) * u;
-        };
-        const jaggedNoise = (t, s) => {
-          const shaped =
-            Math.pow(valueNoise(t * 8.5, s, false), 1.35) * 0.35 +
-            valueNoise(t * 16 + 0.21, s ^ 0xa5a5a5a5, false) * 0.2 +
-            valueNoise(t * 28 + 0.37, s ^ 0xd1b54a32, false) * 0.15 +
-            Math.pow(Math.max(valueNoise(t * 4.2 + 1.1, s ^ 0x94d049bb, true), 0), 2.4) * 0.85;
-          return Math.max(0.02, Math.min(shaped, 1.55));
-        };
-        const makeProfile = (s) => {
-          const profile = new Float32Array(POINTS + 1);
-          for (let i = 0; i <= POINTS; i++) {
-            const c = (i / POINTS - 0.5) * 2;
-            profile[i] = (0.02 + 0.98 * Math.exp(-(c * c) / (2 * 0.3 * 0.3))) * jaggedNoise(i / POINTS, s);
-          }
-          return profile;
-        };
-        const displayAmplitude = (raw, now) => {
-          const boosted = Math.min(Math.max(raw, 0) * LEVEL_GAIN, 1);
-          if (boosted < IDLE_THRESHOLD) {
-            return IDLE_AMPLITUDE * (0.55 + 0.45 * (Math.sin((now / 1000) * 1.4) * 0.5 + 0.5));
-          }
-          return Math.min(Math.max(Math.pow(boosted, 0.55), IDLE_AMPLITUDE), 1);
-        };
+        // Same constants as the iOS view, in points.
+        const VIEW_WIDTH = 362;
+        const VIEW_HEIGHT = 220;
+        const BAR_WIDTH = 10;
+        const PITCH = 18;
+        const PUSH_INTERVAL_MS = 90;
+        const BARS = Math.floor((VIEW_WIDTH + PITCH - BAR_WIDTH) / PITCH);
+        const RIGHT = (VIEW_WIDTH + BARS * PITCH - (PITCH - BAR_WIDTH)) / 2;
 
-        let rows = Array.from({ length: ROWS }, (_, i) => ({
-          level: IDLE_AMPLITUDE * (0.4 + (0.6 * (i % 5)) / 4),
-          profile: makeProfile(Math.imul(i + 1, 0x9e3779b9) >>> 0),
-        }));
-        let pushSeed = 0xc0ffee00;
-        let lastPush = 0;
-        const pushRow = (raw, now) => {
-          if (now - lastPush < PUSH_INTERVAL_MS) return;
-          lastPush = now;
-          pushSeed = (Math.imul(pushSeed, 0xbf58476d) + 0x9e3779b9) >>> 0;
-          rows = rows.slice(1);
-          rows.push({ level: displayAmplitude(raw, now), profile: makeProfile(pushSeed) });
+        /** Bar `index` steps back from the newest shows the loudest level in its step. */
+        const barLevel = (step) => {
+          if (step < 0) return 0;
+          let level = 0;
+          for (let ms = 0; ms < PUSH_INTERVAL_MS; ms += 15) {
+            level = Math.max(level, levelAt((step * PUSH_INTERVAL_MS + ms) % LOOP_MS));
+          }
+          return level;
         };
-
-        let width = 0;
-        let height = 0;
-        const resize = () => {
-          const rect = canvas.getBoundingClientRect();
-          const dpr = Math.max(1, Math.min(devicePixelRatio || 1, 2));
-          width = rect.width;
-          height = rect.height;
-          canvas.width = Math.round(width * dpr);
-          canvas.height = Math.round(height * dpr);
-          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        };
-        const draw = (now, raw) => {
-          const insetX = width * 0.06;
-          const insetY = height * 0.08;
-          const plotW = width - insetX * 2;
-          const plotH = height - insetY * 2;
-          const rowSpacing = Math.max(plotH - STROKE_PAD, 1) / (ROWS - 1 + PEAK_ROW_MULTIPLES * MAX_PROFILE_VALUE);
-          const peakScale = rowSpacing * PEAK_ROW_MULTIPLES;
-          const firstBaselineY = insetY + STROKE_PAD + peakScale * MAX_PROFILE_VALUE;
-          const fillDepth = peakScale + rowSpacing;
-          const liveAmp = displayAmplitude(raw, now);
-          ctx.clearRect(0, 0, width, height);
-          // 1.25pt on iOS, scaled to the size the phone is drawn at.
-          ctx.lineWidth = Math.max(0.5, (1.25 * width) / FRAME_WIDTH_PT);
-          ctx.lineJoin = "miter";
-          rows.forEach((row, index) => {
-            const baselineY = firstBaselineY + index * rowSpacing;
-            const amplitude = index === rows.length - 1 ? liveAmp : row.level;
-            const yAt = (i) => baselineY - row.profile[i] * amplitude * peakScale;
-            const fillBottom = Math.min(insetY + plotH + 2, baselineY + fillDepth);
-            ctx.beginPath();
-            ctx.moveTo(insetX, fillBottom);
-            for (let i = 0; i <= POINTS; i++) ctx.lineTo(insetX + (i / POINTS) * plotW, yAt(i));
-            ctx.lineTo(insetX + plotW, fillBottom);
-            ctx.closePath();
-            ctx.fillStyle = "#111111";
-            ctx.fill();
-            ctx.beginPath();
-            for (let i = 0; i <= POINTS; i++) ctx.lineTo(insetX + (i / POINTS) * plotW, yAt(i));
-            ctx.strokeStyle = "#ffffff";
-            ctx.stroke();
-          });
-        };
-        const showTime = (ms) => {
-          if (!timer) return;
+        const draw = (ms) => {
+          const newest = Math.floor(ms / PUSH_INTERVAL_MS) - 1;
+          ctx.clearRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+          ctx.fillStyle = "#e4e4e4";
+          for (let index = 0; index < BARS; index++) {
+            const h = Math.max(BAR_WIDTH, barLevel(newest - index) * VIEW_HEIGHT);
+            ctx.fillRect(RIGHT - BAR_WIDTH - index * PITCH, (VIEW_HEIGHT - h) / 2, BAR_WIDTH, h);
+          }
           const s = (ms % 60000) / 1000;
           timer.textContent = `0:${String(Math.floor(s)).padStart(2, "0")}.${Math.floor((s % 1) * 10)}`;
         };
+        const resize = () => {
+          const rect = canvas.getBoundingClientRect();
+          const dpr = Math.max(1, Math.min(devicePixelRatio || 1, 2));
+          canvas.width = Math.round(rect.width * dpr);
+          canvas.height = Math.round(rect.height * dpr);
+          ctx.setTransform(canvas.width / VIEW_WIDTH, 0, 0, canvas.height / VIEW_HEIGHT, 0, 0);
+        };
 
         resize();
-        addEventListener("resize", resize);
         if (reduceMotion) {
-          // A settled field from a few seconds of talking, held still.
-          for (let ms = 0; ms < 7000; ms += PUSH_INTERVAL_MS) pushRow(levelAt(ms), ms);
-          draw(7000, levelAt(7000));
-          showTime(7000);
+          // A few seconds into a take, held still.
+          draw(7000);
+          addEventListener("resize", () => {
+            resize();
+            draw(7000);
+          });
           return;
         }
+        addEventListener("resize", resize);
         let frame = 0;
         let origin = 0;
         let lastDraw = 0;
         const tick = (now) => {
           frame = requestAnimationFrame(tick);
-          const ms = now - origin;
-          const raw = levelAt(ms % LOOP_MS);
-          pushRow(raw, now);
           if (now - lastDraw < 1000 / 24) return;
           lastDraw = now;
-          draw(now, raw);
-          showTime(ms);
+          draw(Math.max(0, now - origin));
         };
         new IntersectionObserver(([entry]) => {
           cancelAnimationFrame(frame);

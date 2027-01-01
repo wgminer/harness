@@ -81,7 +81,14 @@ async function renderStill(browser, baseUrl, scene) {
   }
   await page.clock.runFor(800);
   await settle(page);
-  await page.evaluate(() => window.__demo.syncAnimations());
+  // A still shows the settled screen. Syncing to page time here would rewind a transition
+  // that just started, such as the sidebar opening, to its first frame.
+  await page.evaluate(() => {
+    for (const animation of document.getAnimations()) {
+      if (animation.effect?.getComputedTiming().iterations === Infinity) animation.pause();
+      else animation.finish();
+    }
+  });
   const error = await sceneError(page);
   if (error) throw new Error(`${scene.id}: ${error}`);
   const dest = path.join(outDir, `${scene.id}.png`);

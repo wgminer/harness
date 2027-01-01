@@ -242,7 +242,7 @@ a:focus-visible {
   margin-top: 3.5rem;
 }
 
-/* The recording screen, live: the screenshot's timer and dot field are painted over. */
+/* The recording screen, live: the screenshot's timer and bars are painted over. */
 .phone-take {
   position: relative;
   width: min(16rem, 46%);
@@ -254,39 +254,29 @@ a:focus-visible {
   border-radius: clamp(1.25rem, 5vw, 2.25rem);
 }
 
+/* Centred 122 pt from the top of an 874 pt screen, as the app places it. */
 .phone-take__timer {
   position: absolute;
-  top: 10.6%;
+  top: 13.96%;
   left: 12%;
   right: 12%;
   padding: 0.2em 0;
   background: #111;
-  color: #d4d4d4;
-  font: 300 12.6cqw/1 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  color: #ccc;
+  font: 300 12.94cqw/1 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
   font-variant-numeric: tabular-nums;
   text-align: center;
+  transform: translateY(-50%);
 }
 
-/* The ridgeline's iOS frame: 230 x 470 pt on a 402 x 874 pt screen, centred on the
-   visual area and lifted 40 pt (CaptureVisualizer.swift). The dot field underneath is
-   hidden by a separate patch so the narrow stack doesn't leave dots at its sides. */
-.phone-take::after {
-  content: "";
-  position: absolute;
-  top: 29%;
-  left: 4%;
-  width: 92%;
-  height: 42%;
-  background: #111;
-}
-
+/* The app's waveform frame: 362 x 220 pt, centred on a 402 x 874 pt screen. */
 .phone-take__waves {
   position: absolute;
-  z-index: 1;
-  top: 13.27%;
-  left: 17.04%;
-  width: 65.92%;
-  height: 68.65%;
+  top: 37.41%;
+  left: 4.98%;
+  width: 90.05%;
+  height: 25.17%;
+  background: #111;
 }
 
 /* --- Footer --- */
