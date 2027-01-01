@@ -35,6 +35,7 @@ export function buildNotePrintHtml(title: string, content: string): string {
     white-space: pre-wrap;
     word-wrap: break-word;
   }
+  @media screen { body { padding: 0.5in; } }
 </style>
 </head>
 <body>

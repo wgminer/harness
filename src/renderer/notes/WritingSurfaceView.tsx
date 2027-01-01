@@ -639,7 +639,9 @@ export function NotesView({
                         disabled={!selectedNoteId || status.kind === "saving" || status.kind === "deleting"}
                         onSelect={() => {
                           const html = buildNotePrintHtml(noteTitle, draft);
-                          void window.harness.notes.print(html, noteTitle);
+                          window.harness.notes.print(html, noteTitle).catch((e) => {
+                            setStatus({ kind: "error", message: `Couldn't print: ${String(e)}` });
+                          });
                         }}
                       >
                         Print
