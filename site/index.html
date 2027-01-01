@@ -62,32 +62,38 @@
       </figure>
 
       <p>
-        I've never been a great typist. When voice dictation got good, I tried
-        a lot of the apps out there, then built Harness, my own dictation app
-        for Mac and iPhone, to avoid subscriptions and get the ergonomics
+        I love computers, but I've never been a great typist. So when voice
+        transcription got good, I tried all the apps out there. Still
+        frustrated, I committed to building my own. After many stops and
+        starts, that became Harness, my own dictation app for Mac and iPhone.
+      </p>
+
+      <p>
+        I use it every day to catch short ideas, and I trust it to capture long
+        monologues. It's a thin personal layer between me and the text I put
+        into my computer. The biggest itches to scratch were avoiding vendor
+        lock-in and recurring subscriptions, and getting the ergonomics exactly
         right.
       </p>
 
       <p>
-        I use it every day to dictate messages and prompts, and to take notes.
-        It also has chat, and for a while it had task management, but
-        cross-platform dictation is the core of it. It's a work in progress
-        built for my own workflow, and I'm sharing it mainly to work in public.
-        You're welcome to try it if you're curious.
-      </p>
-
-      <p>
-        <a id="download" href="https://github.com/wgminer/harness/releases/latest">Download the latest build</a>
+        You can
+        <a id="download" href="https://github.com/wgminer/harness/releases/latest">download the latest build</a>
         (Apple silicon, macOS 14 or later) or
         <a href="https://github.com/wgminer/harness">read the source</a>.
       </p>
 
-      <h2>Speaking instead of typing</h2>
+      <h2>Voice to text</h2>
       <p>
-        Press Fn, talk, and press it again to paste text at the cursor.
-        Parakeet, a speech model that runs on the Mac, does the transcribing,
-        so it works offline. An optional cleanup pass fixes spelling and
-        formatting, with a prompt I can edit.
+        The app has a simple, foolproof workflow for capturing and transcribing
+        voice. NVIDIA's Parakeet speech model runs locally on the Mac, so it
+        works offline.
+      </p>
+
+      <p>
+        Press Fn, talk, and press it again to paste text at the cursor. An
+        optional cleanup pass fixes spelling and formatting, with a prompt I
+        can edit.
       </p>
 
       <p>
@@ -112,13 +118,11 @@
         <figcaption>Recording, transcribing, cleaning up, and sending a take.</figcaption>
       </figure>
 
-      <h2 id="phone">On the phone</h2>
+      <h2 id="phone">On the go</h2>
       <p>
-        Tap the lock screen widget and the iPhone app starts recording right
-        away. Transcripts sync back to the Mac through a storage bucket I own. It isn't on
-        the App Store, but you can
-        <a href="https://github.com/wgminer/harness/tree/main/ios">build it from the same repo</a>
-        with Xcode.
+        On mobile, the app is even more geared toward audio capture. It's
+        designed to collect long rambles while I'm on a walk and organize them
+        into an actionable plan.
       </p>
 
       <figure class="phones">
@@ -141,10 +145,12 @@
 
       <h2>Writing to think</h2>
       <p>
-        Talking lets me get a rough draft down quickly, and seeing it on the
-        page helps me figure out what I think. Typing is slower and works
-        better for editing. Longer drafts live in notes, where I revise by hand
-        and can ask a model about a passage.
+        After nearly a year of intensive voice-to-text use in my work and
+        personal life, writing and typing by hand has become more novel and
+        focused. Some ideas are better captured in text, and in meetings in
+        particular, it's helpful to have a fast way to capture text while
+        listening. The app is designed to let text move seamlessly from, to,
+        and with chat.
       </p>
 
       <figure>
@@ -158,24 +164,12 @@
         <figcaption>A weekly note with decisions and open questions.</figcaption>
       </figure>
 
-      <h2 id="files">Plain files</h2>
+      <h2>Test harness (lowercase)</h2>
       <p>
-        Everything I dictate adds up to a lot of personal context, and I wanted
-        real control over it. Harness keeps it in ordinary files on my Mac
-        that I can open without the app: Markdown notes, JSON chats, and the
-        original audio recordings.
+        Finally, Harness is a place where I'm trying new technologies and UI
+        patterns for building and working with AI. The version on my computer
+        is kind of my evolving sketchpad for different ways of working.
       </p>
-
-      <figure class="files">
-        <pre aria-label="The data folder: one JSON file per conversation in Conversations, one Markdown file per note in Notes, and every take as a WAV file in Recordings."><span class="files__dir">~/Library/Application Support/Harness/</span>
-├─ <span class="files__dir">Conversations/</span>
-│  └─ conv_….json               <span class="files__note">one per conversation</span>
-├─ <span class="files__dir">Notes/</span>
-│  └─ ….md                      <span class="files__note">one per note</span>
-└─ <span class="files__dir">Recordings/</span>
-   ├─ dictation_recordings.json
-   └─ rec_….wav                 <span class="files__note">every take, as recorded</span></pre>
-      </figure>
 
       <footer class="post__footer">
         <p>

@@ -242,31 +242,6 @@ a:focus-visible {
   margin-top: 3.5rem;
 }
 
-/* The data folder, as a plain tree. */
-.post figure.files {
-  margin-left: 0;
-  margin-right: 0;
-}
-
-.files pre {
-  margin: 0;
-  padding: 1.25rem 1.5rem;
-  overflow-x: auto;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-window);
-  background: #0b0b0a;
-  color: var(--text);
-  font: 0.8125rem/1.7 ui-monospace, "SF Mono", Menlo, monospace;
-}
-
-.files__dir {
-  color: var(--chalk);
-}
-
-.files__note {
-  color: var(--quiet);
-}
-
 /* The recording screen, live: the screenshot's timer and dot field are painted over. */
 .phone-take {
   position: relative;
