@@ -57,8 +57,8 @@ const MIN_SIZE: Record<TileKind, { width: number; height: number }> = {
   chat: { width: 300, height: 240 },
   artifact: { width: 200, height: 120 },
 };
-/** A file list beside something needs less room than half. */
-const FILES_SHARE = 0.25;
+/** How panels divide a row by default. Stacked ones split evenly. */
+const ROW_WEIGHT: Record<TileKind, number> = { files: 0.2, chat: 0.42, artifact: 0.58 };
 
 const isKind = (node: unknown): node is TileKind => (TILE_KINDS as readonly unknown[]).includes(node);
 
@@ -133,6 +133,31 @@ export function resize(
   return { ...arrangement, root };
 }
 
+function rowWeight(node: TileNode, closed: TileKind[]): number {
+  if (isKind(node)) return closed.includes(node) ? 0 : ROW_WEIGHT[node];
+  const parts = [rowWeight(node.first, closed), rowWeight(node.second, closed)];
+  return node.direction === "row" ? parts[0] + parts[1] : Math.max(...parts);
+}
+
+function defaultShare({ direction, first, second }: Omit<TileSplit, "share">, closed: TileKind[] = []): number {
+  if (direction === "column") return 0.5;
+  // The file list is the same width whatever it is next to.
+  if (first === "files") return ROW_WEIGHT.files;
+  if (second === "files") return 1 - ROW_WEIGHT.files;
+  const a = rowWeight(first, closed);
+  const b = rowWeight(second, closed);
+  return a > 0 && b > 0 ? a / (a + b) : 0.5;
+}
+
+/** Puts a divider back where it is by default. */
+export function resetSplit(arrangement: TileArrangement, { path }: TileDividerLayout): TileArrangement {
+  const root = updateSplit(arrangement.root, path, (split) => ({
+    ...split,
+    share: defaultShare(split, arrangement.closed),
+  }));
+  return { ...arrangement, root };
+}
+
 export function isOpen({ closed }: TileArrangement, kind: TileKind): boolean {
   return !closed.includes(kind);
 }
@@ -167,14 +192,14 @@ export function putBeside(
 ): TileArrangement {
   const rest = kind === target ? null : without(arrangement.root, kind);
   if (!rest) return arrangement;
-  const direction = side === "left" || side === "right" ? "row" : "column";
+  const direction: TileSplit["direction"] = side === "left" || side === "right" ? "row" : "column";
   const before = side === "left" || side === "top";
-  const own = kind === "files" && direction === "row" ? FILES_SHARE : 0.5;
   const insert = (node: TileNode): TileNode => {
     if (node === target) {
-      return before
-        ? { direction, share: own, first: kind, second: target }
-        : { direction, share: 1 - own, first: target, second: kind };
+      const split = before
+        ? { direction, first: kind, second: target }
+        : { direction, first: target, second: kind };
+      return { ...split, share: defaultShare(split) };
     }
     return isKind(node) ? node : { ...node, first: insert(node.first), second: insert(node.second) };
   };

@@ -6,6 +6,7 @@ import {
   open,
   parseArrangement,
   putBeside,
+  resetSplit,
   resize,
   type Side,
   type TileDividerLayout,
@@ -56,6 +57,10 @@ export function useCodeLayout() {
     ),
     resize: useCallback(
       (divider: TileDividerLayout, offset: number) => setArrangement((a) => resize(a, divider, offset)),
+      [],
+    ),
+    resetSplit: useCallback(
+      (divider: TileDividerLayout) => setArrangement((a) => resetSplit(a, divider)),
       [],
     ),
     reset: useCallback(() => setArrangement(DEFAULT_ARRANGEMENT), []),

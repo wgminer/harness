@@ -12,6 +12,8 @@ type AppTitlebarProps = {
   onTitleClick?: () => void;
   /** Drawn over the sidebar's column while open; sits beside the toggle while closed. */
   sidebarActions?: ReactNode;
+  /** The current view's panel controls, at the left edge of the main area. */
+  viewActions?: ReactNode;
   /** Pinned to the far right of the titlebar, whether or not the sidebar is open. */
   trailingActions?: ReactNode;
 };
@@ -23,6 +25,7 @@ export function AppTitlebar({
   titlePending = false,
   onTitleClick,
   sidebarActions,
+  viewActions,
   trailingActions,
 }: AppTitlebarProps) {
   const onTitlebarMouseDown = useCallback((event: ReactMouseEvent<HTMLElement>) => {
@@ -59,6 +62,11 @@ export function AppTitlebar({
         <PanelLeft size={16} strokeWidth={1.75} aria-hidden />
       </button>
       {sidebarActions}
+      {viewActions ? (
+        <div className="app-titlebar__view-actions" data-tauri-drag-region={false}>
+          {viewActions}
+        </div>
+      ) : null}
       {trailingActions}
       {onTitleClick ? (
         <button

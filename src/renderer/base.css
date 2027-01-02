@@ -810,6 +810,31 @@ hr {
     transform var(--sidebar-close-actions-duration) var(--sidebar-motion-ease);
 }
 
+/* The current view's panel controls, at the left edge of the main area. */
+.app-titlebar__view-actions {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(min(var(--sidebar-width), 50%) + var(--space-2));
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  transition: left var(--sidebar-open-actions-duration) var(--sidebar-motion-ease);
+}
+
+.app[data-sidebar="right"] .app-titlebar__view-actions,
+.app[data-library-open="false"] .app-titlebar__view-actions {
+  /* Past the sidebar toggle and the New button. */
+  left: calc(
+    var(--titlebar-controls-inset) + var(--titlebar-toggle-gap) + 2 * var(--titlebar-toggle-size) + var(--space-10)
+  );
+}
+
+/* Keeps the centered title clear of the controls on both sides. */
+.app-titlebar:has(.app-titlebar__view-actions) .app-titlebar__title {
+  max-width: calc(100% - 2 * (min(var(--sidebar-width), 50%) + var(--space-10) * 3));
+}
+
 /* Settings, pinned to the far right of the titlebar. */
 .app-titlebar__trailing-actions {
   position: absolute;
@@ -964,7 +989,15 @@ hr {
   justify-content: flex-end;
 }
 
+/* The column follows the pointer; the open and close motion would trail behind it. */
+.app:has(.sidebar-divider:active) .sidebar-dock,
+.app:has(.sidebar-divider:active) .app-titlebar__sidebar-actions,
+.app:has(.sidebar-divider:active) .app-titlebar__view-actions {
+  transition: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .app-titlebar__view-actions,
   .sidebar-dock,
   .app[data-library-open="true"] .sidebar-dock,
   .app-titlebar__sidebar-actions,
@@ -990,24 +1023,16 @@ hr {
   border-left: 1px solid var(--border-edge);
 }
 
-/* Double-click target over the 1px sidebar edge. Sits mostly to the right of the line
-   on either side, so it stays clear of the scrollbar to its left. */
+/* Lines the handle up with the sidebar's own 1px border. */
 .sidebar-divider {
-  position: absolute;
   top: 0;
   bottom: 0;
-  left: calc(min(var(--sidebar-width), 50%) - 2px);
-  z-index: 1;
-  width: var(--space-2);
-  cursor: w-resize; /* points the way the sidebar closes */
-  user-select: none;
-  -webkit-user-select: none;
+  left: calc(min(var(--sidebar-width), 50%) - 3px);
 }
 
 .app[data-sidebar="right"] .sidebar-divider {
   left: auto;
   right: calc(min(var(--sidebar-width), 50%) - var(--space-2) + 2px);
-  cursor: e-resize;
 }
 
 .main {

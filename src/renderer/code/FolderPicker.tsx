@@ -7,15 +7,19 @@ interface FolderPickerProps {
   session: CodeSession;
   sessions: CodeSession[];
   onChooseFolder: (id: string, folder?: string) => Promise<boolean>;
+  /** In the files panel, where the folder needs no label. */
+  inFiles?: boolean;
 }
 
-export function FolderPicker({ session, sessions, onChooseFolder }: FolderPickerProps) {
+export function FolderPicker({ session, sessions, onChooseFolder, inFiles = false }: FolderPickerProps) {
   const folders = recentFolders(sessions);
   return (
     <PickerButton
       label="Folder"
       value={session.folder ? folderName(session.folder) : "Choose a folder"}
       icon={<FolderCode size={16} />}
+      hideLabel={inFiles}
+      placement={inFiles ? "top-start" : undefined}
       disabled={session.working}
       title={session.working ? "Stop the reply before changing folders" : session.folder ?? "Choose a folder"}
     >

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef, type CSSProperties } from "react";
 import { ChatView } from "./chat/ChatView";
 import type { ChatInputDraft } from "./chat/useChatInput";
 import { ChatLayoutDebugHost } from "./layoutDebug/ChatLayoutDebugHost";
@@ -10,9 +10,13 @@ import { SearchPalette } from "./search/SearchPalette";
 import { NotesView } from "./notes/WritingSurfaceView";
 import { ImageCanvasView } from "./images/ImageCanvasView";
 import { Sidebar } from "./sidebar/Sidebar";
+import { useSidebarWidth } from "./sidebar/useSidebarWidth";
+import { ResizeHandle } from "./ui/ResizeHandle";
 import { DevChatView, DevDictationView, DevPlaceholderView } from "./dev/devPlayground";
 import { CodeSessionView } from "./code/CodeSessionView";
-import { CodeTitlebarActions } from "./code/CodeTitlebarActions";
+import { EnvironmentMenu } from "./code/EnvironmentMenu";
+import { PanelToggles } from "./code/PanelToggles";
+import { openTab } from "./code/codeSession";
 import { useCodeLayout } from "./code/useCodeLayout";
 import { useCodeSessions } from "./code/useCodeSessions";
 import { useWhileAway } from "./code/useWhileAway";
@@ -73,6 +77,7 @@ export default function App() {
   const imagesLib = useImageLibrary({ setView });
   const code = useCodeSessions();
   const codeLayout = useCodeLayout();
+  const sidebarWidth = useSidebarWidth();
   const { select: selectCodeSession, create: createCodeSession, remove: removeCodeSession } = code;
   const activeCodeId = code.active?.id ?? null;
   const activeCodeIdRef = useRef(activeCodeId);
@@ -419,6 +424,7 @@ export default function App() {
       className="app"
       data-sidebar={layout.sidebar}
       data-library-open={libraryOpen ? "true" : "false"}
+      style={{ "--sidebar-width": `${sidebarWidth.width}px` } as CSSProperties}
     >
       <AppTitlebar
         libraryOpen={libraryOpen}
@@ -438,18 +444,21 @@ export default function App() {
             onNewCodeSession={() => void newCodeSession()}
           />
         }
+        viewActions={view === "code" && code.active ? <PanelToggles layout={codeLayout} /> : null}
         trailingActions={
           <TitlebarSettingsButton
             view={view}
             onViewChange={handleViewChange}
           >
-            {view === "code" && code.active ? (
-              <CodeTitlebarActions
+            {view === "code" && code.active && activeCodeId ? (
+              <EnvironmentMenu
                 key={code.active.id}
                 session={code.active}
-                layout={codeLayout}
-                onUpdate={code.update}
-                onModelChange={(id, model) => void code.setModel(id, model)}
+                onModelChange={(model) => void code.setModel(activeCodeId, model)}
+                onOpenFile={(path) => {
+                  code.update(activeCodeId, (s) => openTab(s, path));
+                  codeLayout.open("artifact");
+                }}
               />
             ) : null}
           </TitlebarSettingsButton>
@@ -487,11 +496,15 @@ export default function App() {
           onDevViewSelect={handleDevViewSelect}
         />
         {libraryOpen ? (
-          <div
+          <ResizeHandle
             className="sidebar-divider"
-            data-testid="sidebar-divider"
-            aria-hidden
-            onDoubleClick={() => setLibraryOpen(false)}
+            testId="sidebar-divider"
+            orientation="vertical"
+            label="Resize sidebar"
+            size={sidebarWidth.width}
+            reversed={layout.sidebar === "right"}
+            onResize={sidebarWidth.resize}
+            onReset={sidebarWidth.reset}
           />
         ) : null}
         <main className="main">

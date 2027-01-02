@@ -34,53 +34,21 @@
   height: var(--space-2);
 }
 
-/* Centered on the 1px line, which brightens while it is grabbed. */
-.code-divider {
-  position: absolute;
-  z-index: 4;
-  touch-action: none;
+/* Puts the handle's line, 2px in, on the border between the panels. */
+.code-divider[aria-orientation="vertical"] {
+  margin-left: -2px;
 }
 
-.code-divider[data-direction="row"] {
-  width: var(--space-2);
-  margin-left: calc(var(--space-1) * -1);
-  cursor: col-resize;
+.code-divider[aria-orientation="horizontal"] {
+  margin-top: -2px;
 }
 
-.code-divider[data-direction="column"] {
-  height: var(--space-2);
-  margin-top: calc(var(--space-1) * -1);
-  cursor: row-resize;
+.code-panel-toggle[aria-pressed="true"] {
+  color: var(--fg-muted);
 }
 
-.code-divider::after {
-  content: "";
-  position: absolute;
-  background: var(--border-edge);
-  transition: background var(--motion-duration-ui) var(--motion-ease-standard);
-}
-
-.code-divider[data-direction="row"]::after {
-  inset: 0 auto 0 50%;
-  width: 1px;
-}
-
-.code-divider[data-direction="column"]::after {
-  inset: 50% 0 auto;
-  height: 1px;
-}
-
-.code-divider:hover::after,
-.code-divider:active::after {
-  background: var(--border-light);
-}
-
-.code-divider:focus-visible {
-  outline: none;
-}
-
-.code-divider:focus-visible::after {
-  background: var(--focus-ring-color);
+.code-panel-toggle[aria-pressed="true"]:hover {
+  color: var(--fg);
 }
 
 /* While the menu is open, marks the side where the panel will go. */
@@ -228,6 +196,11 @@
   min-width: 0;
 }
 
+/* Lifted off the panel, in the same gray as the person's own messages. */
+.code-chat .chat-input-inner:not(.chat-input-inner--drop-target) {
+  background: var(--bg-elevated);
+}
+
 /* Sample sessions have nowhere to save a note yet. */
 .code-chat .message-footer-icon-btn[aria-label="Save message as note"] {
   display: none;
@@ -271,17 +244,29 @@
   border-radius: 0 0 var(--radius-control) var(--radius-control);
 }
 
-.code-folder-bar {
-  flex: none;
-  padding: var(--space-2) var(--page-pad-inline);
+/* On its own, without the other row. */
+.code-picker:only-of-type {
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-control);
 }
 
-.code-folder-bar .code-picker {
-  width: fit-content;
-  max-width: 100%;
+/* The folder, along the bottom of the files panel. */
+.code-files__footer {
+  flex: none;
+  padding: var(--space-2);
+  border-top: 1px solid var(--border-edge);
+}
+
+.code-files__footer .code-picker {
   height: var(--space-8);
-  border: 1px solid var(--border-input);
+  padding: 0 var(--space-2);
+  border: 0;
   border-radius: var(--radius-control-sm);
+}
+
+.code-files__footer .code-picker__value {
+  text-align: left;
+  color: var(--fg);
 }
 
 .code-picker:disabled {
@@ -347,14 +332,14 @@
 
 /* --- Preview --- */
 .code-preview {
-  position: relative;
   flex: 1;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   overflow: hidden;
 }
 
 .code-preview--empty {
-  display: flex;
   align-items: center;
   justify-content: center;
   padding: var(--space-5);
@@ -368,50 +353,22 @@
 }
 
 .code-preview__page {
+  flex: 1;
   display: block;
   width: 100%;
-  height: 100%;
+  min-height: 0;
   border: 0;
   background: #fff;
 }
 
-/*
- * At rest only a thin strip along the top edge catches the pointer, so the page under it stays
- * clickable. Once the bar is out, the strip grows to the bar's height and holds it open.
- */
-.code-preview__header {
-  position: absolute;
-  inset: 0 0 auto;
-  height: var(--space-4);
-  overflow: hidden;
-}
-
-.code-preview__header:hover,
-.code-preview__header:focus-within,
-.code-preview__header[data-revealed] {
-  height: var(--titlebar-height);
-}
-
 .code-preview__bar {
+  flex: none;
   display: flex;
   align-items: center;
   gap: var(--space-2);
   height: var(--titlebar-height);
   padding: 0 var(--space-2);
-  background: var(--bg);
   border-bottom: 1px solid var(--border-edge);
-  opacity: 0;
-  transform: translateY(-100%);
-  transition:
-    opacity var(--motion-duration-ui) var(--motion-ease-standard),
-    transform var(--motion-duration-normal) cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-.code-preview__header:hover .code-preview__bar,
-.code-preview__header:focus-within .code-preview__bar,
-.code-preview__header[data-revealed] .code-preview__bar {
-  opacity: 1;
-  transform: none;
 }
 
 .code-preview__tabs {
@@ -543,8 +500,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .code-files__caret,
-  .code-preview__bar {
+  .code-files__caret {
     transition: none;
   }
 }

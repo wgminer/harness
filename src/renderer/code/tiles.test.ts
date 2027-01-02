@@ -7,6 +7,7 @@ import {
   open,
   parseArrangement,
   putBeside,
+  resetSplit,
   resize,
   sideAt,
   SIDES,
@@ -66,6 +67,19 @@ describe("code session tiles", () => {
     expect(layOut(resize(DEFAULT_ARRANGEMENT, inner, 0), W, H).tiles.chat?.width).toBe(300);
     // A view too small for everything still shows all of it.
     expect(area(layOut(DEFAULT_ARRANGEMENT, 400, 200))).toBe(400 * 200);
+  });
+
+  it("snap each divider back to its default", () => {
+    const { dividers } = layOut(DEFAULT_ARRANGEMENT, W, H);
+    const dragged = dividers.reduce((a, d, i) => resize(a, d, 350 + 100 * i), DEFAULT_ARRANGEMENT);
+    expect(dragged).not.toEqual(DEFAULT_ARRANGEMENT);
+    expect(dividers.reduce(resetSplit, dragged)).toEqual(DEFAULT_ARRANGEMENT);
+
+    const moved = putBeside(DEFAULT_ARRANGEMENT, "files", "artifact", "right");
+    for (const d of layOut(moved, W, H).dividers) {
+      expect(layOut(resetSplit(resize(moved, d, 500), d), W, H)).toEqual(layOut(resetSplit(moved, d), W, H));
+    }
+    expect(layOut(close(DEFAULT_ARRANGEMENT, "artifact"), W, H).tiles.files?.width).toBe(240);
   });
 
   it("find the closest side of the panel under the pointer", () => {

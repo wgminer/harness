@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { ChevronRight, FileCode, FileText, FolderCode, FolderOpen, Image as ImageIcon } from "../ui/icons";
 import { isPreviewable, type CodeChange } from "./codeSession";
 import { parentFolders, visibleFileRows, type FileTreeRow } from "./fileRows";
@@ -18,9 +18,10 @@ interface FileTreeProps {
   changes: CodeChange[];
   activePath: string | null;
   onOpen: (path: string) => void;
+  footer: ReactNode;
 }
 
-export function FileTree({ name, files, truncated, changes, activePath, onOpen }: FileTreeProps) {
+export function FileTree({ name, files, truncated, changes, activePath, onOpen, footer }: FileTreeProps) {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(
     () => new Set(activePath ? parentFolders(activePath) : []),
   );
@@ -97,9 +98,7 @@ export function FileTree({ name, files, truncated, changes, activePath, onOpen }
 
   return (
     <div className="code-files">
-      <div className="code-files__header" title={name}>
-        {name}
-      </div>
+      <div className="code-files__header">Files</div>
       <ul ref={treeRef} className="code-files__tree" role="tree" aria-label={`Files in ${name}`}>
         {rows.map((row) => {
           const isFolder = row.kind === "folder";
@@ -143,6 +142,7 @@ export function FileTree({ name, files, truncated, changes, activePath, onOpen }
       {truncated ? (
         <p className="code-files__note">Showing the first {files.length.toLocaleString()} files</p>
       ) : null}
+      <div className="code-files__footer">{footer}</div>
     </div>
   );
 }

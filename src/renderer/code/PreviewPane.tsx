@@ -1,8 +1,4 @@
-import { useEffect, useState } from "react";
 import { ExternalLink, X } from "../ui/icons";
-
-/** Long enough to notice which file just opened. */
-const REVEAL_MS = 1600;
 
 interface PreviewPaneProps {
   /** Where the open file loads from. */
@@ -25,16 +21,6 @@ export function PreviewPane({
   onCloseTab,
   onOpenExternally,
 }: PreviewPaneProps) {
-  const [revealed, setRevealed] = useState(true);
-
-  // The header is hidden at rest, so show it briefly whenever a file opens.
-  useEffect(() => {
-    if (!activeTab) return;
-    setRevealed(true);
-    const timer = window.setTimeout(() => setRevealed(false), REVEAL_MS);
-    return () => window.clearTimeout(timer);
-  }, [activeTab]);
-
   if (!url || !activeTab) {
     return (
       <div className="code-preview code-preview--empty">
@@ -45,6 +31,43 @@ export function PreviewPane({
 
   return (
     <div className="code-preview">
+      <div className="code-preview__bar">
+        <div className="code-preview__tabs">
+          {tabs.map((path) => {
+            const name = path.split("/").pop();
+            return (
+              <div key={path} className="code-preview__tab" data-active={path === activeTab || undefined}>
+                <button
+                  type="button"
+                  className="code-preview__tab-name"
+                  aria-pressed={path === activeTab}
+                  title={path}
+                  onClick={() => onSelectTab(path)}
+                >
+                  {name}
+                </button>
+                <button
+                  type="button"
+                  className="code-preview__tab-close"
+                  aria-label={`Close ${name}`}
+                  onClick={() => onCloseTab(path)}
+                >
+                  <X size={12} />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+        <button
+          type="button"
+          className="app-titlebar__action"
+          aria-label="Open in browser"
+          title="Open in browser"
+          onClick={() => onOpenExternally(activeTab)}
+        >
+          <ExternalLink size={16} />
+        </button>
+      </div>
       {/* Without allow-same-origin the page gets an origin of its own, so its scripts cannot reach the app. */}
       <iframe
         key={`${activeTab}:${revision}`}
@@ -53,45 +76,6 @@ export function PreviewPane({
         sandbox="allow-scripts allow-forms"
         src={url}
       />
-      <div className="code-preview__header" data-revealed={revealed || undefined}>
-        <div className="code-preview__bar">
-          <div className="code-preview__tabs">
-            {tabs.map((path) => {
-              const name = path.split("/").pop();
-              return (
-                <div key={path} className="code-preview__tab" data-active={path === activeTab || undefined}>
-                  <button
-                    type="button"
-                    className="code-preview__tab-name"
-                    aria-pressed={path === activeTab}
-                    title={path}
-                    onClick={() => onSelectTab(path)}
-                  >
-                    {name}
-                  </button>
-                  <button
-                    type="button"
-                    className="code-preview__tab-close"
-                    aria-label={`Close ${name}`}
-                    onClick={() => onCloseTab(path)}
-                  >
-                    <X size={12} />
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-          <button
-            type="button"
-            className="app-titlebar__action"
-            aria-label="Open in browser"
-            title="Open in browser"
-            onClick={() => onOpenExternally(activeTab)}
-          >
-            <ExternalLink size={16} />
-          </button>
-        </div>
-      </div>
     </div>
   );
 }

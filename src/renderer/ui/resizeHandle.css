@@ -1,0 +1,51 @@
+/*
+ * A 1px line with a wider area around it to grab. The line is 2px in, so most of the area is past
+ * it, clear of a scrollbar on the near side.
+ */
+.resize-handle {
+  position: absolute;
+  z-index: 4;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.resize-handle[aria-orientation="vertical"] {
+  width: var(--space-2);
+  cursor: col-resize;
+}
+
+.resize-handle[aria-orientation="horizontal"] {
+  height: var(--space-2);
+  cursor: row-resize;
+}
+
+.resize-handle::after {
+  content: "";
+  position: absolute;
+  background: var(--border-edge);
+  transition: background var(--motion-duration-ui) var(--motion-ease-standard);
+}
+
+.resize-handle[aria-orientation="vertical"]::after {
+  inset: 0 auto 0 2px;
+  width: 1px;
+}
+
+.resize-handle[aria-orientation="horizontal"]::after {
+  inset: 2px 0 auto;
+  height: 1px;
+}
+
+.resize-handle:hover::after,
+.resize-handle:active::after {
+  background: var(--border-light);
+}
+
+.resize-handle:focus-visible {
+  outline: none;
+}
+
+.resize-handle:focus-visible::after {
+  background: var(--focus-ring-color);
+}

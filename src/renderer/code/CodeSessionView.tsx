@@ -16,6 +16,7 @@ import {
   workingNeighbor,
   type CodeSession,
 } from "./codeSession";
+import { isOpen } from "./tiles";
 import type { CodeLayout } from "./useCodeLayout";
 import "./code.css";
 
@@ -88,13 +89,23 @@ export function CodeSessionView({
             changes={workspace?.changes ?? []}
             activePath={session.activeTab}
             onOpen={openFile}
+            footer={
+              <FolderPicker
+                session={session}
+                sessions={sessions}
+                onChooseFolder={onChooseFolder}
+                inFiles
+              />
+            }
           />
         ),
         chat: (
           <div className="code-chat">
             {isNew ? (
               <div className="code-setup">
-                <FolderPicker session={session} sessions={sessions} onChooseFolder={onChooseFolder} />
+                {isOpen(layout.arrangement, "files") ? null : (
+                  <FolderPicker session={session} sessions={sessions} onChooseFolder={onChooseFolder} />
+                )}
                 <PickerButton label="Model" value={session.model} icon={<Cube size={16} />}>
                   {(close) => (
                     <ModelMenuItems
@@ -105,14 +116,10 @@ export function CodeSessionView({
                   )}
                 </PickerButton>
                 <p className="code-setup__note">
-                  The agent can only change files in this folder. You can change it between replies.
+                  The agent can only change files in the chosen folder. You can change folders between replies.
                 </p>
               </div>
-            ) : (
-              <div className="code-folder-bar">
-                <FolderPicker session={session} sessions={sessions} onChooseFolder={onChooseFolder} />
-              </div>
-            )}
+            ) : null}
             {neighbor ? (
               <p className="code-notice" role="status">
                 “{neighbor.title}” is also working in this folder. Their edits can overwrite each other.

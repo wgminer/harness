@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { AppWindow, ListTree, MessageCircle, RotateCcw, X } from "../ui/icons";
 import { Menu, MenuItem, MenuSeparator } from "../ui/Menu";
-import { TileDivider } from "./TileDivider";
+import { ResizeHandle } from "../ui/ResizeHandle";
 import { TILE_KINDS, isBeside, layOut, sideAt, type Rect, type Side, type TileKind } from "./tiles";
 import type { CodeLayout } from "./useCodeLayout";
 
@@ -118,13 +118,25 @@ export function CodeTiles({ layout, tiles }: CodeTilesProps) {
           </div>
         );
       })}
-      {placed.dividers.map((divider) => (
-        <TileDivider
-          key={divider.path}
-          divider={divider}
-          onMove={(offset) => layout.resize(divider, offset)}
-        />
-      ))}
+      {placed.dividers.map((divider) => {
+        const { path, direction, area, offset } = divider;
+        return (
+          <ResizeHandle
+            key={path}
+            className="code-divider"
+            orientation={direction === "row" ? "vertical" : "horizontal"}
+            label="Resize panels"
+            size={offset}
+            onResize={(next) => layout.resize(divider, next)}
+            onReset={() => layout.resetSplit(divider)}
+            style={
+              direction === "row"
+                ? { left: area.x + offset, top: area.y, height: area.height }
+                : { top: area.y + offset, left: area.x, width: area.width }
+            }
+          />
+        );
+      })}
       {menuOpen && menuAt && target ? (
         <div
           className="code-tile-target"
