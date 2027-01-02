@@ -1,10 +1,14 @@
 import { useCallback, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
-import { PanelLeft } from "./ui/icons";
+import { ArrowLeft, ArrowRight, PanelLeft } from "./ui/icons";
 import { Skeleton } from "./ui/Skeleton";
 
 type AppTitlebarProps = {
   libraryOpen: boolean;
   onToggleLibrary: () => void;
+  canGoBack: boolean;
+  canGoForward: boolean;
+  onBack: () => void;
+  onForward: () => void;
   title: string;
   /** When true, the title is a pulsing bar instead of placeholder text. */
   titlePending?: boolean;
@@ -21,6 +25,10 @@ type AppTitlebarProps = {
 export function AppTitlebar({
   libraryOpen,
   onToggleLibrary,
+  canGoBack,
+  canGoForward,
+  onBack,
+  onForward,
   title,
   titlePending = false,
   onTitleClick,
@@ -61,6 +69,30 @@ export function AppTitlebar({
       >
         <PanelLeft size={16} strokeWidth={1.75} aria-hidden />
       </button>
+      <div className="app-titlebar__nav" data-tauri-drag-region={false}>
+        <button
+          type="button"
+          className="app-titlebar__action"
+          data-testid="nav-back"
+          aria-label="Back"
+          title="Back"
+          disabled={!canGoBack}
+          onClick={onBack}
+        >
+          <ArrowLeft size={16} strokeWidth={1.75} aria-hidden />
+        </button>
+        <button
+          type="button"
+          className="app-titlebar__action"
+          data-testid="nav-forward"
+          aria-label="Forward"
+          title="Forward"
+          disabled={!canGoForward}
+          onClick={onForward}
+        >
+          <ArrowRight size={16} strokeWidth={1.75} aria-hidden />
+        </button>
+      </div>
       {sidebarActions}
       {viewActions ? (
         <div className="app-titlebar__view-actions" data-tauri-drag-region={false}>

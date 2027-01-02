@@ -33,6 +33,7 @@ import { useNotesLibrary } from "./notes/useNotesLibrary";
 import { useImageLibrary } from "./images/useImageLibrary";
 import { useSetupState } from "./setup/useSetupState";
 import { useUpdater } from "./hooks/useUpdater";
+import { useNavHistory, type NavLocation } from "./hooks/useNavHistory";
 import { useLayoutOptions } from "./hooks/useLayoutOptions";
 import { useBackgroundSync } from "./hooks/useBackgroundSync";
 import { DEFAULT_SETTINGS } from "../shared/types";
@@ -380,6 +381,60 @@ export default function App() {
     setView(devView);
   }, []);
 
+  const openLocation = useCallback((location: NavLocation) => {
+    const { view: next, id } = location;
+    if (next === "notes" && id) return openNoteInMain(id);
+    if (next === "code" && id) return openCodeSession(id);
+    if (next === "chat") setConversationId(id);
+    if (next === "images") setActiveImageId(id);
+    handleViewChange(next);
+  }, [openNoteInMain, openCodeSession, setConversationId, setActiveImageId, handleViewChange]);
+
+  const locationExists = useCallback(({ view: target, id }: NavLocation) => {
+    if (id === null) return true;
+    switch (target) {
+      case "chat":
+        return chats.sidebarConversations.some((c) => c.id === id);
+      case "notes":
+        return notes.some((n) => n.id === id);
+      case "images":
+        return images.some((i) => i.id === id);
+      case "code":
+        return code.sessions.some((s) => s.id === id);
+      default:
+        return true;
+    }
+  }, [chats.sidebarConversations, notes, images, code.sessions]);
+
+  const navLocation = useMemo((): NavLocation | null => {
+    if (!uiSessionReady) return null;
+    switch (view) {
+      case "chat":
+        return { view, id: conversationId };
+      case "images":
+        return { view, id: activeImageId };
+      // Notes and code always have an item open; without one, it is still loading or was deleted.
+      case "notes": {
+        const id = notesLib.pendingOpenNoteRequest?.id ?? activeNoteId;
+        return id ? { view, id } : null;
+      }
+      case "code":
+        return activeCodeId ? { view, id: activeCodeId } : null;
+      default:
+        return { view, id: null };
+    }
+  }, [
+    uiSessionReady,
+    view,
+    conversationId,
+    activeImageId,
+    notesLib.pendingOpenNoteRequest,
+    activeNoteId,
+    activeCodeId,
+  ]);
+
+  const nav = useNavHistory({ location: navLocation, exists: locationExists, open: openLocation });
+
   const chatTitlePending =
     view === "chat" &&
     activeChatConversation != null &&
@@ -432,6 +487,10 @@ export default function App() {
       <AppTitlebar
         libraryOpen={libraryOpen}
         onToggleLibrary={toggleLibraryOpen}
+        canGoBack={nav.canGoBack}
+        canGoForward={nav.canGoForward}
+        onBack={nav.goBack}
+        onForward={nav.goForward}
         title={pageTitle}
         titlePending={chatTitlePending}
         onTitleClick={

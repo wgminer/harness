@@ -249,6 +249,8 @@
   --titlebar-toggle-size: 16px;
   --titlebar-toggle-gap: 16px;
   --titlebar-controls-inset: 73px;
+  /* Back and forward, side by side. */
+  --titlebar-nav-width: calc(2 * (var(--titlebar-toggle-size) + var(--space-3)));
   --sidebar-width: calc(var(--grid) * 70);
   --content-width: calc(var(--grid) * 150);
   --shell-pad-inline: var(--space-4);
@@ -761,6 +763,13 @@ hr {
   height: var(--titlebar-toggle-size);
 }
 
+/* Back and forward, beside the sidebar toggle. */
+.app-titlebar__nav {
+  display: flex;
+  flex-shrink: 0;
+  margin-left: var(--space-1);
+}
+
 /*
  * Sidebar open/close choreography. Opening: the column slides out first and
  * the New button trails it to the column's right edge. Closing: the button
@@ -800,9 +809,10 @@ hr {
 }
 
 .app[data-library-open="false"]:not([data-sidebar="right"]) .app-titlebar__sidebar-actions {
-  /* No sidebar column to align to: sit beside the toggle instead. */
+  /* No sidebar column to align to: sit beside back and forward instead. */
   left: calc(
-    var(--titlebar-controls-inset) + var(--titlebar-toggle-gap) + var(--titlebar-toggle-size) + var(--space-2)
+    var(--titlebar-controls-inset) + var(--titlebar-toggle-gap) + var(--titlebar-toggle-size) + var(--titlebar-nav-width) +
+      var(--space-2)
   );
   transform: translateX(0);
   transition:
@@ -824,9 +834,10 @@ hr {
 
 .app[data-sidebar="right"] .app-titlebar__view-actions,
 .app[data-library-open="false"] .app-titlebar__view-actions {
-  /* Past the sidebar toggle and the New button. */
+  /* Past the sidebar toggle, back and forward, and the New button. */
   left: calc(
-    var(--titlebar-controls-inset) + var(--titlebar-toggle-gap) + 2 * var(--titlebar-toggle-size) + var(--space-10)
+    var(--titlebar-controls-inset) + var(--titlebar-toggle-gap) + 2 * var(--titlebar-toggle-size) + var(--titlebar-nav-width) +
+      var(--space-10)
   );
 }
 
@@ -874,6 +885,11 @@ hr {
 
 .app-titlebar__action--active {
   background: var(--overlay-subtle);
+}
+
+.app-titlebar__action:disabled {
+  color: color-mix(in oklab, var(--fg-faint) 45%, transparent);
+  cursor: default;
 }
 
 .app-titlebar__action:focus-visible {

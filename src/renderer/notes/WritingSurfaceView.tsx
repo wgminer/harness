@@ -263,13 +263,15 @@ export function NotesView({
       applyNoteSummary(note);
       markNoteLoaded(note);
       setSelectedNoteId(note.id);
+      // With the selection, so App never sees the previous note once the open request clears.
+      onActiveNoteChange?.(note.id);
       setDraft(note.content);
       setSavedDraft(note.content);
       setStatus({ kind: "idle" });
     } catch (e) {
       setStatus({ kind: "error", message: String(e) });
     }
-  }, [applyNoteSummary, markNoteLoaded, notesApi]);
+  }, [applyNoteSummary, markNoteLoaded, notesApi, onActiveNoteChange]);
 
   useEffect(() => {
     void window.harness.settings
