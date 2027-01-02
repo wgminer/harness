@@ -184,6 +184,7 @@ export function ComposerView({ initialText, onTextChange, actions }: ComposerVie
           />
         ) : (
           <>
+            <VersionStrip versions={c.versions} versionAt={c.versionAt} onGo={c.goToVersion} />
             <button
               type="button"
               className="btn btn-ghost btn-compact"
@@ -224,9 +225,6 @@ export function ComposerView({ initialText, onTextChange, actions }: ComposerVie
           </>
         )}
       </div>
-      <aside className="composer-rail" aria-label="Versions">
-        <VersionStrip versions={c.versions} versionAt={c.versionAt} onGo={c.goToVersion} />
-      </aside>
     </div>
   );
 }

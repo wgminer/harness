@@ -1,4 +1,4 @@
-import { RefreshCw, X } from "../ui/icons";
+import { ChevronLeft, ChevronRight, RefreshCw, X } from "../ui/icons";
 import { REWRITE_LABELS, type ComposerRewrite, type ComposerVersion } from "./useComposerRewrite";
 
 /** The rewrite showing, or null while the first version is on its way. */
@@ -28,13 +28,13 @@ export function RewriteBar({
       {count > 1 ? (
         <span className="composer-stepper" aria-label="Versions">
           <button type="button" className="composer-stepper__btn" onClick={() => onCycle(-1)} aria-label="Previous version">
-            ‹
+            <ChevronLeft size={14} aria-hidden />
           </button>
           <span className="composer-stepper__value">
             {rewrite.index + 1}/{count}
           </span>
           <button type="button" className="composer-stepper__btn" onClick={() => onCycle(1)} aria-label="Next version">
-            ›
+            <ChevronRight size={14} aria-hidden />
           </button>
         </span>
       ) : null}
@@ -87,7 +87,7 @@ export function VersionStrip({
         aria-label="Previous version (⌥[)"
         title="Previous version (⌥[)"
       >
-        ‹
+        <ChevronLeft size={14} aria-hidden />
       </button>
       <span className="composer-stepper__value" title={current?.label}>
         {versionAt + 1}/{versions.length}
@@ -100,7 +100,7 @@ export function VersionStrip({
         aria-label="Next version (⌥])"
         title="Next version (⌥])"
       >
-        ›
+        <ChevronRight size={14} aria-hidden />
       </button>
     </span>
   );

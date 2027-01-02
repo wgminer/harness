@@ -23,8 +23,8 @@
 /*
  * Centered like a single-message dictation: equal flexible space above the text
  * and below it. Clarify, Shorten and Fix are pinned to the bottom of
- * the page like the dictation pills, and a rewrite's controls take their
- * place; versions float at the top right.
+ * the page like the dictation pills, with the versions stepper beside them,
+ * and a rewrite's controls take their place.
  */
 .composer-column {
   flex: 1 0 auto;
@@ -130,21 +130,8 @@
   -webkit-text-fill-color: var(--fg-placeholder);
 }
 
-/* Versions float at the top right, like the Notes toolbar. */
-.composer-rail {
-  position: absolute;
-  top: var(--space-3);
-  right: var(--space-3);
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: var(--space-2);
-  max-width: 280px;
-}
-
 /*
- * Clarify, Shorten and Fix, pinned to the bottom of the page like the
+ * Versions, Clarify, Shorten and Fix, pinned to the bottom of the page like the
  * dictation's Ask in chat button; a rewrite's controls replace them all.
  */
 .composer-actions {
@@ -279,42 +266,40 @@
   text-align: center;
 }
 
-/* One compact bordered unit: ‹ 2/3 › */
+/* One compact bordered unit, ‹ 2/3 ›, as tall as the compact buttons beside it. */
 .composer-stepper {
   display: inline-flex;
-  align-items: center;
-  height: 24px;
-}
-
-/* In the bottom strip, sized and filled like the buttons beside it. */
-.composer-rewrite-bar .composer-stepper {
+  align-items: stretch;
+  box-sizing: border-box;
   height: calc(var(--grid) * 8 - var(--space-1));
-  background: var(--btn-bg);
-}
-
-.composer-stepper {
-  border: 1px solid var(--border-input);
+  border: 1px solid var(--border-edge);
   border-radius: var(--radius-control-sm);
   overflow: hidden;
 }
 
+.composer-rewrite-bar .composer-stepper {
+  background: var(--btn-bg);
+}
+
 .composer-stepper__value {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-width: 2.5em;
-  text-align: center;
   font-size: var(--font-size-caption);
   color: var(--fg-muted);
   font-variant-numeric: tabular-nums;
 }
 
 .composer-stepper__btn {
-  width: 22px;
-  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
   padding: 0;
   border: 0;
   background: transparent;
   color: var(--fg-muted);
-  font: inherit;
-  line-height: 1;
   cursor: pointer;
 }
 
