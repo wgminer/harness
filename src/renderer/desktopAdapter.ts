@@ -121,6 +121,8 @@ export function createHarnessAdapter(): HarnessAPI {
       cleanupLegacyMemory: () => invoke(cmd("memory:cleanupLegacyMemory")),
       setConversationTitle: (conversationId: string, title: string) =>
         invoke(cmd("memory:setConversationTitle"), { conversationId, title }),
+      refreshConversationTitle: (conversationId: string) =>
+        invoke(cmd("memory:refreshConversationTitle"), { conversationId }),
       setDictationText: (conversationId: string, content: string) =>
         invoke(cmd("memory:setDictationText"), { conversationId, content }),
       markVoiceDictationSession: (conversationId: string) =>

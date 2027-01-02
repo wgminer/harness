@@ -436,6 +436,22 @@ button.sidebar-item {
   background: var(--danger-surface);
 }
 
+/* Sits left of the delete button, above the fade that button casts over the title. */
+.sidebar-item-refresh {
+  right: calc(var(--sidebar-row-pad) - (20px - var(--icon-size-sm)) / 2 + 20px);
+  z-index: 2;
+}
+
+.sidebar-item-refresh:hover {
+  --sidebar-item-delete-scrub: var(--overlay-subtle);
+  color: var(--fg);
+  background: var(--sidebar-item-delete-scrub);
+}
+
+.sidebar-item.active .sidebar-item-refresh:hover {
+  --sidebar-item-delete-scrub: var(--overlay);
+}
+
 .sidebar-new-menu-wrap {
   position: relative;
   display: flex;

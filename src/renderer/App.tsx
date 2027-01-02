@@ -45,6 +45,9 @@ import { isDevView } from "./sidebar/sidebarUtils";
 import { SETTINGS_PAGE_TITLE } from "../shared/settingsPage";
 import type { SettingsTabId } from "./settings/settingsNavConfig";
 
+const refreshConversationTitle = (id: string) =>
+  void window.harness.memory.refreshConversationTitle(id);
+
 export default function App() {
   const [view, setView] = useState<View>("chat");
   const [searchOpen, setSearchOpen] = useState(false);
@@ -476,6 +479,7 @@ export default function App() {
           onViewChange={handleViewChange}
           onConversationSelect={handleConversationSelect}
           onConversationDelete={chats.deleteConversation}
+          onConversationTitleRefresh={refreshConversationTitle}
           onSelectNote={handleSelectNoteFromLibrary}
           onNoteDelete={notesLib.deleteNote}
           onSelectImage={handleSelectImageFromLibrary}

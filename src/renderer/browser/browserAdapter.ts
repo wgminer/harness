@@ -231,6 +231,7 @@ export function createBrowserAdapter(): HarnessAPI {
         store.setConversationTitle(conversationId, title);
         emitBrowserEvent("chat:conversationTitleUpdated", { conversationId });
       },
+      refreshConversationTitle: (conversationId) => chat.refreshTitle(conversationId),
       markVoiceDictationSession: async (conversationId) => conversationId,
       linkDictationRecording: async () => {},
       getConversationRecordings: async () => ({ recordings: [] }),

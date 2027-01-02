@@ -189,10 +189,10 @@ export function createBrowserChat(store: BrowserStore) {
   const announceTurns = () =>
     emitBrowserEvent("chat:activeTurnsChanged", { conversationIds: [...turns.keys()] });
 
-  const refineTitle = async (conversationId: string) => {
+  const refineTitle = async (conversationId: string, requested = false) => {
     const conv = store.conversation(conversationId);
     if (!conv) return;
-    if (!shouldRefineConversationTitle(conv.messages, conv.title)) return;
+    if (!requested && !shouldRefineConversationTitle(conv.messages, conv.title)) return;
     emitBrowserEvent("chat:titleGenerationStarted", { conversationId });
     try {
       const apiKey = store.secrets().openaiApiKey.trim();
@@ -274,6 +274,7 @@ export function createBrowserChat(store: BrowserStore) {
   };
 
   return {
+    refreshTitle: (conversationId: string) => refineTitle(conversationId, true),
     async send(conversationId: string, userContent: string): Promise<void> {
       store.appendMessage(conversationId, "user", userContent, { timestamp: Date.now() });
       void refineTitle(conversationId);

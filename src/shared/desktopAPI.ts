@@ -218,6 +218,8 @@ export interface HarnessAPI {
     }>;
     cleanupLegacyMemory: () => Promise<{ removed: boolean }>;
     setConversationTitle: (conversationId: string, title: string) => Promise<void>;
+    /** Write a new title from the messages; progress arrives on the chat title events. */
+    refreshConversationTitle: (conversationId: string) => Promise<void>;
     /** Replace the dictation's text (the last user message), as edited in the Composer. */
     setDictationText: (conversationId: string, content: string) => Promise<void>;
     markVoiceDictationSession: (conversationId: string) => Promise<string>;

@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, useMemo, type ReactNode } from "react";
-import { X, Loader2 } from "../ui/icons";
+import { X, Loader2, RefreshCw } from "../ui/icons";
 import {
   conversationDisplayTitle,
   conversationSidebarIconKind,
@@ -47,6 +47,7 @@ interface SidebarProps {
   onViewChange: (v: View) => void;
   onConversationSelect: (id: string) => void;
   onConversationDelete: (id: string) => void;
+  onConversationTitleRefresh: (id: string) => void;
   onSelectNote: (id: string) => void;
   onNoteDelete: (id: string) => void;
   onSelectImage: (id: string) => void;
@@ -82,6 +83,7 @@ export function Sidebar({
   onViewChange,
   onConversationSelect,
   onConversationDelete,
+  onConversationTitleRefresh,
   onSelectNote,
   onNoteDelete,
   onSelectImage,
@@ -372,6 +374,24 @@ export function Sidebar({
           )}
           <button
             type="button"
+            className="sidebar-item-delete sidebar-item-refresh"
+            onClick={(e) => {
+              e.stopPropagation();
+              if (!titleGenerating) onConversationTitleRefresh(c.id);
+            }}
+            aria-disabled={titleGenerating || undefined}
+            aria-label="Refresh title"
+            title="Refresh title"
+          >
+            <RefreshCw
+              size={12}
+              strokeWidth={2.5}
+              className={titleGenerating ? "voice-spinner" : undefined}
+              aria-hidden
+            />
+          </button>
+          <button
+            type="button"
             className="sidebar-item-delete"
             onClick={(e) => {
               e.stopPropagation();
@@ -395,6 +415,7 @@ export function Sidebar({
       processingImageIds,
       onCodeSessionDelete,
       onConversationDelete,
+      onConversationTitleRefresh,
       onConversationSelect,
       onImageDelete,
       onNoteDelete,

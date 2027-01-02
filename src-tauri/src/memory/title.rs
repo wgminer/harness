@@ -184,6 +184,20 @@ pub fn schedule_conversation_title_refinement(
   state: AppState,
   conversation_id: String,
 ) {
+  spawn_title_generation(app, state, conversation_id, false);
+}
+
+/// Retitle because the user asked: replaces a typed or imported title too.
+pub fn refresh_conversation_title(app: AppHandle, state: AppState, conversation_id: String) {
+  spawn_title_generation(app, state, conversation_id, true);
+}
+
+fn spawn_title_generation(
+  app: AppHandle,
+  state: AppState,
+  conversation_id: String,
+  requested: bool,
+) {
   if is_harness_e2e() {
     return;
   }
@@ -200,13 +214,13 @@ pub fn schedule_conversation_title_refinement(
       let Some(meta) = meta else {
         return Ok(());
       };
-      if matches!(
+      if !requested && matches!(
         meta.title_source,
         Some(ConversationTitleSource::User) | Some(ConversationTitleSource::Imported)
       ) {
         return Ok(());
       }
-      if !should_refine_conversation_title(&messages, meta.title.as_deref()) {
+      if !requested && !should_refine_conversation_title(&messages, meta.title.as_deref()) {
         return Ok(());
       }
       let context = build_context(&messages);
@@ -233,10 +247,11 @@ pub fn schedule_conversation_title_refinement(
       };
 
       // Match iOS: don't treat time placeholders as a real previous title.
+      // A requested refresh omits it, or the model may answer UNCHANGED.
       let previous_title = meta
         .title
         .as_deref()
-        .filter(|t| !t.trim().is_empty() && !is_time_placeholder_title(Some(t)));
+        .filter(|t| !requested && !t.trim().is_empty() && !is_time_placeholder_title(Some(t)));
 
       let timer = crate::dictation_timing::StepTimer::for_conversation(
         &conversation_id,

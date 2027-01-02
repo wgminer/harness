@@ -159,6 +159,16 @@ pub async fn memory_set_conversation_title(
 }
 
 #[command(rename_all = "camelCase")]
+pub async fn memory_refresh_conversation_title(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    conversation_id: String,
+) -> Result<(), String> {
+    crate::memory::title::refresh_conversation_title(app, state.inner().clone(), conversation_id);
+    Ok(())
+}
+
+#[command(rename_all = "camelCase")]
 pub async fn memory_mark_voice_dictation_session(
     app: AppHandle,
     state: State<'_, AppState>,
