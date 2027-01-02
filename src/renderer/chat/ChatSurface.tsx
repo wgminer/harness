@@ -55,7 +55,7 @@ interface ChatSurfaceProps {
   chatInputTestId: string;
   inputRef: MutableRefObject<HTMLTextAreaElement | null>;
   placeholder?: string;
-  /** Controls at the start of the chat input's action row, which then sits below the text. */
+  /** Extra icon buttons for the chat input. */
   inputActions?: ReactNode;
   /** Conversation id so the scroll controller can land on the live edge once. */
   threadKey?: string;
@@ -193,8 +193,7 @@ export function ChatSurface({
           focusChatInputNonce={focusChatInputNonce}
           inputRef={inputRef}
           placeholder={placeholder}
-          layout={inputActions ? "stacked" : undefined}
-          leadingActions={inputActions}
+          extraActions={inputActions}
         />
       </div>
     </div>

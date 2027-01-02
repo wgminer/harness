@@ -6,7 +6,7 @@ import type { MenuPlacement } from "../ui/menuPlacement";
 interface PickerButtonProps {
   label: string;
   value: string;
-  icon?: ReactNode;
+  icon: ReactNode;
   disabled?: boolean;
   title?: string;
   /** Show only the value; the label is still read aloud. */
@@ -42,11 +42,9 @@ export function PickerButton({
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
       >
-        {icon ? (
-          <span className="code-picker__icon" aria-hidden>
-            {icon}
-          </span>
-        ) : null}
+        <span className="code-picker__icon" aria-hidden>
+          {icon}
+        </span>
         {hideLabel ? null : <span className="code-picker__label">{label}</span>}
         <span className="code-picker__value">{value}</span>
         <ChevronDown size={12} />

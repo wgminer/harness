@@ -252,29 +252,6 @@
   background: var(--overlay-subtle);
 }
 
-/* The model, in the composer's action row. Shrinks before the buttons do. */
-.code-chat .input-actions {
-  align-items: center;
-}
-
-.code-chat .input-actions .code-picker {
-  flex: 0 100 auto;
-  width: auto;
-  min-width: 0;
-  height: var(--space-7);
-  /* Lines the name up with the text above. */
-  margin-left: calc(var(--space-1) * -1);
-  padding: 0 var(--space-2);
-  border: 0;
-  border-radius: var(--radius-control-sm);
-}
-
-/* The usual hover tint is the same gray as the composer. */
-.code-chat .input-actions .code-picker:hover,
-.code-chat .input-actions .code-picker[aria-expanded="true"] {
-  background: var(--overlay-strong);
-}
-
 .code-picker:focus-visible {
   position: relative;
   outline: var(--focus-ring);

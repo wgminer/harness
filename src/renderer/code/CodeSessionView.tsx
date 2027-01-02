@@ -4,8 +4,7 @@ import { useChatInput } from "../chat/useChatInput";
 import { CodeTiles } from "./CodeTiles";
 import { FileTree } from "./FileTree";
 import { FolderPicker } from "./FolderPicker";
-import { ModelMenuItems } from "./ModelMenuItems";
-import { PickerButton } from "./PickerButton";
+import { ModelButton } from "./ModelButton";
 import { PreviewPane } from "./PreviewPane";
 import {
   closeTab,
@@ -152,15 +151,7 @@ export function CodeSessionView({
               chatInputTestId="code-chat-input"
               inputRef={chatInput.inputRef}
               inputActions={
-                <PickerButton label="Model" value={session.model} hideLabel placement="top-start">
-                  {(close) => (
-                    <ModelMenuItems
-                      model={session.model}
-                      onSelect={(model) => void onModelChange(id, model)}
-                      onClose={close}
-                    />
-                  )}
-                </PickerButton>
+                <ModelButton model={session.model} onSelect={(model) => void onModelChange(id, model)} />
               }
               threadKey={session.id}
             />
