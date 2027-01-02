@@ -4,7 +4,8 @@
 //! prompt and reads Pi's JSONL events. One child process per turn, resumed by session id.
 
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::io::Write;
+use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::time::Duration;
 
@@ -177,12 +178,50 @@ pub(super) struct PiTurn<'a> {
     pub api_key: String,
 }
 
+/// Pi only resumes a conversation in the folder it started in, and otherwise begins an empty one.
+/// After a folder change, point the saved conversation at the new folder so the agent remembers it.
+fn move_history(sandbox: &Sandbox, session_id: &str) -> Result<(), String> {
+    let dir = sandbox.run_dir.join("sessions");
+    let header = |path: &Path| -> Option<(Value, String)> {
+        let raw = std::fs::read_to_string(path).ok()?;
+        let (first, rest) = raw.split_once('\n')?;
+        let header: Value = serde_json::from_str(first).ok()?;
+        (header["type"] == "session" && header["id"] == session_id).then(|| (header, rest.to_string()))
+    };
+    let newest = std::fs::read_dir(&dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        // The agent can write here; a link could point at a file it may not read.
+        .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_file()))
+        .map(|entry| entry.path())
+        .filter(|path| path.extension().is_some_and(|ext| ext == "jsonl"))
+        // Names start with the time the conversation began.
+        .max();
+    let Some((path, (mut header, rest))) = newest.and_then(|path| header(&path).map(|found| (path, found))) else {
+        return Ok(());
+    };
+    let workspace = json!(sandbox.workspace);
+    if header["cwd"] == workspace {
+        return Ok(());
+    }
+    header["cwd"] = workspace;
+    let write = || -> std::io::Result<()> {
+        let mut file = tempfile::NamedTempFile::new_in(&dir)?;
+        write!(file, "{header}\n{rest}")?;
+        file.persist(&path)?;
+        Ok(())
+    };
+    write().map_err(|e| format!("Could not bring the conversation to the new folder: {e}"))
+}
+
 /// Run one prompt and report its events. A stopped turn ends without an error.
 pub(super) async fn run_turn(
     turn: PiTurn<'_>,
     mut on_event: impl FnMut(PiEvent),
     cancel: &CancellationToken,
 ) -> Result<(), String> {
+    move_history(turn.sandbox, turn.session_id)?;
     let run_dir = &turn.sandbox.run_dir;
     let mut cmd = turn.sandbox.command(&turn.binary)?;
     cmd.args(["--mode", "rpc", "--no-approve"])

@@ -156,6 +156,60 @@ async fn sessions_come_back_and_delete_for_good() {
     assert!(!s.code.root.join("sessions").join(format!("{id}.json")).exists());
 }
 
+#[tokio::test]
+async fn harness_dev_can_only_restyle_itself() {
+    let mut s = setup();
+    for folder in ["ws/src/renderer", "ws/src-tauri", "ws/.git"] {
+        std::fs::create_dir_all(s.base.join(folder)).unwrap();
+    }
+    std::fs::write(s.base.join("ws/src/renderer/app.css"), "a {}").unwrap();
+    s.code.own_source = Some(s.base.join("ws"));
+    let try_writes = "for f in src/renderer/app.css src/renderer/new.css src/renderer/App.tsx \
+                      src-tauri/lib.rs src-tauri/x.css .git/index; do\n\
+                      (echo x > $f) 2>/dev/null && text \"$f,\"\ndone\n\
+                      ln -s ../../src-tauri/lib.rs src/renderer/link.css\n\
+                      (echo x > src/renderer/link.css) 2>/dev/null && text link\ntrue";
+    let id = s.session("ws");
+    s.start(&id, "ws", try_writes);
+    assert_eq!(s.reply(&id).await, "src/renderer/app.css,src/renderer/new.css,");
+    let rules = |id: &str| std::fs::read_to_string(s.code.run_dir(id).join("agent/AGENTS.md")).unwrap();
+    assert!(rules(&id).contains("You are editing the app you run in"));
+
+    // Other projects are unaffected, and gain no way in.
+    let id = s.session("other");
+    s.start(
+        &id,
+        "other",
+        "echo x > App.tsx && text own,\n(echo x > ../ws/src/renderer/app.css) 2>/dev/null && text leak\ntrue",
+    );
+    assert_eq!(s.reply(&id).await, "own,");
+    assert!(!rules(&id).contains("You are editing the app you run in"));
+}
+
+#[tokio::test]
+async fn the_folder_changes_between_turns_and_the_conversation_follows() {
+    let s = setup();
+    let id = s.session("ws");
+    let history = s.code.run_dir(&id).join("sessions/2027_x.jsonl");
+    let header = |folder: &str| json!({ "type": "session", "id": id, "cwd": s.base.join(folder) });
+    std::fs::create_dir_all(history.parent().unwrap()).unwrap();
+    std::fs::write(&history, format!("{}\n{{\"said\":\"hi\"}}\n", header("ws"))).unwrap();
+
+    s.start(&id, "ws", "text half\nsleep 30");
+    s.wait_until(&id, |x| x.messages[1].content == "half").await;
+    assert!(s.code.set_folder(&id, &s.base.join("other")).is_err());
+    s.code.stop(&id);
+    s.reply(&id).await;
+
+    s.code.set_folder(&id, &s.base.join("other")).unwrap();
+    s.start(&id, "other", "text \"$(basename \"$PWD\")\"");
+    assert_eq!(s.reply(&id).await, "other");
+    let saved = std::fs::read_to_string(&history).unwrap();
+    let (first, rest) = saved.split_once('\n').unwrap();
+    assert_eq!(serde_json::from_str::<Value>(first).unwrap(), header("other"));
+    assert_eq!(rest, "{\"said\":\"hi\"}\n");
+}
+
 #[test]
 fn only_project_folders_can_be_workspaces() {
     let s = setup();

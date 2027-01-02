@@ -21,6 +21,10 @@ A code session is one agent, one model, and one folder. It sits in the sidebar b
 | Reading | The folder, the skills in `~/.agents/skills`, git settings, system files, and developer tools | The rest of the home folder, other drives, and other apps' temp files |
 | Services | Network, including servers on this Mac | Keychain, clipboard, screen, microphone, and opening apps |
 
+**Harness editing itself:** in Harness Dev, the checkout it runs from is read-only except for `.css` files under `src/renderer`. `tauri dev` restarts the app when Rust changes, which kills the turn, and a half-finished script edit breaks the window. Styles reload in place. The sandbox enforces this, and the agent is told. An installed Harness has no such limit, since editing the checkout doesn't touch it.
+
+**Changing folders:** allowed between turns. Pi ties a conversation to the folder it began in, so `move_history` points the saved one at the new folder before the next turn.
+
 Limits to know about:
 
 - The network is open, so an agent could send out anything it can read. That includes the one model key its session uses.

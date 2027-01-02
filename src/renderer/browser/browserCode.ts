@@ -114,7 +114,10 @@ export function createBrowserCode(): HarnessAPI["code"] {
     chooseFolder: async () => {
       throw new Error("Choosing a folder needs the desktop app. The browser shell has two sample folders.");
     },
-    useFolder: async (id, folder) => change(id, { folder }),
+    useFolder: async (id, folder) => {
+      if (get(id).working) throw new Error("Stop the reply before changing folders.");
+      return change(id, { folder });
+    },
     setModel: async (id, model) => change(id, { model }),
     send: async (id, text) => {
       const session = get(id);

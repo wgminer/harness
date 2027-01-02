@@ -25,7 +25,7 @@ export interface CodeSessionRecord {
   id: string;
   title: string;
   createdAt: number;
-  /** The agent's workspace; fixed once the first message is sent. */
+  /** The agent's workspace; changes only between turns. */
   folder: string | null;
   model: string;
   messages: CodeMessage[];

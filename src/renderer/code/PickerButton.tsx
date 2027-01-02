@@ -6,11 +6,13 @@ interface PickerButtonProps {
   label: string;
   value: string;
   icon: ReactNode;
+  disabled?: boolean;
+  title?: string;
   children: (close: () => void) => ReactNode;
 }
 
 /** A labeled row whose value opens a menu. */
-export function PickerButton({ label, value, icon, children }: PickerButtonProps) {
+export function PickerButton({ label, value, icon, disabled = false, title, children }: PickerButtonProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLButtonElement>(null);
   const close = () => setOpen(false);
@@ -20,6 +22,8 @@ export function PickerButton({ label, value, icon, children }: PickerButtonProps
         ref={ref}
         type="button"
         className="code-picker"
+        disabled={disabled}
+        title={title}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
@@ -31,7 +35,7 @@ export function PickerButton({ label, value, icon, children }: PickerButtonProps
         <span className="code-picker__value">{value}</span>
         <ChevronDown size={12} />
       </button>
-      <Menu open={open} onClose={close} anchorRef={ref} placement="bottom-end" label={label}>
+      <Menu open={open && !disabled} onClose={close} anchorRef={ref} placement="bottom-end" label={label}>
         {children(close)}
       </Menu>
     </>

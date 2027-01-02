@@ -37,6 +37,12 @@ You cannot push to git remotes over SSH. Processes you leave running may be stop
 The person sees a preview of HTML pages and images in this folder, opened as files with no server, \
 so prefer relative links and pages that work without a build when that suits the task.\n";
 
+const OWN_SOURCE_NOTE: &str = "\n\n# You are editing the app you run in\n\n\
+This is Harness Dev, running from its own source code. In that checkout the sandbox lets you change only `.css` files \
+under `src/renderer`, because other edits restart or break the app and end your turn. That also rules out git commits, \
+and the agent board there. If the task needs other files, don't work around it: say which changes are needed \
+and that they have to be made from another app.\n";
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CodeMessage {
@@ -81,7 +87,7 @@ pub struct CodeSession {
     pub id: String,
     pub title: String,
     pub created_at: i64,
-    /// The agent's workspace; fixed once the first message is sent.
+    /// The agent's workspace; changes only between turns.
     pub folder: Option<String>,
     pub model: String,
     pub messages: Vec<CodeMessage>,
@@ -105,6 +111,7 @@ type Emit = Arc<dyn Fn(&str, Value) + Send + Sync>;
 pub struct CodeController {
     root: PathBuf,
     home: PathBuf,
+    own_source: Option<PathBuf>,
     emit: Emit,
     inner: Arc<Mutex<Inner>>,
 }
@@ -154,12 +161,18 @@ impl CodeController {
             }
             inner.sessions.insert(session.id.clone(), session);
         }
-        let controller = Self { root, home, emit, inner: Arc::new(Mutex::new(inner)) };
+        let controller = Self { root, home, own_source: None, emit, inner: Arc::new(Mutex::new(inner)) };
         // Saved so the next launch doesn't count the same turn as interrupted again.
         for session in &interrupted {
             let _ = controller.save(session);
         }
         controller
+    }
+
+    /// Limits agents to styles in the checkout this app is running from.
+    pub fn with_own_source(mut self, own_source: Option<PathBuf>) -> Self {
+        self.own_source = own_source;
+        self
     }
 
     fn lock(&self) -> MutexGuard<'_, Inner> {
@@ -205,7 +218,7 @@ impl CodeController {
 
     fn sandbox(&self, session: &CodeSession) -> Result<Sandbox, String> {
         let folder = session.folder.as_deref().ok_or("Choose a folder first.")?;
-        Sandbox::new(Path::new(folder), &self.run_dir(&session.id), &self.home)
+        Sandbox::new(Path::new(folder), &self.run_dir(&session.id), &self.home, self.own_source.clone())
     }
 
     pub fn list(&self) -> Vec<CodeSession> {
@@ -244,8 +257,8 @@ impl CodeController {
         let folder = check_workspace(folder, &self.home)?;
         let folder = folder.to_str().ok_or("This folder's name cannot be used.")?.to_string();
         self.change(id, |session| {
-            if !session.messages.is_empty() {
-                return Err("The folder is set once a session starts.".into());
+            if session.working {
+                return Err("Stop the reply before changing folders.".into());
             }
             session.folder = Some(folder);
             Ok(())
@@ -339,16 +352,16 @@ impl CodeController {
             return Err("Write a message first.".into());
         }
         let (provider, key_env) = pi_provider(kind).ok_or("Local models can't run code sessions yet.")?;
-        let sandbox = self.sandbox(&self.get(id)?)?;
-        write_agent_config(&sandbox, &self.home)?;
-
         let cancel = CancellationToken::new();
-        let session = {
+        let (session, sandbox) = {
             let mut inner = self.lock();
             if inner.runs.contains_key(id) {
                 return Err("This session is already working.".into());
             }
             let session = inner.sessions.get_mut(id).ok_or("This session was deleted.")?;
+            // Keep folder changes from racing with the sandbox's workspace selection.
+            let sandbox = self.sandbox(session)?;
+            write_agent_config(&sandbox, &self.home)?;
             let mut next = session.clone();
             if next.messages.is_empty() {
                 next.title = title_from_prompt(&prompt);
@@ -370,7 +383,7 @@ impl CodeController {
             *session = next.clone();
             inner.runs.insert(id.to_string(), cancel.clone());
             (self.emit)("code-changed", json!(next));
-            next
+            (next, sandbox)
         };
 
         let controller = self.clone();
@@ -472,7 +485,8 @@ fn write_agent_config(sandbox: &Sandbox, home: &Path) -> Result<(), String> {
     } });
     let write = || -> std::io::Result<()> {
         std::fs::create_dir_all(&agent)?;
-        std::fs::write(agent.join("AGENTS.md"), workspace::personal_rules(home) + AGENT_NOTE)?;
+        let own_source = if sandbox.touches_own_source() { OWN_SOURCE_NOTE } else { "" };
+        std::fs::write(agent.join("AGENTS.md"), workspace::personal_rules(home) + AGENT_NOTE + own_source)?;
         std::fs::write(agent.join("models.json"), models.to_string())
     };
     write().map_err(|e| format!("Could not prepare the agent: {e}"))

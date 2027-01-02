@@ -1,5 +1,6 @@
 //! Code sessions and the files their preview shows.
 
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use tauri::http::{Request, Response, StatusCode};
@@ -20,6 +21,13 @@ pub fn new_controller(app: &AppHandle) -> CodeController {
             let _ = emitter.emit(event, payload);
         }),
     )
+    .with_own_source(own_source())
+}
+
+/// The checkout Harness Dev was built from. An installed app has none.
+fn own_source() -> Option<PathBuf> {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent()?;
+    (crate::env_util::is_harness_dev() && root.is_dir()).then(|| root.to_path_buf())
 }
 
 /// Serves one workspace file to the preview frame.

@@ -1,20 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChatSurface } from "../chat/ChatSurface";
 import { useChatInput } from "../chat/useChatInput";
-import { Cube, FolderCode, FolderOpen } from "../ui/icons";
-import { MenuCheckItem, MenuItem, MenuSeparator } from "../ui/Menu";
+import { Cube } from "../ui/icons";
 import { ColumnResizer } from "./ColumnResizer";
 import { FileTree } from "./FileTree";
+import { FolderPicker } from "./FolderPicker";
 import { ModelMenuItems } from "./ModelMenuItems";
 import { PickerButton } from "./PickerButton";
 import { PreviewPane } from "./PreviewPane";
 import {
   closeTab,
   displayMessages,
-  folderLocation,
   folderName,
   openTab,
-  recentFolders,
   workingNeighbor,
   type CodeSession,
 } from "./codeSession";
@@ -109,37 +107,7 @@ export function CodeSessionView({
       >
         {isNew ? (
           <div className="code-setup">
-            <PickerButton
-              label="Folder"
-              value={folder ? folderName(folder) : "Choose a folder"}
-              icon={<FolderCode size={16} />}
-            >
-              {(close) => (
-                <>
-                  {recentFolders(sessions).map((recent) => (
-                    <MenuCheckItem
-                      key={recent}
-                      checked={recent === folder}
-                      trailing={folderLocation(recent)}
-                      onSelect={() => void onChooseFolder(id, recent)}
-                      onClose={close}
-                    >
-                      {folderName(recent)}
-                    </MenuCheckItem>
-                  ))}
-                  {recentFolders(sessions).length > 0 ? <MenuSeparator /> : null}
-                  <MenuItem
-                    icon={<FolderOpen size={16} />}
-                    onSelect={() => {
-                      close();
-                      void onChooseFolder(id);
-                    }}
-                  >
-                    Other folder…
-                  </MenuItem>
-                </>
-              )}
-            </PickerButton>
+            <FolderPicker session={session} sessions={sessions} onChooseFolder={onChooseFolder} />
             <PickerButton label="Model" value={session.model} icon={<Cube size={16} />}>
               {(close) => (
                 <ModelMenuItems
@@ -150,10 +118,14 @@ export function CodeSessionView({
               )}
             </PickerButton>
             <p className="code-setup__note">
-              The agent can only change files in this folder. The folder is set once you send a message.
+              The agent can only change files in this folder. You can change it between replies.
             </p>
           </div>
-        ) : null}
+        ) : (
+          <div className="code-folder-bar">
+            <FolderPicker session={session} sessions={sessions} onChooseFolder={onChooseFolder} />
+          </div>
+        )}
         {neighbor ? (
           <p className="code-notice" role="status">
             “{neighbor.title}” is also working in this folder. Their edits can overwrite each other.
