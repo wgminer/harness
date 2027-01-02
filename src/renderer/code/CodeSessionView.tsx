@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChatSurface } from "../chat/ChatSurface";
 import { useChatInput } from "../chat/useChatInput";
-import { Cube } from "../ui/icons";
 import { CodeTiles } from "./CodeTiles";
 import { FileTree } from "./FileTree";
 import { FolderPicker } from "./FolderPicker";
@@ -101,23 +100,9 @@ export function CodeSessionView({
         ),
         chat: (
           <div className="code-chat">
-            {isNew ? (
+            {isNew && !isOpen(layout.arrangement, "files") ? (
               <div className="code-setup">
-                {isOpen(layout.arrangement, "files") ? null : (
-                  <FolderPicker session={session} sessions={sessions} onChooseFolder={onChooseFolder} />
-                )}
-                <PickerButton label="Model" value={session.model} icon={<Cube size={16} />}>
-                  {(close) => (
-                    <ModelMenuItems
-                      model={session.model}
-                      onSelect={(model) => void onModelChange(id, model)}
-                      onClose={close}
-                    />
-                  )}
-                </PickerButton>
-                <p className="code-setup__note">
-                  The agent can only change files in the chosen folder. You can change folders between replies.
-                </p>
+                <FolderPicker session={session} sessions={sessions} onChooseFolder={onChooseFolder} />
               </div>
             ) : null}
             {neighbor ? (
@@ -166,6 +151,17 @@ export function CodeSessionView({
               messagesTestId="code-messages"
               chatInputTestId="code-chat-input"
               inputRef={chatInput.inputRef}
+              inputActions={
+                <PickerButton label="Model" value={session.model} hideLabel placement="top-start">
+                  {(close) => (
+                    <ModelMenuItems
+                      model={session.model}
+                      onSelect={(model) => void onModelChange(id, model)}
+                      onClose={close}
+                    />
+                  )}
+                </PickerButton>
+              }
               threadKey={session.id}
             />
           </div>

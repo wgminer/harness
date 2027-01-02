@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
-import type { MutableRefObject, RefObject } from "react";
+import type { MutableRefObject, ReactNode, RefObject } from "react";
 import { ChatInput } from "./ChatInput";
 import type { PastedTextBlock } from "./pastedText";
 import { ChatMessageList } from "./ChatMessageList";
@@ -55,6 +55,8 @@ interface ChatSurfaceProps {
   chatInputTestId: string;
   inputRef: MutableRefObject<HTMLTextAreaElement | null>;
   placeholder?: string;
+  /** Controls at the start of the chat input's action row, which then sits below the text. */
+  inputActions?: ReactNode;
   /** Conversation id so the scroll controller can land on the live edge once. */
   threadKey?: string;
 }
@@ -102,6 +104,7 @@ export function ChatSurface({
   chatInputTestId,
   inputRef,
   placeholder,
+  inputActions,
   threadKey,
 }: ChatSurfaceProps) {
   const chatPaneRef = useRef<HTMLDivElement>(null);
@@ -190,6 +193,8 @@ export function ChatSurface({
           focusChatInputNonce={focusChatInputNonce}
           inputRef={inputRef}
           placeholder={placeholder}
+          layout={inputActions ? "stacked" : undefined}
+          leadingActions={inputActions}
         />
       </div>
     </div>

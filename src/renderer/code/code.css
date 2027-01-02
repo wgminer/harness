@@ -219,6 +219,7 @@
   height: var(--space-10);
   padding: 0 var(--space-3);
   border: 1px solid var(--border-input);
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--fg);
   font: inherit;
@@ -226,22 +227,6 @@
   text-align: left;
   cursor: var(--cursor-pointer);
   transition: background var(--motion-duration-ui) var(--motion-ease-standard);
-}
-
-/* Two rows, one enclosed control. */
-.code-picker:first-of-type {
-  border-radius: var(--radius-control) var(--radius-control) 0 0;
-}
-
-.code-picker:last-of-type {
-  border-top: 0;
-  border-radius: 0 0 var(--radius-control) var(--radius-control);
-}
-
-/* On its own, without the other row. */
-.code-picker:only-of-type {
-  border: 1px solid var(--border-input);
-  border-radius: var(--radius-control);
 }
 
 .code-files__header .code-picker {
@@ -267,6 +252,29 @@
   background: var(--overlay-subtle);
 }
 
+/* The model, in the composer's action row. Shrinks before the buttons do. */
+.code-chat .input-actions {
+  align-items: center;
+}
+
+.code-chat .input-actions .code-picker {
+  flex: 0 100 auto;
+  width: auto;
+  min-width: 0;
+  height: var(--space-7);
+  /* Lines the name up with the text above. */
+  margin-left: calc(var(--space-1) * -1);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-control-sm);
+}
+
+/* The usual hover tint is the same gray as the composer. */
+.code-chat .input-actions .code-picker:hover,
+.code-chat .input-actions .code-picker[aria-expanded="true"] {
+  background: var(--overlay-strong);
+}
+
 .code-picker:focus-visible {
   position: relative;
   outline: var(--focus-ring);
@@ -290,14 +298,6 @@
   white-space: nowrap;
   text-align: right;
   color: var(--fg-muted);
-}
-
-.code-setup__note {
-  margin: var(--space-3) var(--space-3) 0;
-  font-size: var(--font-size-caption);
-  line-height: var(--space-5);
-  color: var(--fg-muted);
-  text-wrap: pretty;
 }
 
 .code-notice {

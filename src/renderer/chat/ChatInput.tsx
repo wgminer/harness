@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   type MutableRefObject,
+  type ReactNode,
 } from "react";
 import {
   Loader2,
@@ -74,6 +75,8 @@ interface ChatInputProps {
    * puts the textarea above the action row.
    */
   layout?: "inline" | "stacked";
+  /** Extra controls at the start of the action row, such as a model picker. Use with `stacked`. */
+  leadingActions?: ReactNode;
 }
 
 /** Collapse back to inline once the draft is this fraction of the length that expanded it. */
@@ -111,6 +114,7 @@ export function ChatInput({
   inputRef: externalInputRef,
   placeholder = "Write a message…",
   layout = "inline",
+  leadingActions,
 }: ChatInputProps) {
   const inputRef = useRef<HTMLTextAreaElement | null>(null) as MutableRefObject<HTMLTextAreaElement | null>;
   const innerRef = useRef<HTMLDivElement>(null);
@@ -425,6 +429,7 @@ export function ChatInput({
             {voiceState === "recording" ? <DictationWave className="chat-input-field-wave" /> : null}
           </div>
           <div ref={actionsRef} className="input-actions">
+            {leadingActions}
             <div className="input-actions-spacer" />
             {voiceState === "idle" && (
               <button
