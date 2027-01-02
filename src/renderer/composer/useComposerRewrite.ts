@@ -1,12 +1,13 @@
 import { useCallback, useRef, useState } from "react";
 import type { NoteRefineInput, NoteRefineOption } from "../../shared/writing";
+import { recordVersion, stepHistory, type ComposerHistory } from "./composerVersions";
 
 export type RewriteKind = "tighten" | "clarify" | "proofread";
 
-export const REWRITE_LABELS: Record<RewriteKind, { verb: string; done: string }> = {
-  tighten: { verb: "Shorten", done: "Shortened" },
-  clarify: { verb: "Clarify", done: "Clarified" },
-  proofread: { verb: "Fix", done: "Fixed" },
+export const REWRITE_LABELS: Record<RewriteKind, { verb: string }> = {
+  tighten: { verb: "Shorten" },
+  clarify: { verb: "Clarify" },
+  proofread: { verb: "Fix" },
 };
 
 /** A whole-text rewrite being previewed: every version asked for so far, and the one showing. */
@@ -20,38 +21,16 @@ export interface ComposerRewrite {
   error: string | null;
 }
 
-/** A saved state of the text, for rolling back. */
-export interface ComposerVersion {
-  text: string;
-  label: string;
-}
-
 /**
  * Whole-text rewrites (Clarify, Shorten, Fix) with regenerate, and a version history
- * the user can step back and forth through. A version is saved for every
- * applied change; typing in between is saved as "Edited" before the next one,
- * so stepping back never loses words.
+ * the user can undo and redo through. A version is saved for every applied
+ * change, and for typing in between.
  */
 export function useComposerRewrite(text: string, replaceAll: (next: string) => void) {
   const notesApi = window.harness.notes;
   const [rewrite, setRewrite] = useState<ComposerRewrite | null>(null);
-  const [versions, setVersions] = useState<ComposerVersion[]>(() => [{ text, label: "Start" }]);
-  const [versionAt, setVersionAt] = useState(0);
+  const [history, setHistory] = useState<ComposerHistory>(() => ({ versions: [text], at: 0 }));
   const requestId = useRef(0);
-
-  /** Saves `next` as a new version, after saving any typing since the last one. */
-  const recordVersion = useCallback(
-    (before: string, next: string, label: string) => {
-      const out = [...versions];
-      // Typing since the last saved state becomes its own version, so it can be rolled back to.
-      const saved = out[versionAt]?.text === before || out[out.length - 1]?.text === before;
-      if (!saved) out.push({ text: before, label: "Edited" });
-      out.push({ text: next, label });
-      setVersions(out);
-      setVersionAt(out.length - 1);
-    },
-    [versionAt, versions],
-  );
 
   const fetchVersion = useCallback(
     async (kind: RewriteKind, source: string) => {
@@ -123,47 +102,31 @@ export function useComposerRewrite(text: string, replaceAll: (next: string) => v
     if (next == null) return;
     requestId.current += 1;
     setRewrite(null);
-    recordVersion(text, next, REWRITE_LABELS[rewrite.kind].done);
+    setHistory(recordVersion(history, text, next));
     replaceAll(next);
-  }, [recordVersion, replaceAll, rewrite, text]);
+  }, [history, replaceAll, rewrite, text]);
 
-  /** Rolls the text to version `index`, saving any unsaved typing first. */
-  const goToVersion = useCallback(
-    (index: number) => {
-      const target = versions[index];
-      if (!target) return;
+  /** Undoes (-1) or redoes (1) one version. */
+  const stepVersion = useCallback(
+    (delta: -1 | 1) => {
+      const next = stepHistory(history, text, delta);
+      if (!next) return;
       requestId.current += 1;
       setRewrite(null);
-      let list = versions;
-      if (versions[versionAt]?.text !== text && versions[versions.length - 1]?.text !== text) {
-        list = [...versions, { text, label: "Edited" }];
-        setVersions(list);
-      }
-      setVersionAt(index);
-      if (target.text !== text) replaceAll(target.text);
+      setHistory(next);
+      replaceAll(next.versions[next.at]);
     },
-    [replaceAll, text, versionAt, versions],
-  );
-
-  const stepVersion = useCallback(
-    (delta: number) => {
-      const next = versionAt + delta;
-      if (next >= 0 && next < versions.length) goToVersion(next);
-    },
-    [goToVersion, versionAt, versions.length],
+    [history, replaceAll, text],
   );
 
   return {
     rewrite,
-    versions,
-    versionAt,
-    recordVersion,
+    canUndo: stepHistory(history, text, -1) != null,
     runRewrite,
     regenerate,
     cycleCandidate,
     dismissRewrite,
     applyRewrite,
-    goToVersion,
     stepVersion,
   };
 }

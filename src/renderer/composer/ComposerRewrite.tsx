@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, RefreshCw, X } from "../ui/icons";
-import { REWRITE_LABELS, type ComposerRewrite, type ComposerVersion } from "./useComposerRewrite";
+import { REWRITE_LABELS, type ComposerRewrite } from "./useComposerRewrite";
 
 /** The rewrite showing, or null while the first version is on its way. */
 export function shownCandidate(rewrite: ComposerRewrite | null): string | null {
@@ -62,46 +62,5 @@ export function RewriteBar({
       </button>
       {rewrite.error ? <p className="composer-rewrite-bar__error">{rewrite.error}</p> : null}
     </div>
-  );
-}
-
-/** Saved versions as a stepper, ‹ 2/3 ›; ⌥[ and ⌥] step too. */
-export function VersionStrip({
-  versions,
-  versionAt,
-  onGo,
-}: {
-  versions: ComposerVersion[];
-  versionAt: number;
-  onGo: (index: number) => void;
-}) {
-  if (versions.length < 2) return null;
-  const current = versions[versionAt];
-  return (
-    <span className="composer-stepper" aria-label="Versions">
-      <button
-        type="button"
-        className="composer-stepper__btn"
-        onClick={() => onGo(versionAt - 1)}
-        disabled={versionAt === 0}
-        aria-label="Previous version (⌥[)"
-        title="Previous version (⌥[)"
-      >
-        <ChevronLeft size={14} aria-hidden />
-      </button>
-      <span className="composer-stepper__value" title={current?.label}>
-        {versionAt + 1}/{versions.length}
-      </span>
-      <button
-        type="button"
-        className="composer-stepper__btn"
-        onClick={() => onGo(versionAt + 1)}
-        disabled={versionAt === versions.length - 1}
-        aria-label="Next version (⌥])"
-        title="Next version (⌥])"
-      >
-        <ChevronRight size={14} aria-hidden />
-      </button>
-    </span>
   );
 }

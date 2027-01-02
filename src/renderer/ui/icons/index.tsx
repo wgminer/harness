@@ -15,6 +15,7 @@ import {
   ArrowRight as PhArrowRight,
   ArrowSquareDownLeft,
   ArrowSquareOut,
+  ArrowUUpLeft,
   ArrowUp as PhArrowUp,
   ArrowsIn,
   ArrowsLeftRight,
@@ -204,5 +205,6 @@ export const SquarePen = icon(NotePencil);
 export const Star = icon(PhStar);
 export const StickyNote = icon(Note);
 export const Trash2 = icon(Trash);
+export const Undo = icon(ArrowUUpLeft);
 export const Wrench = icon(PhWrench);
 export const X = icon(PhX);
