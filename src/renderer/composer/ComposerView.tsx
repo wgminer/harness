@@ -184,17 +184,18 @@ export function ComposerView({ initialText, onTextChange, actions }: ComposerVie
           />
         ) : (
           <>
-            <button
-              type="button"
-              className="btn btn-ghost btn-compact btn-icon"
-              data-testid="composer-undo"
-              title="Undo (⌥[)"
-              aria-label="Undo"
-              onClick={() => c.stepVersion(-1)}
-              disabled={!c.canUndo}
-            >
-              <Undo size={14} aria-hidden />
-            </button>
+            {c.canUndo ? (
+              <button
+                type="button"
+                className="btn btn-ghost btn-compact btn-icon"
+                data-testid="composer-undo"
+                title="Undo (⌥[)"
+                aria-label="Undo"
+                onClick={() => c.stepVersion(-1)}
+              >
+                <Undo size={14} aria-hidden />
+              </button>
+            ) : null}
             <button
               type="button"
               className="btn btn-ghost btn-compact"
