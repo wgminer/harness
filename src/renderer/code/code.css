@@ -1,63 +1,113 @@
-/* Code view: files, chat, and preview for one agent session. */
+/* Code view: tiled panels for one agent session. Positions come from tiles.ts. */
 .code-view {
+  position: relative;
   flex: 1;
-  display: flex;
   min-width: 0;
   min-height: 0;
+  overflow: hidden;
 }
 
-.code-column {
-  position: relative;
-  flex-shrink: 0;
-  display: flex;
-  min-width: 0;
-}
-
-.code-column--preview {
-  flex: 1 1 0;
-  border-left: 1px solid var(--border-edge);
-}
-
-/* Sits over the 1px column line; the line itself brightens while it is grabbed. */
-.code-resizer {
+.code-tile {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  right: calc(var(--space-1) * -1);
-  z-index: 4;
+  display: flex;
+  overflow: hidden;
+}
+
+/* A thin rim where a right click reaches the panel instead of the page inside it. */
+.code-tile__edge {
+  position: absolute;
+  inset: 0;
+}
+
+.code-tile__edge[data-side="left"] {
+  right: auto;
   width: var(--space-2);
-  cursor: col-resize;
+}
+
+.code-tile__edge[data-side="right"] {
+  left: auto;
+  width: var(--space-2);
+}
+
+.code-tile__edge[data-side="bottom"] {
+  top: auto;
+  height: var(--space-2);
+}
+
+/* Centered on the 1px line, which brightens while it is grabbed. */
+.code-divider {
+  position: absolute;
+  z-index: 4;
   touch-action: none;
 }
 
-.code-column--preview > .code-resizer {
-  right: auto;
-  left: calc(var(--space-1) * -1 - 1px);
+.code-divider[data-direction="row"] {
+  width: var(--space-2);
+  margin-left: calc(var(--space-1) * -1);
+  cursor: col-resize;
 }
 
-.code-resizer::after {
+.code-divider[data-direction="column"] {
+  height: var(--space-2);
+  margin-top: calc(var(--space-1) * -1);
+  cursor: row-resize;
+}
+
+.code-divider::after {
   content: "";
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 50%;
-  width: 1px;
-  background: transparent;
+  background: var(--border-edge);
   transition: background var(--motion-duration-ui) var(--motion-ease-standard);
 }
 
-.code-resizer:hover::after,
-.code-resizer:active::after {
+.code-divider[data-direction="row"]::after {
+  inset: 0 auto 0 50%;
+  width: 1px;
+}
+
+.code-divider[data-direction="column"]::after {
+  inset: 50% 0 auto;
+  height: 1px;
+}
+
+.code-divider:hover::after,
+.code-divider:active::after {
   background: var(--border-light);
 }
 
-.code-resizer:focus-visible {
+.code-divider:focus-visible {
   outline: none;
 }
 
-.code-resizer:focus-visible::after {
-  width: 2px;
+.code-divider:focus-visible::after {
   background: var(--focus-ring-color);
+}
+
+/* While the menu is open, marks the side where the panel will go. */
+.code-tile-target {
+  position: absolute;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.code-tile-target[data-side="left"] {
+  border-left: 2px solid var(--accent);
+}
+
+.code-tile-target[data-side="right"] {
+  border-right: 2px solid var(--accent);
+}
+
+.code-tile-target[data-side="top"] {
+  border-top: 2px solid var(--accent);
+}
+
+.code-tile-target[data-side="bottom"] {
+  border-bottom: 2px solid var(--accent);
+}
+
+.code-menu-point {
+  position: absolute;
 }
 
 /* --- Files --- */
@@ -66,7 +116,6 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  border-right: 1px solid var(--border-edge);
 }
 
 /* Same line as the sidebar's list title. */
@@ -176,7 +225,7 @@
   flex: 1 1 0;
   display: flex;
   flex-direction: column;
-  min-width: 300px;
+  min-width: 0;
 }
 
 /* Sample sessions have nowhere to save a note yet. */

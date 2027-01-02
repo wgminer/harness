@@ -32,7 +32,7 @@ Removed on 2026-11-22 to keep that focus: tasks, memory injection (`memory_set` 
 
 ### Code sessions `[O2][O4]`
 
-Run several coding agents at once, each with its own model and folder: files on the left, chat in the center, a preview of the work on the right. The first coding agent was removed on 2026-11-22; this one came back on 2026-12-30, on Pi and inside a sandbox.
+Run several coding agents at once, each with its own model and folder: files, chat, and a preview of the work, in panels you can rearrange. The first coding agent was removed on 2026-11-22; this one came back on 2026-12-30, on Pi and inside a sandbox.
 
 How it works and what is left: [docs/projects/code-sessions.md](docs/projects/code-sessions.md). The earlier design is in [coding-agent-v2.md](docs/projects/coding-agent-v2.md).
 

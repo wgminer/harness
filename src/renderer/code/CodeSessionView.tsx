@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ChatSurface } from "../chat/ChatSurface";
 import { useChatInput } from "../chat/useChatInput";
 import { Cube } from "../ui/icons";
-import { ColumnResizer } from "./ColumnResizer";
+import { CodeTiles } from "./CodeTiles";
 import { FileTree } from "./FileTree";
 import { FolderPicker } from "./FolderPicker";
 import { ModelMenuItems } from "./ModelMenuItems";
@@ -35,7 +35,7 @@ interface CodeSessionViewProps {
   onChooseFolder: (id: string, folder?: string) => Promise<boolean>;
 }
 
-/** Files, chat, and preview for one agent. Mount with `key={session.id}`. */
+/** Files, chat, and artifact panels for one agent. Mount with `key={session.id}`. */
 export function CodeSessionView({
   session,
   sessions,
@@ -47,7 +47,6 @@ export function CodeSessionView({
   onChooseFolder,
 }: CodeSessionViewProps) {
   const { id, folder, workspace } = session;
-  const viewRef = useRef<HTMLDivElement>(null);
   const chatAreaRef = useRef<HTMLDivElement>(null);
   const chatInputRef = useRef<HTMLDivElement>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -73,19 +72,14 @@ export function CodeSessionView({
 
   const openFile = (path: string) => {
     onUpdate(id, (s) => openTab(s, path));
-    if (!layout.previewOpen) layout.togglePreview();
-  };
-
-  const movePreviewEdge = (deltaX: number) => {
-    const total = viewRef.current?.offsetWidth ?? 0;
-    const space = total - (layout.filesOpen ? layout.filesWidth : 0);
-    if (space > 0) layout.resizePreview(-deltaX / space);
+    layout.open("artifact");
   };
 
   return (
-    <div ref={viewRef} className="code-view" data-testid="code-view">
-      {layout.filesOpen ? (
-        <div className="code-column" style={{ width: layout.filesWidth }}>
+    <CodeTiles
+      layout={layout}
+      tiles={{
+        files: (
           <FileTree
             key={folder}
             name={folder ? folderName(folder) : "No folder"}
@@ -95,89 +89,81 @@ export function CodeSessionView({
             activePath={session.activeTab}
             onOpen={openFile}
           />
-          <ColumnResizer
-            label="Resize files"
-            onMove={layout.resizeFiles}
-          />
-        </div>
-      ) : null}
-      <div
-        className="code-chat"
-        style={{ flexGrow: layout.previewOpen ? 1 - layout.previewShare : 1 }}
-      >
-        {isNew ? (
-          <div className="code-setup">
-            <FolderPicker session={session} sessions={sessions} onChooseFolder={onChooseFolder} />
-            <PickerButton label="Model" value={session.model} icon={<Cube size={16} />}>
-              {(close) => (
-                <ModelMenuItems
-                  model={session.model}
-                  onSelect={(model) => void onModelChange(id, model)}
-                  onClose={close}
-                />
-              )}
-            </PickerButton>
-            <p className="code-setup__note">
-              The agent can only change files in this folder. You can change it between replies.
-            </p>
+        ),
+        chat: (
+          <div className="code-chat">
+            {isNew ? (
+              <div className="code-setup">
+                <FolderPicker session={session} sessions={sessions} onChooseFolder={onChooseFolder} />
+                <PickerButton label="Model" value={session.model} icon={<Cube size={16} />}>
+                  {(close) => (
+                    <ModelMenuItems
+                      model={session.model}
+                      onSelect={(model) => void onModelChange(id, model)}
+                      onClose={close}
+                    />
+                  )}
+                </PickerButton>
+                <p className="code-setup__note">
+                  The agent can only change files in this folder. You can change it between replies.
+                </p>
+              </div>
+            ) : (
+              <div className="code-folder-bar">
+                <FolderPicker session={session} sessions={sessions} onChooseFolder={onChooseFolder} />
+              </div>
+            )}
+            {neighbor ? (
+              <p className="code-notice" role="status">
+                “{neighbor.title}” is also working in this folder. Their edits can overwrite each other.
+              </p>
+            ) : null}
+            <ChatSurface
+              chatAreaRef={chatAreaRef}
+              chatInputRef={chatInputRef}
+              displayMessages={messages}
+              copiedId={copiedId}
+              savedNoteIds={{}}
+              onCopied={setCopiedId}
+              onSaveToNotes={noop}
+              streamingContent={session.working && last?.role === "assistant" ? last.content : ""}
+              sending={session.working}
+              polishHintAfterDictation={false}
+              llmActionsEnabled={false}
+              onPolish={noop}
+              input={chatInput.input}
+              onInputChange={chatInput.setInput}
+              onSend={() => void chatInput.send()}
+              onStop={() => void onStop(id)}
+              voiceState={chatInput.voiceState}
+              voiceError={chatInput.voiceError ?? session.error}
+              recordingMs={chatInput.recordingMs}
+              onStartRecording={() => void chatInput.startRecording()}
+              onStopRecording={() => void chatInput.stopAndTranscribe()}
+              onCancelRecording={() => void chatInput.cancelRecording()}
+              attachedAudioName={chatInput.attachedAudioFile?.name ?? null}
+              attachmentTranscribing={chatInput.attachmentTranscribing}
+              attachmentError={chatInput.attachmentError}
+              onAttachAudio={(file) => {
+                chatInput.setAttachedAudioFile(file);
+                chatInput.setAttachmentError(null);
+              }}
+              onRemoveAttachedAudio={() => chatInput.setAttachedAudioFile(null)}
+              onAttachmentError={chatInput.setAttachmentError}
+              onAttachText={chatInput.addPastedBlock}
+              pastedBlocks={chatInput.pastedBlocks}
+              onPasteLarge={(text) => chatInput.addPastedBlock(text)}
+              onRemovePastedBlock={chatInput.removePastedBlock}
+              onInlinePastedBlock={chatInput.inlinePastedBlock}
+              focusChatInputNonce={1}
+              messagesTestId="code-messages"
+              chatInputTestId="code-chat-input"
+              inputRef={chatInput.inputRef}
+              threadKey={session.id}
+            />
           </div>
-        ) : (
-          <div className="code-folder-bar">
-            <FolderPicker session={session} sessions={sessions} onChooseFolder={onChooseFolder} />
-          </div>
-        )}
-        {neighbor ? (
-          <p className="code-notice" role="status">
-            “{neighbor.title}” is also working in this folder. Their edits can overwrite each other.
-          </p>
-        ) : null}
-        <ChatSurface
-          chatAreaRef={chatAreaRef}
-          chatInputRef={chatInputRef}
-          displayMessages={messages}
-          copiedId={copiedId}
-          savedNoteIds={{}}
-          onCopied={setCopiedId}
-          onSaveToNotes={noop}
-          streamingContent={session.working && last?.role === "assistant" ? last.content : ""}
-          sending={session.working}
-          polishHintAfterDictation={false}
-          llmActionsEnabled={false}
-          onPolish={noop}
-          input={chatInput.input}
-          onInputChange={chatInput.setInput}
-          onSend={() => void chatInput.send()}
-          onStop={() => void onStop(id)}
-          voiceState={chatInput.voiceState}
-          voiceError={chatInput.voiceError ?? session.error}
-          recordingMs={chatInput.recordingMs}
-          onStartRecording={() => void chatInput.startRecording()}
-          onStopRecording={() => void chatInput.stopAndTranscribe()}
-          onCancelRecording={() => void chatInput.cancelRecording()}
-          attachedAudioName={chatInput.attachedAudioFile?.name ?? null}
-          attachmentTranscribing={chatInput.attachmentTranscribing}
-          attachmentError={chatInput.attachmentError}
-          onAttachAudio={(file) => {
-            chatInput.setAttachedAudioFile(file);
-            chatInput.setAttachmentError(null);
-          }}
-          onRemoveAttachedAudio={() => chatInput.setAttachedAudioFile(null)}
-          onAttachmentError={chatInput.setAttachmentError}
-          onAttachText={chatInput.addPastedBlock}
-          pastedBlocks={chatInput.pastedBlocks}
-          onPasteLarge={(text) => chatInput.addPastedBlock(text)}
-          onRemovePastedBlock={chatInput.removePastedBlock}
-          onInlinePastedBlock={chatInput.inlinePastedBlock}
-          focusChatInputNonce={1}
-          messagesTestId="code-messages"
-          chatInputTestId="code-chat-input"
-          inputRef={chatInput.inputRef}
-          threadKey={session.id}
-        />
-      </div>
-      {layout.previewOpen ? (
-        <div className="code-column code-column--preview" style={{ flexGrow: layout.previewShare }}>
-          <ColumnResizer label="Resize preview" onMove={movePreviewEdge} />
+        ),
+        artifact: (
           <PreviewPane
             url={session.activeTab ? window.harness.code.previewUrl(id, session.activeTab) : null}
             revision={session.revision}
@@ -187,8 +173,8 @@ export function CodeSessionView({
             onCloseTab={(path) => onUpdate(id, (s) => closeTab(s, path))}
             onOpenExternally={(path) => void window.harness.code.openFile(id, path).catch(noop)}
           />
-        </div>
-      ) : null}
-    </div>
+        ),
+      }}
+    />
   );
 }

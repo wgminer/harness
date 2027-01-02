@@ -1,32 +1,64 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import {
+  DEFAULT_ARRANGEMENT,
+  close,
+  isOpen,
+  open,
+  parseArrangement,
+  putBeside,
+  resize,
+  type Side,
+  type TileDividerLayout,
+  type TileKind,
+} from "./tiles";
 
-const FILES_MIN = 160;
-const FILES_MAX = 400;
-const SHARE_MIN = 0.25;
-const SHARE_MAX = 0.75;
+/** Local to this device. */
+const STORAGE_KEY = "harness.code.tiles.v1";
+const SAVE_DELAY_MS = 300;
 
-const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
+function readSaved(): string | null {
+  try {
+    return globalThis.localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
 
-/** Column sizes for the Code view, shared by every session. */
+/** How the Code view's panels are arranged, shared by every session and kept between launches. */
 export function useCodeLayout() {
-  const [filesOpen, setFilesOpen] = useState(true);
-  const [previewOpen, setPreviewOpen] = useState(true);
-  const [filesWidth, setFilesWidth] = useState(232);
-  /** The preview's part of the space left after the files column. */
-  const [previewShare, setPreviewShare] = useState(0.58);
+  const [arrangement, setArrangement] = useState(() => parseArrangement(readSaved()));
+
+  // Dragging a divider changes this on every frame.
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify(arrangement));
+      } catch {
+        /* storage unavailable; the arrangement still applies until Harness quits */
+      }
+    }, SAVE_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [arrangement]);
 
   return {
-    filesOpen,
-    previewOpen,
-    filesWidth,
-    previewShare,
-    toggleFiles: useCallback(() => setFilesOpen((open) => !open), []),
-    togglePreview: useCallback(() => setPreviewOpen((open) => !open), []),
-    resizeFiles: useCallback((deltaPx: number) => setFilesWidth((w) => clamp(w + deltaPx, FILES_MIN, FILES_MAX)), []),
-    resizePreview: useCallback(
-      (deltaShare: number) => setPreviewShare((s) => clamp(s + deltaShare, SHARE_MIN, SHARE_MAX)),
+    arrangement,
+    isDefault: JSON.stringify(arrangement) === JSON.stringify(DEFAULT_ARRANGEMENT),
+    open: useCallback((kind: TileKind) => setArrangement((a) => open(a, kind)), []),
+    close: useCallback((kind: TileKind) => setArrangement((a) => close(a, kind)), []),
+    toggle: useCallback(
+      (kind: TileKind) => setArrangement((a) => (isOpen(a, kind) ? close(a, kind) : open(a, kind))),
       [],
     ),
+    putBeside: useCallback(
+      (kind: TileKind, target: TileKind, side: Side) =>
+        setArrangement((a) => putBeside(a, kind, target, side)),
+      [],
+    ),
+    resize: useCallback(
+      (divider: TileDividerLayout, offset: number) => setArrangement((a) => resize(a, divider, offset)),
+      [],
+    ),
+    reset: useCallback(() => setArrangement(DEFAULT_ARRANGEMENT), []),
   };
 }
 
