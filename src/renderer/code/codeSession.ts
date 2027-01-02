@@ -1,4 +1,4 @@
-import { CHAT_PROVIDERS } from "../../shared/chatProviders";
+import { CHAT_PROVIDERS, type ChatProviderId } from "../../shared/chatProviders";
 import type {
   CodeChange,
   CodeSessionRecord,
@@ -27,6 +27,11 @@ export const CODE_MODEL_GROUPS = CHAT_PROVIDERS.filter((p) => p.id !== "local").
   label: p.label,
   models: p.models,
 }));
+
+/** Null for a model that is no longer offered. */
+export function modelProvider(model: string): ChatProviderId | null {
+  return CODE_MODEL_GROUPS.find((group) => group.models.includes(model))?.id ?? null;
+}
 
 /** Tools that can change files; the rest only look. */
 export const WRITING_TOOLS = ["edit", "write", "bash"];

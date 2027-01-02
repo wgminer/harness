@@ -46,6 +46,7 @@ import {
   FolderOpen as PhFolderOpen,
   FolderSimple,
   GearSix,
+  GoogleLogo as PhGoogleLogo,
   GitBranch as PhGitBranch,
   Hash as PhHash,
   Image as PhImage,
@@ -57,6 +58,7 @@ import {
   Note,
   NotePencil,
   Notebook,
+  OpenAiLogo as PhOpenAiLogo,
   Paperclip as PhPaperclip,
   PencilLine as PhPencilLine,
   PencilSimple,
@@ -108,6 +110,25 @@ function icon(Glyph: PhosphorIcon): IconComponent {
   return Wrapped;
 }
 
+/** Claude's burst. Phosphor has no glyph for it, so this one is drawn to its light weight. */
+export const ClaudeLogo: IconComponent = ({ size = 16, strokeWidth: _strokeWidth, className, ...rest }) => (
+  <svg
+    viewBox="0 0 256 256"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={12}
+    strokeLinecap="round"
+    aria-hidden
+    focusable={false}
+    {...rest}
+    className={`app-icon${className ? ` ${className}` : ""}`}
+    width={size}
+    height={size}
+  >
+    <path d="M128 108L128 32M139 111L175 53M146 119L215 84M148 129L218 134M144 140L206 184M136 146L163 207M126 148L116 223M116 144L73 199M109 135L36 162M108 124L42 110M114 114L63 60" />
+  </svg>
+);
+
 export const AppWindow = icon(PhAppWindow);
 export const ArrowDownToLine = icon(ArrowLineDown);
 export const ArrowLeft = icon(PhArrowLeft);
@@ -141,6 +162,7 @@ export const Flame = icon(Fire);
 export const FolderCode = icon(FolderSimple);
 export const FolderOpen = icon(PhFolderOpen);
 export const GitBranch = icon(PhGitBranch);
+export const GoogleLogo = icon(PhGoogleLogo);
 export const Hash = icon(PhHash);
 export const Image = icon(PhImage);
 export const KeyRound = icon(Key);
@@ -154,6 +176,7 @@ export const Mic = icon(Microphone);
 export const Minimize2 = icon(ArrowsIn);
 export const MoreVertical = icon(DotsThreeVertical);
 export const PanelLeft = icon(SidebarSimple);
+export const OpenAiLogo = icon(PhOpenAiLogo);
 export const Paperclip = icon(PhPaperclip);
 export const PenLine = icon(PhPencilLine);
 export const NotebookText = icon(Notebook);

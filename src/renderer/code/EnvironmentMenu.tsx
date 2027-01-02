@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObjec
 import {
   Books,
   ChevronRight,
-  Cube,
   FolderCode,
   GitBranch,
   PlusMinus,
@@ -11,6 +10,7 @@ import {
 } from "../ui/icons";
 import { Menu, MenuHeader, MenuItem, MenuSeparator } from "../ui/Menu";
 import { folderLocation, folderName, isPreviewable, totalChanges, type CodeSession } from "./codeSession";
+import { ModelIcon } from "./ModelIcon";
 import { ModelMenuItems } from "./ModelMenuItems";
 
 type Flyout = "model" | "instructions" | "skills" | "changes";
@@ -143,7 +143,7 @@ export function EnvironmentMenu({ session, onModelChange, onOpenFile }: Environm
             </div>
           ) : null}
         </MenuHeader>
-        {row("model", "Model", <Cube size={16} />, session.model)}
+        {row("model", "Model", <ModelIcon model={session.model} size={16} />, session.model)}
         {instructions.length > 0
           ? row("instructions", "Instructions", <StickyNote size={16} />, instructions.length)
           : null}

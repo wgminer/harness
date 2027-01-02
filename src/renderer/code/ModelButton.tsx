@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
-import { Cube } from "../ui/icons";
 import { Menu } from "../ui/Menu";
+import { ModelIcon } from "./ModelIcon";
 import { ModelMenuItems } from "./ModelMenuItems";
 
 interface ModelButtonProps {
@@ -25,7 +25,7 @@ export function ModelButton({ model, onSelect }: ModelButtonProps) {
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
       >
-        <Cube size={15} />
+        <ModelIcon model={model} size={15} />
       </button>
       <Menu open={open} onClose={close} anchorRef={ref} placement="top-end" gap={8} label="Model">
         <ModelMenuItems model={model} onSelect={onSelect} onClose={close} />

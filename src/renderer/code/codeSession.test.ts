@@ -7,9 +7,19 @@ import {
   codeToolCall,
   folderLocation,
   mergeRecord,
+  modelProvider,
   openTab,
   workingNeighbor,
 } from "./codeSession";
+
+it("knows whose model it is, except for one no longer offered", () => {
+  expect(["gpt-6.1-sol", "claude-opus-5-5", "gemini-pro-latest", "retired-model"].map(modelProvider)).toEqual([
+    "openai",
+    "claude",
+    "google",
+    null,
+  ]);
+});
 
 const record = (patch: Partial<CodeSessionRecord> = {}): CodeSessionRecord => ({
   id: "a",
