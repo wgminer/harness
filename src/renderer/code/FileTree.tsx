@@ -18,10 +18,10 @@ interface FileTreeProps {
   changes: CodeChange[];
   activePath: string | null;
   onOpen: (path: string) => void;
-  footer: ReactNode;
+  header: ReactNode;
 }
 
-export function FileTree({ name, files, truncated, changes, activePath, onOpen, footer }: FileTreeProps) {
+export function FileTree({ name, files, truncated, changes, activePath, onOpen, header }: FileTreeProps) {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(
     () => new Set(activePath ? parentFolders(activePath) : []),
   );
@@ -98,7 +98,7 @@ export function FileTree({ name, files, truncated, changes, activePath, onOpen, 
 
   return (
     <div className="code-files">
-      <div className="code-files__header">Files</div>
+      <div className="code-files__header">{header}</div>
       <ul ref={treeRef} className="code-files__tree" role="tree" aria-label={`Files in ${name}`}>
         {rows.map((row) => {
           const isFolder = row.kind === "folder";
@@ -142,7 +142,6 @@ export function FileTree({ name, files, truncated, changes, activePath, onOpen, 
       {truncated ? (
         <p className="code-files__note">Showing the first {files.length.toLocaleString()} files</p>
       ) : null}
-      <div className="code-files__footer">{footer}</div>
     </div>
   );
 }

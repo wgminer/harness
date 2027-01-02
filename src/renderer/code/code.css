@@ -86,16 +86,10 @@
   min-width: 0;
 }
 
-/* Same line as the sidebar's list title. */
+/* The folder picker, as the panel's title. Centers its text on the sidebar's list title. */
 .code-files__header {
   flex-shrink: 0;
-  padding: var(--space-4) var(--space-5) var(--space-3);
-  font-size: var(--font-size-sidebar);
-  font-weight: 600;
-  line-height: var(--line-height-body);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  padding: var(--space-3) var(--space-2) var(--space-2);
 }
 
 .code-files__tree {
@@ -250,21 +244,15 @@
   border-radius: var(--radius-control);
 }
 
-/* The folder, along the bottom of the files panel. */
-.code-files__footer {
-  flex: none;
-  padding: var(--space-2);
-  border-top: 1px solid var(--border-edge);
-}
-
-.code-files__footer .code-picker {
+.code-files__header .code-picker {
   height: var(--space-8);
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-3);
   border: 0;
   border-radius: var(--radius-control-sm);
 }
 
-.code-files__footer .code-picker__value {
+.code-files__header .code-picker__value {
+  font-weight: 600;
   text-align: left;
   color: var(--fg);
 }

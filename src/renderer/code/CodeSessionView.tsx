@@ -89,7 +89,7 @@ export function CodeSessionView({
             changes={workspace?.changes ?? []}
             activePath={session.activeTab}
             onOpen={openFile}
-            footer={
+            header={
               <FolderPicker
                 session={session}
                 sessions={sessions}
