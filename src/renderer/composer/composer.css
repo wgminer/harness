@@ -219,56 +219,30 @@
 }
 
 /*
- * Waiting on a rewrite: the text breathes slowly, starting from full strength
- * so it eases down rather than blinking, while a light runs around the card's
- * edge (ComposerTrace). One lap is two breaths.
+ * Waiting on a rewrite: a light reads the text row by row (ComposerScan). It
+ * sits under the mirror, so it passes behind the letters.
  */
-.composer-surface {
-  --composer-wait-breath: 1.6s;
-}
-
-.composer-surface--waiting .composer-mirror {
-  animation: composer-pulse var(--composer-wait-breath) cubic-bezier(0.37, 0, 0.63, 1) infinite;
-}
-
-@keyframes composer-pulse {
-  50% {
-    opacity: 0.5;
-  }
-}
-
-.composer-trace {
+.composer-scan {
   position: absolute;
   inset: 0;
-  z-index: 2;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
   pointer-events: none;
-  fill: none;
-  stroke: var(--accent);
-  stroke-linecap: round;
-  animation: composer-trace-in var(--motion-duration-expressive) var(--motion-ease-out);
+  animation: composer-scan-in var(--motion-duration-expressive) var(--motion-ease-out);
 }
 
-.composer-trace rect {
-  animation: composer-trace-run calc(var(--composer-wait-breath) * 2) linear infinite;
+.composer-scan__row {
+  position: absolute;
+  overflow: hidden;
 }
 
-.composer-trace__tail {
-  opacity: 0.25;
+/* The bright edge leads; the trail fades out behind it. */
+.composer-scan__light {
+  box-sizing: border-box;
+  height: 100%;
+  border-right: 2px solid var(--accent);
+  background: linear-gradient(to right, transparent, color-mix(in srgb, var(--accent) 40%, transparent));
 }
 
-@keyframes composer-trace-run {
-  from {
-    stroke-dashoffset: calc(-1 * var(--trace-shift));
-  }
-  to {
-    stroke-dashoffset: calc(-1 * (var(--trace-perimeter) + var(--trace-shift)));
-  }
-}
-
-@keyframes composer-trace-in {
+@keyframes composer-scan-in {
   from {
     opacity: 0;
   }
@@ -356,23 +330,14 @@
 
 @media (prefers-reduced-motion: reduce) {
   .composer-inplace,
-  .composer-surface--waiting .composer-mirror {
-    transition: none;
+  .composer-scan {
     animation: none;
   }
 
-  /* Still says "working", without the motion: a steady accent edge. */
-  .composer-trace,
-  .composer-trace rect {
-    animation: none;
-  }
-
-  .composer-trace__head {
-    stroke-dasharray: none !important;
-    opacity: 0.35;
-  }
-
-  .composer-trace__tail {
-    display: none;
+  /* Still says "working", without the motion: a steady tint behind every row. */
+  .composer-scan__light {
+    width: 100% !important;
+    border: 0;
+    background: color-mix(in srgb, var(--accent) 15%, transparent);
   }
 }

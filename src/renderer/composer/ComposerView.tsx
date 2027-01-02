@@ -3,7 +3,7 @@ import { getListContinuationPrefixForLine } from "../../shared/writing";
 import { useCopyFeedback } from "../hooks/useCopyFeedback";
 import { Check, Copy } from "../ui/icons";
 import { ComposerCaret } from "./ComposerCaret";
-import { ComposerTrace } from "./ComposerTrace";
+import { ComposerScan } from "./ComposerScan";
 import { markdownMarks, renderMarked } from "./composerMarkdown";
 import { RewriteBar, shownCandidate, VersionStrip } from "./ComposerRewrite";
 import { useComposer } from "./useComposer";
@@ -130,8 +130,9 @@ export function ComposerView({ initialText, onTextChange, actions }: ComposerVie
   const marks = useMemo(() => markdownMarks(c.text), [c.text]);
 
   let mirror;
+  let shown = c.text;
   if (previewInText && c.rewrite && candidate != null) {
-    const shown = peeking ? c.rewrite.source : candidate;
+    shown = peeking ? c.rewrite.source : candidate;
     mirror = (
       <span key={shown} className={peeking ? "composer-peek" : "composer-inplace"}>
         {renderMarked(shown, markdownMarks(shown))}
@@ -147,13 +148,7 @@ export function ComposerView({ initialText, onTextChange, actions }: ComposerVie
         <div className="composer-column">
           <div className="composer-stage">
             <div
-              className={[
-                "composer-surface",
-                previewInText ? "composer-surface--previewing" : "",
-                c.rewrite?.loading ? "composer-surface--waiting" : "",
-              ]
-                .filter(Boolean)
-                .join(" ")}
+              className={previewInText ? "composer-surface composer-surface--previewing" : "composer-surface"}
             >
               <div ref={mirrorRef} className="composer-mirror" aria-hidden="true">
                 {mirror}
@@ -170,7 +165,7 @@ export function ComposerView({ initialText, onTextChange, actions }: ComposerVie
                 onChange={(e) => c.onTextChange(e.target.value)}
                 onKeyDown={onKeyDown}
               />
-              {c.rewrite?.loading ? <ComposerTrace /> : null}
+              {c.rewrite?.loading ? <ComposerScan mirrorRef={mirrorRef} text={shown} /> : null}
               {previewInText ? null : <ComposerCaret areaRef={c.areaRef} mirrorRef={mirrorRef} text={c.text} />}
             </div>
           </div>

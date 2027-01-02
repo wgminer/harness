@@ -12,7 +12,7 @@ const demoCalls = { tighten: 0, clarify: 0 };
 
 /** Small pause so loading states can be seen in the browser shell. */
 function demoDelay<T>(value: T): Promise<T> {
-  return new Promise((resolve) => window.setTimeout(() => resolve(value), 450));
+  return new Promise((resolve) => window.setTimeout(() => resolve(value), 2500));
 }
 
 const TIGHTEN_VARIANTS: [RegExp, string][][] = [
